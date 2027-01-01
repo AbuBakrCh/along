@@ -17,6 +17,14 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-font',
     ['expo-splash-screen', { backgroundColor: '#ffc21a' }],
+    [
+      'expo-image-picker',
+      {
+        cameraPermission: 'Along uses the camera to take your profile picture.',
+        photosPermission: 'Along uses your photos so you can choose a profile picture.',
+        microphonePermission: false,
+      },
+    ],
     ['expo-build-properties', { android: { usesCleartextTraffic: usesLocalServer } }],
   ],
   experiments: { typedRoutes: true, reactCompiler: true },

@@ -39,7 +39,11 @@ name: Signing in and creating a profile reaches the Feed
 
 - tapOn: "Profile"
 - assertVisible: "Sara"
-- assertVisible: "Signed in as sara@along.test.*"
+- scrollUntilVisible:
+    element: "Signed in as sara@along.test.*"
+- scrollUntilVisible:
+    element: "Edit profile"
+    direction: UP
 - tapOn: "Edit profile"
 - scrollUntilVisible:
     element:
@@ -53,10 +57,12 @@ name: Signing in and creating a profile reaches the Feed
 - tapOn: "Save"
 # Only the Profile tab shows this, so the bio below isn't the one just typed.
 - extendedWaitUntil:
-    visible: "Signed in as sara@along.test.*"
+    visible: "Into Sports"
     timeout: 30000
 - assertVisible: "Film nerd"
 
+- scrollUntilVisible:
+    element: "Sign out"
 - tapOn: "Sign out"
 - tapOn: "Continue with Google"
 - extendedWaitUntil:

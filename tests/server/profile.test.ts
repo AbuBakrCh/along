@@ -24,6 +24,7 @@ test('someone who creates a profile gets it back', async () => {
     neighbourhood: 'Gulberg',
     interests: ['Study', 'Sports'],
     bio: '',
+    picture_id: null,
   });
 });
 

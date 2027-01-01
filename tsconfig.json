@@ -5,5 +5,5 @@
     "paths": { "@/*": ["./src/*"] }
   },
   "include": ["**/*.ts", "**/*.mts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
-  "exclude": ["node_modules", "prototype", "android", "ios"]
+  "exclude": ["node_modules", "prototype", "supabase/functions", "android", "ios"]
 }

@@ -16,6 +16,7 @@ test('other people get someone’s age, never their date of birth or email', asy
     neighbourhood: 'Gulberg',
     interests: ['Study', 'Sports'],
     bio: '',
+    picture_id: null,
   });
 });
 

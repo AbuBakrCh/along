@@ -1,4 +1,5 @@
-import { server } from './client';
+import { FunctionsHttpError } from '@supabase/supabase-js';
+import { publishableKey, server, serverUrl } from './client';
 import type { Database } from './database.types';
 
 /**
@@ -29,6 +30,36 @@ export async function createMyProfile(details: Operations['create_my_profile']['
 
 export async function updateMyProfile(edits: Operations['update_my_profile']['Args']) {
   await server.rpc('update_my_profile', edits).throwOnError();
+}
+
+/** Adds or changes the person's picture, given as a JPEG. */
+export async function setMyPicture(picture: ArrayBuffer) {
+  await changeMyPicture({ body: picture });
+}
+
+export async function removeMyPicture() {
+  await changeMyPicture({ method: 'DELETE' });
+}
+
+async function changeMyPicture(change: { body: ArrayBuffer } | { method: 'DELETE' }) {
+  const { error } = await server.functions.invoke('my-picture', change);
+  if (error instanceof FunctionsHttpError) {
+    const { message } = await error.context.json().catch(() => ({}));
+    throw new Error(message ?? 'Something went wrong. Try again.');
+  }
+  if (error) throw error;
+}
+
+export type PictureCopy = 'small' | 'full';
+
+/** Where an image can load a picture from. The server checks it's for this person. */
+export async function getPictureSource(pictureId: string, copy: PictureCopy) {
+  const { data, error } = await server.auth.getSession();
+  if (error) throw error;
+  return {
+    uri: `${serverUrl}/storage/v1/object/authenticated/pictures/${copy}/${pictureId}.jpg`,
+    headers: { apikey: publishableKey, Authorization: `Bearer ${data.session?.access_token}` },
+  };
 }
 
 export async function getNeighbourhoods() {

@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { signOut } from '@/auth/sign-in';
 import { Button } from '@/components/button';
+import { PersonPicture } from '@/components/person-picture';
 import { TabScreen } from '@/components/tab-screen';
 import { Body, ErrorText, Note } from '@/components/text';
 import { useMyProfile } from '@/profile/my-profile';
@@ -26,6 +27,16 @@ export default function Profile() {
   const error = loading.error ?? signingOut.error;
   return (
     <TabScreen title={profile.first_name}>
+      <PersonPicture
+        firstName={profile.first_name}
+        pictureId={profile.picture_id}
+        size={88}
+      />
+      <Button
+        label={profile.picture_id ? 'Change picture' : 'Add a picture'}
+        kind={profile.picture_id ? 'outline' : 'solid'}
+        onPress={() => router.push('/picture')}
+      />
       <Note>{[profile.age, profile.gender, profile.neighbourhood].join(', ')}</Note>
       {profile.bio !== '' && <Body>{profile.bio}</Body>}
       <Note>Into {profile.interests.join(', ')}</Note>

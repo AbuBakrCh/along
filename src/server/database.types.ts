@@ -37,16 +37,30 @@ export type Database = {
                   Relationships: [
                     
                   ]
-                },"profiles": {
+                },"pictures_to_delete": {
                   Row: {
-                    "bio": string,"created_at": string,"date_of_birth": string,"first_name": string,"gender": Database["public"]['Enums']["gender"],"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string,"person_id": string
+                    "picture_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "bio"?: string,"created_at"?: string,"date_of_birth": string,"first_name": string,"gender": Database["public"]['Enums']["gender"],"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string,"person_id": string
+                    "picture_id": string
                   }
                   Update: {
-                    "bio"?: string,"created_at"?: string,"date_of_birth"?: string,"first_name"?: string,"gender"?: Database["public"]['Enums']["gender"],"interests"?: (Database["public"]['Enums']["category"])[],"neighbourhood"?: string,"person_id"?: string
+                    "picture_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"profiles": {
+                  Row: {
+                    "bio": string,"created_at": string,"date_of_birth": string,"first_name": string,"gender": Database["public"]['Enums']["gender"],"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string,"person_id": string,"picture_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bio"?: string,"created_at"?: string,"date_of_birth": string,"first_name": string,"gender": Database["public"]['Enums']["gender"],"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string,"person_id": string,"picture_id"?: string | null
+                  }
+                  Update: {
+                    "bio"?: string,"created_at"?: string,"date_of_birth"?: string,"first_name"?: string,"gender"?: Database["public"]['Enums']["gender"],"interests"?: (Database["public"]['Enums']["category"])[],"neighbourhood"?: string,"person_id"?: string,"picture_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -66,6 +80,9 @@ isOneToOne: false
             "create_my_profile":
 { Args: { "date_of_birth": string,"first_name": string,"gender": Database["public"]['Enums']["gender"],"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string }; Returns: undefined
                            },
+"forget_deleted_pictures":
+{ Args: { "picture_ids": (string)[] }; Returns: undefined
+                           },
 "get_my_account":
 { Args: Record<PropertyKey, never>; Returns: {
               "email": string,"server_time": string
@@ -73,7 +90,7 @@ isOneToOne: false
                            },
 "get_my_profile":
 { Args: Record<PropertyKey, never>; Returns: {
-              "age": number,"bio": string,"date_of_birth": string,"first_name": string,"gender": Database["public"]['Enums']["gender"],"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string
+              "age": number,"bio": string,"date_of_birth": string,"first_name": string,"gender": Database["public"]['Enums']["gender"],"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string,"picture_id": string
             }[]
                            },
 "get_neighbourhoods":
@@ -81,10 +98,16 @@ isOneToOne: false
               "latitude": number,"longitude": number,"name": string
             }[]
                            },
+"get_pictures_to_delete":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
 "get_profile":
 { Args: { "person_id": string }; Returns: {
-              "age": number,"bio": string,"first_name": string,"gender": Database["public"]['Enums']["gender"],"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string
+              "age": number,"bio": string,"first_name": string,"gender": Database["public"]['Enums']["gender"],"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string,"picture_id": string
             }[]
+                           },
+"set_picture":
+{ Args: { "person_id": string,"picture_id"?: string }; Returns: undefined
                            },
 "stand_in_send_push":
 { Args: { "body": string,"phone_token": string,"title": string }; Returns: undefined

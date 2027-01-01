@@ -134,8 +134,7 @@
   },
 
   "storage": {
-    // Along: off until a ticket needs it, which keeps the local server quick to start.
-    "enabled": false,
+    "enabled": true,
     // The maximum file size allowed (e.g. "5MB", "500KB").
     "file_size_limit": "50MiB",
 
@@ -464,8 +463,7 @@
   },
 
   "edge_runtime": {
-    // Along: off until a ticket needs it, which keeps the local server quick to start.
-    "enabled": false,
+    "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.
     // `per_worker` (default) — enables hot reload during local development.
     // `oneshot` — fallback mode if hot reload causes issues (e.g. in large repos or with symlinks).
@@ -478,6 +476,13 @@
     // "secrets": {
     //   "secret_key": "env(SECRET_VALUE)"
     // },
+  },
+
+  "functions": {
+    "my-picture": {
+      // Along: the function checks who is signed in itself.
+      "verify_jwt": false
+    }
   },
 
   "analytics": {

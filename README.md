@@ -33,7 +33,7 @@ Google and Apple sign-in aren't connected yet. Locally, **Continue with Google**
 |---|---|
 | `npm run server:stop` | Stops the server and keeps its data |
 | `npm run server:reset` | Wipes the data and applies every migration and `supabase/seed.sql` again |
-| `npx supabase migration up` | Applies new migrations, after pulling changes, and keeps the data |
+| `npx supabase migration up` | Applies new migrations, after pulling changes, and keeps the data. If `supabase/config.jsonc` changed too, stop and start the server first |
 | `npm run server:types` | Regenerates `src/server/database.types.ts`. Run it after changing a migration |
 
 The server's tables can be browsed at http://127.0.0.1:54323.
@@ -77,7 +77,7 @@ Locally, stand-ins replace outside services. They live in `supabase/seed.sql` an
 | Phone codes | Supabase phone confirmation | The fixed numbers in `supabase/config.jsonc` always get the code `123456`. Use no others: Auth would try to send them for real, and fail |
 | Google and Apple sign-in | Supabase sign-in | The test people in `supabase/seed.sql` |
 
-**Never send these two files to a hosted server.** Use plain `supabase db push`, which applies only the migrations. Don't add `--include-seed`, and don't run `supabase config push`: together they would create accounts with known passwords and phone codes anyone can guess. Turn off email and password sign-in there too.
+**Never send these two files to a hosted server.** Use plain `supabase db push`, which applies only the migrations. Don't add `--include-seed`, and don't run `supabase config push`: together they would create accounts with known passwords and phone codes anyone can guess. Turn off email and password sign-in there too. Functions are sent separately: `supabase functions deploy my-picture --no-verify-jwt`, because the function checks who is signed in itself.
 
 ## Layout
 
@@ -87,5 +87,6 @@ Locally, stand-ins replace outside services. They live in `supabase/seed.sql` an
 | `src/server/operations.ts` | Everything the app can ask the server to do, apart from signing in (`src/auth`) |
 | `src/profile` | Whether someone has a profile, which decides the screens they can reach, and the fields for filling one in |
 | `src/theme.ts` | The palette and fonts |
-| `supabase/migrations` | The server's tables and operations |
+| `supabase/migrations` | The server's tables and operations, and who may get which files |
+| `supabase/functions` | What the database can't do itself: `my-picture` makes the two copies of a profile picture and deletes old ones |
 | `tests` | Server and app tests |

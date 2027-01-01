@@ -42,6 +42,8 @@ export async function signedInPerson() {
   return Object.assign(client, { id, email });
 }
 
+export type Person = Awaited<ReturnType<typeof signedInPerson>>;
+
 const usualDetails = {
   first_name: 'Ayesha',
   date_of_birth: '1999-06-15',
