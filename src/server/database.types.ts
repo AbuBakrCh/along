@@ -260,12 +260,12 @@ isOneToOne: false
                            },
 "get_my_asks":
 { Args: Record<PropertyKey, never>; Returns: {
-              "ask_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"expires_at": string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"spots_left": number,"starts_at": string,"status": Database["public"]['Enums']["ask_status"],"title": string
+              "ask_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"expires_at": string,"has_chat": boolean,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"spots_left": number,"starts_at": string,"status": Database["public"]['Enums']["ask_status"],"title": string
             }[]
                            },
 "get_my_chats":
 { Args: Record<PropertyKey, never>; Returns: {
-              "ask_id": string,"category": Database["public"]['Enums']["category"],"is_unread": boolean,"latest_sender_first_name": string,"latest_sender_id": string,"latest_sent_at": string,"latest_text": string,"title": string
+              "ask_id": string,"category": Database["public"]['Enums']["category"],"is_unread": boolean,"latest_sender_first_name": string,"latest_sender_id": string,"latest_text": string,"title": string
             }[]
                            },
 "get_my_join_requests":

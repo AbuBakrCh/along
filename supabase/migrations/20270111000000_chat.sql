@@ -1,5 +1,6 @@
 alter table public.asks
-  -- When its first Buddy was accepted, which is for good. Null until then.
+  -- When its first Buddy was accepted, which is for good. Null until then. For Asks that had
+  -- Buddies before there were chats, when chats were added.
   add column chat_opened_at timestamptz;
 update public.asks a set chat_opened_at = outside.now()
 where exists (
@@ -209,18 +210,16 @@ returns table (
   ask_id uuid,
   title text,
   category public.category,
-  -- All four are null if nobody has written yet.
+  -- All three are null if nobody has written yet.
   latest_text text,
   latest_sender_id uuid,
   latest_sender_first_name text,
-  latest_sent_at timestamptz,
   -- Whether anyone else has written since they last read it.
   is_unread boolean
 )
 language sql stable security definer set search_path = ''
 as $$
   select a.ask_id, a.title, a.category, latest.text, latest.sender_id, latest.first_name,
-    latest.sent_at,
     exists (
       select from public.chat_messages m
       where m.ask_id = a.ask_id and m.sender_id <> mine.person_id
@@ -283,7 +282,7 @@ create trigger tell_chat_members after update on public.asks
   for each row execute function rules.tell_members_of_changed_chat();
 
 -- For someone becoming a Buddy, or no longer being one.
-create function rules.place_changed()
+create function rules.tell_members_of_changed_buddy()
 returns trigger
 language plpgsql set search_path = ''
 as $$
@@ -294,7 +293,7 @@ end
 $$;
 create trigger tell_chat_members after update of status on public.join_requests
   for each row when ((old.status = 'Accepted') <> (new.status = 'Accepted'))
-  execute function rules.place_changed();
+  execute function rules.tell_members_of_changed_buddy();
 
 -- As before, but opening the Ask's chat. Makes the person who sent a Join Request a Buddy.
 -- Accepting them again changes nothing. Only for people with a picture.
@@ -377,3 +376,34 @@ as $$
   where a.ask_id = get_ask.ask_id and rules.may_receive(a, me);
 $$;
 grant execute on function public.get_ask to authenticated;
+
+drop function public.get_my_asks();
+
+-- As before, but with whether each one has a chat. The Asks the signed-in person
+-- posted, newest first, including those no longer in the Feed.
+create function public.get_my_asks()
+returns table (
+  ask_id uuid,
+  title text,
+  category public.category,
+  kind public.ask_kind,
+  status public.ask_status,
+  starts_at timestamptz,
+  online boolean,
+  neighbourhood text,
+  buddies_needed integer,
+  spots_left integer,
+  -- Null for a One-off Ask.
+  expires_at timestamptz,
+  has_chat boolean
+)
+language sql stable security definer set search_path = ''
+as $$
+  select a.ask_id, a.title, a.category, a.kind, rules.ask_status(a), a.starts_at, a.online,
+    a.neighbourhood, a.buddies_needed, rules.spots_left(a), rules.ask_expires_at(a),
+    a.chat_opened_at is not null
+  from public.asks a
+  where a.asker_id = (select auth.uid())
+  order by a.posted_at desc, a.ask_id;
+$$;
+grant execute on function public.get_my_asks to authenticated;

@@ -1,7 +1,7 @@
 import { uuid } from 'expo';
 import { useNavigation } from 'expo-router';
 import { useRef, useState } from 'react';
-import { useChatChanges } from '@/chats/chat-changes';
+import { useChatChanges, useSayChatChanged } from '@/chats/chat-changes';
 import { useOutgoing, type Outgoing } from '@/chats/outgoing';
 import { useMyProfile } from '@/profile/my-profile';
 import {
@@ -17,6 +17,7 @@ import {
 } from '@/server/operations';
 import { useAction } from '@/use-action';
 import { useOnReturn } from '@/use-on-return';
+import { useOneAtATime } from '@/use-one-at-a-time';
 
 type Messages = { messages: ChatMessage[]; hasMore: boolean };
 
@@ -26,6 +27,15 @@ type Loaded = Messages & {
   people: ChatPerson[];
   meetingPoint: string | null;
 };
+
+let lastSend: Promise<unknown> = Promise.resolve();
+
+/** Waits for the message sent before, whatever becomes of it, so that they arrive in order. */
+function inTurn(send: () => Promise<void>) {
+  const sending = lastSend.then(send);
+  lastSend = sending.catch(() => {});
+  return sending;
+}
 
 /**
  * An Ask's chat, as far back as the person has loaded it, and their messages on the way. Looked up
@@ -38,31 +48,26 @@ export function useChat(askId: string) {
   const { reload: reloadProfile } = useMyProfile();
   const loading = useAction();
   const loadingEarlier = useAction();
+  const oneAtATime = useOneAtATime();
+  const sayChanged = useSayChatChanged();
   const wantedCount = useRef(0);
-  const lastLoad = useRef(0);
   const readUpTo = useRef(0);
 
   /** Looks it all up, until it has at least as many messages as wanted. */
-  async function load() {
-    const thisLoad = ++lastLoad.current;
-    try {
+  const load = () =>
+    oneAtATime(async () => {
       const [chat, people, meetingPoint, messages] = await Promise.all([
         getChat(askId),
         getChatPeople(askId),
         getMeetingPoint(askId),
         getMessages(wantedCount.current),
       ]);
-      // Something newer has been asked for since.
-      if (thisLoad !== lastLoad.current) return;
-      wantedCount.current = messages.messages.length;
+      wantedCount.current = Math.max(wantedCount.current, messages.messages.length);
       setValue({ chat, people, meetingPoint, ...messages });
       const arrived = new Set(messages.messages.map((message) => message.message_id));
-      setOutgoing((all) => all.filter(({ id, state }) => state !== 'sent' && !arrived.has(id)));
+      setOutgoing((all) => all.filter(({ id }) => !arrived.has(id)));
       markRead(messages.messages[0]);
-    } catch (cause) {
-      if (thisLoad === lastLoad.current) throw cause;
-    }
-  }
+    });
 
   async function getMessages(count: number): Promise<Messages> {
     let loaded = await getChatPart(askId);
@@ -78,7 +83,11 @@ export function useChat(askId: string) {
     // They may have gone back already, while it was being looked up.
     if (!navigation.isFocused()) return;
     markChatRead(askId, newest).then(
-      () => (readUpTo.current = Math.max(readUpTo.current, newest.position)),
+      () => {
+        readUpTo.current = Math.max(readUpTo.current, newest.position);
+        // They may be looking at the Chats tab by now, where it could still be marked unread.
+        if (!navigation.isFocused()) sayChanged(askId);
+      },
       // It stays unread in the Chats tab, and is tried again the next time the chat is looked up.
       () => {},
     );
@@ -91,17 +100,23 @@ export function useChat(askId: string) {
   const update = (id: string, change: Partial<Outgoing>) =>
     setOutgoing((all) => all.map((one) => (one.id === id ? { ...one, ...change } : one)));
 
+  const discard = (id: string) => setOutgoing((all) => all.filter((one) => one.id !== id));
+
   async function deliver(id: string, text: string) {
     try {
-      await sendMessage(askId, id, text);
+      await inTurn(() => sendMessage(askId, id, text));
       update(id, { state: 'sent' });
+      // Once it's back among the messages, even if it's too far up to have been loaded.
+      await loading.run(async () => {
+        await load();
+        discard(id);
+      });
     } catch (cause) {
       update(id, { state: 'failed', error: cause instanceof Error ? cause.message : undefined });
-      // It may have been refused because they no longer have a picture.
+      // It may have been refused because they no longer have a picture, or the chat isn't as shown.
       reloadProfile().catch(() => {});
+      reload();
     }
-    // Even after a failure, as it may mean the chat isn't as shown.
-    await reload();
   }
 
   return {
@@ -118,7 +133,7 @@ export function useChat(askId: string) {
       update(id, { state: 'sending', error: undefined });
       deliver(id, text);
     },
-    discard: ({ id }: Outgoing) => setOutgoing((all) => all.filter((one) => one.id !== id)),
+    discard: ({ id }: Outgoing) => discard(id),
     earlier: {
       busy: loadingEarlier.busy,
       error: loadingEarlier.error,

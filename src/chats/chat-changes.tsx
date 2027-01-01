@@ -43,3 +43,9 @@ export function useChatChanges(run: () => void, onlyAskId?: string) {
     return () => void listeners.delete(listener);
   }, [focused, listeners]);
 }
+
+/** Gives a way to tell whichever screen is showing that a chat changed on this phone. */
+export function useSayChatChanged() {
+  const listeners = use(ListenersContext);
+  return (askId: string) => listeners.forEach((listener) => listener(askId));
+}

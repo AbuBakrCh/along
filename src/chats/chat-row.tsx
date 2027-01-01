@@ -2,14 +2,17 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePersonId } from '@/auth/session';
 import { describeLatest } from '@/chats/describe-chat';
+import { useOutgoing } from '@/chats/outgoing';
 import { Kite } from '@/components/kite';
-import { Note } from '@/components/text';
+import { ErrorText, Note } from '@/components/text';
 import type { ChatSummary } from '@/server/operations';
 import { colors, fonts } from '@/theme';
 
 /** A chat in the Chats tab, marked if it's unread. Opens it. */
 export function ChatRow({ chat }: { chat: ChatSummary }) {
   const personId = usePersonId();
+  const [outgoing] = useOutgoing(chat.ask_id);
+  const hasFailed = outgoing.some((message) => message.state === 'failed');
   return (
     <Pressable
       role="button"
@@ -20,9 +23,13 @@ export function ChatRow({ chat }: { chat: ChatSummary }) {
         <Text style={styles.title} numberOfLines={1}>
           {chat.title}
         </Text>
-        <Note numberOfLines={1} style={chat.is_unread && styles.unreadText}>
-          {describeLatest(chat, personId)}
-        </Note>
+        {hasFailed ? (
+          <ErrorText>Your message wasn’t sent</ErrorText>
+        ) : (
+          <Note numberOfLines={1} style={chat.is_unread && styles.unreadText}>
+            {describeLatest(chat, personId)}
+          </Note>
+        )}
       </View>
       {chat.is_unread && <View role="img" aria-label="Unread" style={styles.unread} />}
     </Pressable>

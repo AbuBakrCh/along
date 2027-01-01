@@ -1,7 +1,15 @@
 import { expect, test, vi } from 'vitest';
 import { cancelAsk, editAsk, meetingPointFor, postAsk } from './support/asks';
 import { chatFor, messagesFor, say, trySend } from './support/chats';
-import { askToJoin, becomeBuddy, decline, leave, remove, withdraw } from './support/join-requests';
+import {
+  accept,
+  askToJoin,
+  becomeBuddy,
+  decline,
+  leave,
+  remove,
+  withdraw,
+} from './support/join-requests';
 import { personWithProfile, signedInPerson, signedOutPerson } from './support/people';
 import { personWithPicture, removePicture } from './support/pictures';
 import { setClock } from './support/stand-ins';
@@ -21,7 +29,7 @@ test('an Ask’s chat opens at the first acceptance, for its Asker and Buddies',
     expect(await chatFor(person, askId)).toBeNull();
   }
 
-  await ayesha.rpc('accept_join_request', { join_request_id: joinRequestId }).throwOnError();
+  await accept(ayesha, joinRequestId).throwOnError();
 
   await say(ayesha, askId, '  Glad you’re coming!\n');
   await say(bilal, askId, 'Thanks!');

@@ -82,7 +82,7 @@ export type AskStatus = Database['public']['Enums']['ask_status'];
 export type AskPage = Operations['get_ask']['Returns'][number];
 export type MyAsk = Operations['get_my_asks']['Returns'][number];
 /** What any list shows of an Ask. */
-export type AskSummary = Omit<MyAsk, 'status' | 'expires_at'>;
+export type AskSummary = Omit<MyAsk, 'status' | 'expires_at' | 'has_chat'>;
 
 /** What an Asker fills in. */
 export type AskDetails = Operations['post_ask']['Args'];
@@ -274,24 +274,35 @@ export async function dismissSafetyTips() {
   await server.rpc('dismiss_safety_tips').throwOnError();
 }
 
+const reopenAfter = 5_000;
+
 /**
  * Listens for changes to any of the person's chats, until the function it gives is called. Says
  * which Ask's chat changed, or nothing each time it connects, as any could have changed before.
  */
 export function listenForChatChanges(personId: string, onChange: (askId?: string) => void) {
-  const channel = server.channel(`person:${personId}`, { config: { private: true } });
+  let stop = () => {};
   let stopped = false;
-  // The channel is theirs alone, so the server has to know who they are first.
-  server.realtime.setAuth().then(() => {
+
+  async function start() {
+    // The channel is theirs alone, so the server has to know who they are first.
+    await server.realtime.setAuth();
     if (stopped) return;
+    const channel = server.channel(`person:${personId}`, { config: { private: true } });
+    stop = () => void server.removeChannel(channel);
     channel
       .on('broadcast', { event: 'chat-changed' }, ({ payload }) => onChange(payload.ask_id))
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') onChange();
+        // Lost connections are restored by themselves, but not a channel the server closes, as it
+        // does if their sign-in runs out first.
+        if (status === 'CLOSED' && !stopped) setTimeout(start, reopenAfter);
       });
-  });
+  }
+
+  start();
   return () => {
     stopped = true;
-    server.removeChannel(channel);
+    stop();
   };
 }

@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { cancelAsk, postAsk } from './support/asks';
+import { cancelAsk, postAsk, underMyAsks } from './support/asks';
 import { chatFor, chatsOf, messagesFor, peopleIn, readChat, say } from './support/chats';
 import { becomeBuddy, leave, tryToJoin } from './support/join-requests';
 import { myPictureId, personWithPicture } from './support/pictures';
@@ -126,17 +126,19 @@ test('safety tips are shown in every chat until someone has read them once', asy
   }
 });
 
-test('an Ask’s page says whether the person can open its chat', async () => {
+test('an Ask’s page and My Asks say whether the person can open its chat', async () => {
   const ayesha = await personWithPicture();
   const bilal = await personWithPicture();
   const askId = await postAsk(ayesha, { buddies_needed: 2 });
   const hasChat = async (person: typeof ayesha) =>
     (await person.rpc('get_ask', { ask_id: askId }).single().throwOnError()).data.has_chat;
   expect(await hasChat(ayesha)).toBe(false);
+  expect(await underMyAsks(ayesha, askId)).toMatchObject({ has_chat: false });
 
   await becomeBuddy(bilal, askId, ayesha);
 
   expect(await hasChat(ayesha)).toBe(true);
+  expect(await underMyAsks(ayesha, askId)).toMatchObject({ has_chat: true });
   expect(await hasChat(bilal)).toBe(true);
   expect(await hasChat(await personWithPicture())).toBe(false);
 });

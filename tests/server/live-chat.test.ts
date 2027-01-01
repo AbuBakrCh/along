@@ -8,6 +8,8 @@ import { personWithPicture } from './support/pictures';
 // Everyone here needs a picture, and the first one the server makes is slow.
 vi.setConfig({ testTimeout: 60_000 });
 
+const aMoment = () => new Promise((resolve) => setTimeout(resolve, 1000));
+
 test('everyone in a chat hears at once that it has changed, and former Buddies don’t', async () => {
   const ayesha = await personWithPicture();
   const bilal = await personWithPicture();
@@ -33,10 +35,12 @@ test('everyone in a chat hears at once that it has changed, and former Buddies d
   await hears(hinas, askId);
   await remove(ayesha, joinRequestId).throwOnError();
   await hears(hinas, askId);
+  // Long enough for everything so far to have reached her.
+  await aMoment();
+  ayeshas!.length = 0;
   await say(ayesha, askId);
-  // Long enough for it to have reached them too.
-  await new Promise((resolve) => setTimeout(resolve, 1000));
-  expect(ayeshas).toContain(askId);
+  await hears(ayeshas, askId);
+  await aMoment();
   expect([bilals, hinas]).toEqual([[], []]);
 });
 
@@ -71,7 +75,7 @@ test('nobody can listen for someone else’s chats, or claim that they changed',
   await say(ayesha, askId);
 
   await hears(bilals, askId);
-  await new Promise((resolve) => setTimeout(resolve, 1000));
+  await aMoment();
   expect(bilals).toEqual([]);
   expect(overheard ?? []).toEqual([]);
 });

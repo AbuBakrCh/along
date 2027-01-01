@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { OpensProfile } from '@/components/opens-profile';
 import { PersonPicture } from '@/components/person-picture';
 import { colors, fonts } from '@/theme';
 
@@ -16,11 +16,7 @@ type PersonRowProps = {
 /** Someone's picture, first name and age. Opens their profile. */
 export function PersonRow({ personId, firstName, age, pictureId, children }: PersonRowProps) {
   return (
-    <Pressable
-      role="button"
-      accessibilityHint="Opens their profile"
-      onPress={() => router.push({ pathname: '/person/[id]', params: { id: personId } })}
-      style={styles.row}>
+    <OpensProfile personId={personId} style={styles.row}>
       <PersonPicture firstName={firstName} pictureId={pictureId} size={46} />
       <View style={styles.words}>
         <Text style={styles.name}>
@@ -28,7 +24,7 @@ export function PersonRow({ personId, firstName, age, pictureId, children }: Per
         </Text>
         {children}
       </View>
-    </Pressable>
+    </OpensProfile>
   );
 }
 

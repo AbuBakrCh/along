@@ -163,6 +163,10 @@ name: Posting an Ask, joining it and being accepted makes someone a Buddy
 - assertVisible: "See you there"
 - hideKeyboard
 - tapOn: "Back"
+# Both screens have a Back button, so wait for the one below.
+- extendedWaitUntil:
+    visible: "Open chat"
+    timeout: 30000
 - scrollUntilVisible:
     element: "Back"
 - tapOn: "Back"

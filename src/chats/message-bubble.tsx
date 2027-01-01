@@ -1,30 +1,23 @@
-import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { describeMoment } from '@/asks/describe-ask';
 import type { Outgoing } from '@/chats/outgoing';
+import { OpensProfile } from '@/components/opens-profile';
 import { Body, ErrorText, Note } from '@/components/text';
 import type { ChatMessage } from '@/server/operations';
 import { colors, fonts } from '@/theme';
 
 /** A message in a chat. Someone else's has their name, which opens their profile. */
 export function MessageBubble({ message, isMine }: { message: ChatMessage; isMine: boolean }) {
-  const sender = message.sender_first_name;
   return (
     <Bubble
       isMine={isMine}
       text={message.text}
       above={
         !isMine && (
-          <Pressable
-            role="button"
-            accessibilityHint="Opens their profile"
-            hitSlop={8}
-            onPress={() =>
-              router.push({ pathname: '/person/[id]', params: { id: message.sender_id } })
-            }>
-            <Text style={styles.sender}>{sender}</Text>
-          </Pressable>
+          <OpensProfile personId={message.sender_id} hitSlop={8}>
+            <Text style={styles.sender}>{message.sender_first_name}</Text>
+          </OpensProfile>
         )
       }>
       <Note style={styles.small}>{describeMoment(new Date(message.sent_at))}</Note>
