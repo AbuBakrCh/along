@@ -6,9 +6,13 @@ create unique index on public.profiles ((picture_id::text));
 
 insert into storage.buckets (id, name, public) values ('pictures', 'pictures', false);
 
--- Pictures nobody has any more, whose files still have to be deleted. Only the
--- storage service can delete files, so this remembers them until it has.
-create table public.pictures_to_delete (picture_id uuid primary key);
+-- Pictures nobody has, whose files still have to be deleted. Only the storage
+-- service can delete files, so this remembers them until it has. A new picture
+-- waits here too while it's uploaded, in case that is never finished.
+create table public.pictures_to_delete (
+  picture_id uuid primary key,
+  delete_after timestamptz not null default outside.now()
+);
 alter table public.pictures_to_delete enable row level security;
 
 create function rules.discard_picture()
@@ -27,7 +31,25 @@ create trigger discard_picture_of_deleted_profile after delete on public.profile
   for each row when (old.picture_id is not null)
   execute function rules.discard_picture();
 
--- The three below are only for the my-picture function.
+-- The four below are only for the my-picture function.
+
+-- Gives the id for a new picture. Its files are kept for an hour, or for good
+-- once set_picture is called.
+create function public.start_picture(person_id uuid)
+returns uuid
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  new_id uuid := gen_random_uuid();
+begin
+  if not exists (select from public.profiles p where p.person_id = start_picture.person_id) then
+    raise exception 'Create your profile first.';
+  end if;
+  insert into public.pictures_to_delete (picture_id, delete_after)
+  values (new_id, outside.now() + interval '1 hour');
+  return new_id;
+end
+$$;
 
 -- With no picture, removes the one the person has.
 create function public.set_picture(person_id uuid, picture_id uuid default null)
@@ -35,6 +57,12 @@ returns void
 language plpgsql security definer set search_path = ''
 as $$
 begin
+  if set_picture.picture_id is not null then
+    delete from public.pictures_to_delete d where d.picture_id = set_picture.picture_id;
+    if not found then
+      raise exception 'That took too long. Try again.';
+    end if;
+  end if;
   update public.profiles p set picture_id = set_picture.picture_id
   where p.person_id = set_picture.person_id;
   if not found then
@@ -46,7 +74,11 @@ $$;
 create function public.get_pictures_to_delete()
 returns setof uuid
 language sql stable security definer set search_path = ''
-as $$ select d.picture_id from public.pictures_to_delete d limit 100 $$;
+as $$
+  select d.picture_id from public.pictures_to_delete d
+  where d.delete_after <= outside.now()
+  limit 100;
+$$;
 
 create function public.forget_deleted_pictures(picture_ids uuid[])
 returns void
@@ -54,7 +86,7 @@ language sql security definer set search_path = ''
 as $$ delete from public.pictures_to_delete d where d.picture_id = any(picture_ids) $$;
 
 grant execute on function
-  public.set_picture, public.get_pictures_to_delete, public.forget_deleted_pictures
+  public.start_picture, public.set_picture, public.get_pictures_to_delete, public.forget_deleted_pictures
 to service_role;
 
 drop function public.get_my_profile();

@@ -39,14 +39,14 @@ export type Database = {
                   ]
                 },"pictures_to_delete": {
                   Row: {
-                    "picture_id": string
+                    "delete_after": string,"picture_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "picture_id": string
+                    "delete_after"?: string,"picture_id": string
                   }
                   Update: {
-                    "picture_id"?: string
+                    "delete_after"?: string,"picture_id"?: string
                   }
                   Relationships: [
                     
@@ -119,6 +119,9 @@ isOneToOne: false
                            },
 "stand_in_set_clock":
 { Args: { "moment"?: string }; Returns: undefined
+                           },
+"start_picture":
+{ Args: { "person_id": string }; Returns: string
                            },
 "update_my_profile":
 { Args: { "bio": string,"first_name": string,"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string }; Returns: undefined

@@ -64,31 +64,34 @@ async function setPicture(personId: string, picture: Uint8Array) {
     throw new Refusal(400, 'That picture couldn’t be read. Try another.');
   }
 
-  // A new id each time, so a phone never shows an old picture it has kept.
-  const pictureId = crypto.randomUUID();
-  try {
-    for (const size of sizes) {
-      const { error } = await pictures.upload(fileName(size, pictureId), copies[size], {
-        contentType: 'image/jpeg',
-      });
-      if (error) throw error;
-    }
-    await changePicture({ person_id: personId, picture_id: pictureId });
-  } catch (error) {
-    await deleteFiles([pictureId]);
-    throw error;
+  // A new id each time, so a phone never shows an old picture it has kept. If
+  // anything below fails, the database has these files deleted later. Deleting
+  // them here could break a picture that was set but whose reply was lost.
+  const pictureId: string = await change('start_picture', { person_id: personId });
+  for (const size of sizes) {
+    const { error } = await pictures.upload(fileName(size, pictureId), copies[size], {
+      contentType: 'image/jpeg',
+      // Checked every time, as someone may lose the right to see it.
+      cacheControl: '0',
+    });
+    if (error) throw error;
   }
+  await change('set_picture', { person_id: personId, picture_id: pictureId });
 }
 
 async function removePicture(personId: string) {
-  await changePicture({ person_id: personId });
+  await change('set_picture', { person_id: personId });
 }
 
-async function changePicture(change: { person_id: string; picture_id?: string }) {
-  const { error } = await server.rpc('set_picture', change);
+async function change(
+  operation: 'start_picture' | 'set_picture',
+  details: { person_id: string; picture_id?: string },
+) {
+  const { data, error } = await server.rpc(operation, details);
   // P0001 is a message the database wrote for the person.
   if (error?.code === 'P0001') throw new Refusal(400, error.message);
   if (error) throw error;
+  return data;
 }
 
 /**

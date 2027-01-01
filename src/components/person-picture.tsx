@@ -35,7 +35,7 @@ export function PersonPicture({ firstName, pictureId, size, copy = 'small' }: Pe
   return (
     <View
       role="img"
-      aria-label={pictureId ? `${firstName}’s picture` : `${firstName}, no picture`}
+      aria-label={pictureId ? `${firstName}’s picture` : firstName}
       style={[styles.circle, { width: size, height: size, backgroundColor: color }]}>
       <Text style={[styles.initial, { fontSize: size * 0.42 }]}>{initial.toUpperCase()}</Text>
       {source && <Image source={source} style={StyleSheet.absoluteFill} />}

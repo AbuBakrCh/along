@@ -101,6 +101,8 @@ test('nobody can go around the app to browse, share, add or remove picture files
     expect((await pictures.update(file, await photoFromPhone())).error).not.toBeNull();
     expect((await pictures.copy(file, 'small/copy.jpg')).error).not.toBeNull();
     await pictures.remove([file]);
+    const started = await person.rpc('start_picture', { person_id: ayesha.id });
+    expect(started.error?.message).toMatch(/permission denied/);
     const set = await person.rpc('set_picture', { person_id: ayesha.id });
     expect(set.error?.message).toMatch(/permission denied/);
   }
