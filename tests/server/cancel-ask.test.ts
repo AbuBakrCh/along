@@ -136,7 +136,7 @@ test('an Ask can be cancelled after it’s closed or expires, but not once it ha
   expect(await underMyAsks(ayesha, closed)).toMatchObject({ status: 'Cancelled' });
 });
 
-test('an Asker without a picture can cancel an Ask, which makes room for another active one', async () => {
+test('cancelling an Ask makes room for another active one', async () => {
   const ayesha = await personWithPicture();
   const askId = await postAsk(ayesha);
   for (let i = 0; i < 2; i++) await postAsk(ayesha);
@@ -144,9 +144,16 @@ test('an Asker without a picture can cancel an Ask, which makes room for another
   expect(fourth.error?.message).toMatch('You can have up to 3 active Asks.');
 
   await cancelAsk(ayesha, askId).throwOnError();
-  await postAsk(ayesha);
 
+  await postAsk(ayesha);
+});
+
+test('someone who has removed their picture can still cancel an Ask', async () => {
+  const ayesha = await personWithPicture();
+  const askId = await postAsk(ayesha);
   await removePicture(ayesha);
-  const another = (await ayesha.rpc('get_my_asks').throwOnError()).data[0];
-  await cancelAsk(ayesha, another.ask_id).throwOnError();
+
+  await cancelAsk(ayesha, askId).throwOnError();
+
+  expect(await underMyAsks(ayesha, askId)).toMatchObject({ status: 'Cancelled' });
 });

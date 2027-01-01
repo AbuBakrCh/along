@@ -98,7 +98,10 @@ name: Posting an Ask, joining it and being accepted makes someone a Buddy
 - scrollUntilVisible:
     element: "Not in the Feed while it’s full"
 
-# Being in the same Ask lets her open his full picture.
+# Being in the same Ask lets her open his full picture. He may be above the edge by now.
+- scrollUntilVisible:
+    element: ".*I’d love to come along.*"
+    direction: UP
 - tapOn: ".*I’d love to come along.*"
 - extendedWaitUntil:
     visible: "View full picture"

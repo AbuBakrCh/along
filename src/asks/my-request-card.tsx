@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { AskCard } from '@/asks/ask-card';
-import { describeSpots, joinRequestStatuses } from '@/asks/describe-ask';
+import { describeCancelled, describeSpots, isBuddy, joinRequestStatuses } from '@/asks/describe-ask';
 import type { ChangeProps } from '@/asks/use-changes';
 import { Button } from '@/components/button';
 import { Body, ErrorText, Note } from '@/components/text';
@@ -12,7 +12,10 @@ type MyRequestCardProps = ChangeProps & { request: MyJoinRequest };
 
 /** A Join Request the person sent: its Ask, what became of it, and a way to withdraw it or leave. */
 export function MyRequestCard({ request, busy, error, onChange }: MyRequestCardProps) {
-  const isBuddy = request.status === 'Accepted' && request.ask_status !== 'Cancelled';
+  const amBuddy = isBuddy(request.status, request.ask_status);
+  // Anyone who was still counting on it, rather than those already out of it.
+  const wasCancelled =
+    request.ask_status === 'Cancelled' && ['Waiting', 'Accepted'].includes(request.status);
 
   const confirmLeave = () =>
     confirm(
@@ -28,8 +31,8 @@ export function MyRequestCard({ request, busy, error, onChange }: MyRequestCardP
   const details = (
     <>
       <Body>
-        {request.status === 'Accepted' && !isBuddy
-          ? `${request.asker_first_name} cancelled this Ask`
+        {wasCancelled
+          ? describeCancelled(request.asker_first_name)
           : joinRequestStatuses[request.status]}
       </Body>
       <Note>You said: {request.message}</Note>
@@ -42,7 +45,7 @@ export function MyRequestCard({ request, busy, error, onChange }: MyRequestCardP
           onPress={() => onChange(withdrawJoinRequest)}
         />
       )}
-      {isBuddy && (
+      {amBuddy && (
         <Button label="Leave" kind="outline" disabled={busy} onPress={confirmLeave} />
       )}
     </>

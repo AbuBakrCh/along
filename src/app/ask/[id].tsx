@@ -1,7 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { CategoryName } from '@/asks/category-name';
-import { describeAges, describeSpots, describeWhen, describeWhere } from '@/asks/describe-ask';
+import {
+  describeAges,
+  describeSpots,
+  describeWhen,
+  describeWhere,
+  isBuddy,
+} from '@/asks/describe-ask';
 import { JoinAsk } from '@/asks/join-ask';
 import { useAskPage } from '@/asks/use-ask-page';
 import { usePersonId } from '@/auth/session';
@@ -19,8 +25,7 @@ export default function AskPage() {
   const { value } = loaded;
   const ask = value?.ask;
   const ages = ask && describeAges(ask);
-  const isCancelled = ask?.status === 'Cancelled';
-  const isBuddy = ask?.join_request_status === 'Accepted' && !isCancelled;
+  const amBuddy = ask && isBuddy(ask.join_request_status, ask.status);
 
   return (
     <FormScreen title={ask?.title ?? 'Ask'}>
@@ -37,7 +42,7 @@ export default function AskPage() {
             {ask.who_pays && <Fact label="Cost" value={ask.who_pays} />}
             {ages && <Fact label="Ages" value={ages} />}
             {ask.same_gender && <Fact label="Open to" value="Same gender only" />}
-            {(value.meetingPoint || (isBuddy && !ask.online)) && (
+            {(value.meetingPoint || (amBuddy && !ask.online)) && (
               <Fact label="Meet at" value={value.meetingPoint ?? 'Not set yet'} />
             )}
           </View>
@@ -47,7 +52,7 @@ export default function AskPage() {
             age={ask.asker_age}
             pictureId={ask.asker_picture_id}
           />
-          {!ask.online && ask.asker_id !== personId && !isBuddy && !isCancelled && (
+          {!ask.online && ask.asker_id !== personId && !amBuddy && ask.status !== 'Cancelled' && (
             <Note>The exact meeting point appears once you’re accepted.</Note>
           )}
           {ask.asker_id !== personId && <JoinAsk ask={ask} />}

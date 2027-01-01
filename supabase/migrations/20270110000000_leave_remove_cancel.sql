@@ -29,7 +29,7 @@ grant execute on function public.leave_ask to authenticated;
 
 -- A Join Request to one of the signed-in person's own Asks. Nothing else can change either
 -- until this transaction ends.
-create function rules.my_received_request(join_request_id uuid)
+create function rules.lock_my_received_request(join_request_id uuid)
 returns public.join_requests
 language plpgsql set search_path = ''
 as $$
@@ -38,7 +38,7 @@ declare
 begin
   perform from public.asks a
   join public.join_requests r on r.ask_id = a.ask_id
-  where r.join_request_id = my_received_request.join_request_id
+  where r.join_request_id = lock_my_received_request.join_request_id
     and a.asker_id = (select auth.uid())
   for update of a;
   -- The same for one to someone else's Ask as for none, so nobody learns which it is.
@@ -48,7 +48,7 @@ begin
 
   -- Read only now, as it may have changed while waiting for the Ask.
   select r.* into request from public.join_requests r
-  where r.join_request_id = my_received_request.join_request_id
+  where r.join_request_id = lock_my_received_request.join_request_id
   for update;
   return request;
 end
@@ -62,7 +62,7 @@ language plpgsql set search_path = ''
 as $$
 declare
   request public.join_requests :=
-    rules.my_received_request(my_request_to_answer.join_request_id);
+    rules.lock_my_received_request(my_request_to_answer.join_request_id);
 begin
   perform rules.my_ask_to_change(request.ask_id);
   if request.status = 'Withdrawn' then
@@ -84,7 +84,7 @@ returns void
 language plpgsql security definer set search_path = ''
 as $$
 declare
-  request public.join_requests := rules.my_received_request(remove_buddy.join_request_id);
+  request public.join_requests := rules.lock_my_received_request(remove_buddy.join_request_id);
 begin
   if request.status = 'Removed' then return; end if;
   if request.status = 'Left' then
@@ -175,6 +175,12 @@ alter table public.asks
   -- Null unless its Asker has cancelled it.
   add column cancelled_at timestamptz;
 
+-- Whether an Ask is a One-off Ask whose time has come, even if it was closed before.
+create function rules.has_started(ask public.asks)
+returns boolean
+language sql stable set search_path = ''
+as $$ select ask.kind = 'One-off' and ask.starts_at <= outside.now() $$;
+
 -- As before, but Cancelled, whatever else has become of it.
 create or replace function rules.ask_status(ask public.asks)
 returns public.ask_status
@@ -183,7 +189,7 @@ as $$
   select case
     when ask.cancelled_at is not null then 'Cancelled'
     when ask.closed_at is not null then 'Closed'
-    when ask.kind = 'One-off' and ask.starts_at <= outside.now() then 'Past'
+    when rules.has_started(ask) then 'Past'
     when rules.ask_expires_at(ask) <= outside.now() then 'Expired'
     else 'Active'
   end::public.ask_status;
@@ -214,7 +220,7 @@ $$;
 
 -- The signed-in person's own Ask, unless it's cancelled. Nothing else can change it until this
 -- transaction ends.
-create function rules.my_ask(ask_id uuid)
+create function rules.lock_my_ask(ask_id uuid)
 returns public.asks
 language plpgsql set search_path = ''
 as $$
@@ -222,7 +228,7 @@ declare
   ask public.asks;
 begin
   select a.* into ask from public.asks a
-  where a.ask_id = my_ask.ask_id and a.asker_id = (select auth.uid())
+  where a.ask_id = lock_my_ask.ask_id and a.asker_id = (select auth.uid())
   for update;
 
   -- The same for someone else's Ask as for none, so nobody learns which it is.
@@ -241,7 +247,7 @@ returns public.asks
 language plpgsql set search_path = ''
 as $$
 declare
-  ask public.asks := rules.my_ask(my_ask_to_change.ask_id);
+  ask public.asks := rules.lock_my_ask(my_ask_to_change.ask_id);
 begin
   if rules.ask_status(ask) = 'Closed' then
     raise exception 'This Ask is closed.';
@@ -259,9 +265,9 @@ returns void
 language plpgsql security definer set search_path = ''
 as $$
 declare
-  ask public.asks := rules.my_ask(cancel_ask.ask_id);
+  ask public.asks := rules.lock_my_ask(cancel_ask.ask_id);
 begin
-  if ask.kind = 'One-off' and ask.starts_at <= outside.now() then
+  if rules.has_started(ask) then
     raise exception 'This Ask has already started.';
   end if;
   update public.asks a set cancelled_at = outside.now() where a.ask_id = cancel_ask.ask_id;

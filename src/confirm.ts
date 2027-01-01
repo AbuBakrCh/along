@@ -2,7 +2,7 @@ import { Alert } from 'react-native';
 
 type Confirmation = {
   title: string;
-  /** What goes with it. */
+  /** What will happen if they go ahead. */
   message: string;
   /** The button that changes nothing. */
   keepLabel: string;
@@ -10,7 +10,7 @@ type Confirmation = {
   label: string;
 };
 
-/** Asks someone to confirm something that can't be undone before doing it. */
+/** Asks someone to confirm something that is hard to take back before doing it. */
 export function confirm({ title, message, keepLabel, label }: Confirmation, goAhead: () => void) {
   Alert.alert(title, message, [
     { text: keepLabel, style: 'cancel' },

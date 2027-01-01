@@ -40,7 +40,7 @@ export function ReceivedRequest({
     confirm(
       {
         title: `Remove ${name}?`,
-        message: `${name} loses their place, and can’t ask to join this Ask again.`,
+        message: `${name} loses their place, and can’t send this Ask another Join Request.`,
         keepLabel: 'Keep',
         label: 'Remove',
       },

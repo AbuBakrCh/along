@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { isFull, joinRequestStatuses } from '@/asks/describe-ask';
+import { describeCancelled, isFull, joinRequestStatuses } from '@/asks/describe-ask';
 import { Button } from '@/components/button';
 import { Body } from '@/components/text';
 import { useWithPicture } from '@/profile/use-with-picture';
@@ -14,6 +14,7 @@ export function JoinAsk({ ask }: { ask: AskPage }) {
   const asker = ask.asker_first_name;
   const canJoin = ask.status === 'Active' && !isFull(ask);
 
+  if (ask.status === 'Cancelled') return <Body>{describeCancelled(asker)}.</Body>;
   switch (ask.join_request_status) {
     case 'Waiting':
       return (
@@ -23,13 +24,7 @@ export function JoinAsk({ ask }: { ask: AskPage }) {
         </Body>
       );
     case 'Accepted':
-      return (
-        <Body>
-          {ask.status === 'Cancelled'
-            ? `${asker} cancelled this Ask.`
-            : `${joinRequestStatuses.Accepted}. You can leave under My Asks.`}
-        </Body>
-      );
+      return <Body>{joinRequestStatuses.Accepted}. You can leave under My Asks.</Body>;
     case 'Declined':
       return <Body>{asker} declined your Join Request.</Body>;
     case 'Removed':

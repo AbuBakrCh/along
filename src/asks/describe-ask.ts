@@ -70,6 +70,13 @@ const statusNames: Record<Exclude<AskStatus, 'Active'>, string> = {
 export const describeSpots = (ask: Pick<MyAsk, 'status' | 'spots_left'>) =>
   ask.status === 'Active' ? describeBuddies(ask) : statusNames[ask.status];
 
+/** Whether a Join Request makes the person who sent it a current Buddy. */
+export const isBuddy = (joinRequest: JoinRequestStatus | null, ask: AskStatus) =>
+  joinRequest === 'Accepted' && ask !== 'Cancelled';
+
+/** Told to people whose Ask isn't happening any more. */
+export const describeCancelled = (askerFirstName: string) => `${askerFirstName} cancelled this Ask`;
+
 /** What became of a Join Request, as the person who sent it sees it. */
 export const joinRequestStatuses = {
   Waiting: 'Join Request waiting',
