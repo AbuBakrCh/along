@@ -1,4 +1,4 @@
-import type { AskSummary } from '@/server/operations';
+import type { Ask, AskSummary } from '@/server/operations';
 
 /** Every time in the app is Lahore's, wherever the phone is. */
 export const inLahore = { timeZone: 'Asia/Karachi' } as const;
@@ -47,3 +47,14 @@ export function describeWhere({ online, neighbourhood, distance_km: distance }: 
 
 export const describeBuddies = ({ buddies_needed: needed }: Pick<AskSummary, 'buddies_needed'>) =>
   needed === 1 ? '1 Buddy needed' : `${needed} Buddies needed`;
+
+/** The ages an Ask is limited to, such as "20 to 30", or null if any will do. */
+export function describeAges({
+  youngest_age: youngest,
+  oldest_age: oldest,
+}: Pick<Ask, 'youngest_age' | 'oldest_age'>) {
+  if (youngest == null && oldest == null) return null;
+  if (oldest == null) return `${youngest} and over`;
+  if (youngest == null) return `Up to ${oldest}`;
+  return youngest === oldest ? `${youngest} only` : `${youngest} to ${oldest}`;
+}

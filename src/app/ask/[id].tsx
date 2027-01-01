@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CategoryName } from '@/asks/category-name';
-import { describeBuddies, describeWhen, describeWhere } from '@/asks/describe-ask';
+import { describeAges, describeBuddies, describeWhen, describeWhere } from '@/asks/describe-ask';
 import { usePersonId } from '@/auth/session';
 import { Button } from '@/components/button';
 import { FormScreen } from '@/components/form-screen';
@@ -21,6 +21,7 @@ export default function AskPage() {
   });
   const { value } = loaded;
   const ask = value?.ask;
+  const ages = ask && describeAges(ask);
 
   return (
     <FormScreen title={ask?.title ?? 'Ask'}>
@@ -35,6 +36,8 @@ export default function AskPage() {
             <Fact label="Where" value={describeWhere(ask)} />
             <Fact label="Spots" value={describeBuddies(ask)} />
             {ask.who_pays && <Fact label="Cost" value={ask.who_pays} />}
+            {ages && <Fact label="Ages" value={ages} />}
+            {ask.same_gender && <Fact label="Open to" value="Same gender only" />}
             {value.meetingPoint && <Fact label="Meet at" value={value.meetingPoint} />}
           </View>
           <Pressable

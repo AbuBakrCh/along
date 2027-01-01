@@ -1,5 +1,6 @@
 import { router, useNavigation } from 'expo-router';
 import { useState } from 'react';
+import { AgeRangeField, toAge } from '@/asks/age-range-field';
 import { StartsAtField } from '@/asks/starts-at-field';
 import { Button } from '@/components/button';
 import { Chips, Field, TextField } from '@/components/fields';
@@ -14,6 +15,7 @@ import { useAction } from '@/use-action';
 
 const buddyNumbers = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'] as const;
 const places = ['In person', 'Online'] as const;
+const genderLimits = ['Anyone', 'Same gender as me'] as const;
 
 export default function PostAsk() {
   const navigation = useNavigation();
@@ -29,6 +31,9 @@ export default function PostAsk() {
   const [meetingPoint, setMeetingPoint] = useState('');
   const [details, setDetails] = useState('');
   const [whoPays, setWhoPays] = useState<WhoPays>();
+  const [youngest, setYoungest] = useState('');
+  const [oldest, setOldest] = useState('');
+  const [genderLimit, setGenderLimit] = useState<(typeof genderLimits)[number]>('Anyone');
 
   async function post() {
     // Only what the server can't be sent. It checks the rest.
@@ -44,6 +49,9 @@ export default function PostAsk() {
       meeting_point: meetingPoint,
       details,
       who_pays: whoPays,
+      youngest_age: toAge(youngest),
+      oldest_age: toAge(oldest),
+      same_gender: genderLimit === 'Same gender as me',
     });
     // They may have gone back already, while it was posting.
     if (navigation.isFocused()) router.dismissTo('/my-asks');
@@ -110,6 +118,20 @@ export default function PostAsk() {
           options={Constants.public.Enums.who_pays}
           chosen={whoPays ? [whoPays] : []}
           onPress={(pressed) => setWhoPays(pressed === whoPays ? undefined : pressed)}
+        />
+      </Field>
+      <AgeRangeField
+        youngest={youngest}
+        oldest={oldest}
+        onChangeYoungest={setYoungest}
+        onChangeOldest={setOldest}
+      />
+      <Field label="Who can see it?">
+        <Chips
+          single
+          options={genderLimits}
+          chosen={[genderLimit]}
+          onPress={setGenderLimit}
         />
       </Field>
       {error && <ErrorText>{error}</ErrorText>}

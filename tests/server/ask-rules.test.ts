@@ -25,6 +25,7 @@ test('posting without a picture is refused', async () => {
 });
 
 const needsDateAndTime = 'Choose a date and time in the future.';
+const adultsOnly = 'Choose ages of 18 or over.';
 
 test('an Ask that breaks a rule is refused with a message that says why', async () => {
   await setClock('2027-03-01T12:00:00Z');
@@ -46,6 +47,10 @@ test('an Ask that breaks a rule is refused with a message that says why', async 
     [{ kind: 'One-off', starts_at: 'infinity' }, needsDateAndTime],
     [{ details: 'a'.repeat(1001) }, 'Use 1,000 characters or fewer for the details.'],
     [{ meeting_point: 'a'.repeat(201) }, 'Use 200 characters or fewer for the meeting point.'],
+    [{ youngest_age: 17 }, adultsOnly],
+    [{ oldest_age: 17 }, adultsOnly],
+    [{ youngest_age: 17, oldest_age: 30 }, adultsOnly],
+    [{ youngest_age: 31, oldest_age: 30 }, 'The youngest age can’t be higher than the oldest.'],
   ] as const) {
     const posted = await ayesha.rpc('post_ask', askDetails({ ...details } as object));
     expect(posted.error?.message, JSON.stringify(details)).toBe(message);
