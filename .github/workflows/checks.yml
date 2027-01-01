@@ -57,13 +57,20 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # Built before anything else is running: the build, the server and the
+      # emulator together are too much for one of these machines.
+      - name: Build the app
+        run: |
+          sh tests/app/build.sh x86_64
+          (cd android && ./gradlew --stop)
+          free -m
       - run: npm run server -- --exclude studio
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           target: google_apis
           arch: x86_64
-          script: npm run test:app
+          script: sh tests/app/tap-through.sh
       - if: failure()
         uses: actions/upload-artifact@v7
         with:

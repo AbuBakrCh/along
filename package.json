@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test:server": "vitest run",
-    "test:app": "sh tests/app/run.sh"
+    "test:app": "sh tests/app/build.sh && sh tests/app/tap-through.sh"
   },
   "dependencies": {
     "@expo-google-fonts/bricolage-grotesque": "^0.4.2",
