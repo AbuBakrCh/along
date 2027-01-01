@@ -111,14 +111,8 @@ export async function getMyAsks() {
   return data;
 }
 
-/** What an Ask's page shows. The generated types don't say its ages can be null. */
-export type Ask = Omit<
-  Operations['get_ask']['Returns'][number],
-  'youngest_age' | 'oldest_age'
-> & { youngest_age: number | null; oldest_age: number | null };
-
 /** Null if it isn't available to this person, such as when its limits leave them out. */
-export async function getAsk(askId: string): Promise<Ask | null> {
+export async function getAsk(askId: string) {
   const { data } = await server.rpc('get_ask', { ask_id: askId }).maybeSingle().throwOnError();
   return data;
 }

@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { inFeed, postAsk } from './support/asks';
+import { inFeed, postAsk, wholeFeed } from './support/asks';
 import { personWithProfile, type Person } from './support/people';
 import { personWithPicture } from './support/pictures';
 import { setClock } from './support/stand-ins';
@@ -121,16 +121,20 @@ test('someone outside an Ask’s limits gets nothing about it from any operation
   });
   const bilal = await personWithPicture({ gender: 'Man' });
 
-  const everything = [
-    await bilal.rpc('get_feed', { page_size: 50 }),
-    await bilal.rpc('get_feed', { only_category: 'Sports', dates: 'Ongoing', page_size: 50 }),
-    await bilal.rpc('get_ask', { ask_id: askId }),
-    await bilal.rpc('get_my_asks'),
-    await bilal.rpc('get_meeting_point', { ask_id: askId }),
-    await bilal.rpc('get_profile', { person_id: asker.id }),
-    await bilal.from('asks').select(),
-    await bilal.from('ask_meeting_points').select(),
-  ];
+  const answers = await Promise.all([
+    bilal.rpc('get_ask', { ask_id: askId }).throwOnError(),
+    bilal.rpc('get_my_asks').throwOnError(),
+    bilal.rpc('get_meeting_point', { ask_id: askId }).throwOnError(),
+    bilal.rpc('get_profile', { person_id: asker.id }).throwOnError(),
+  ]);
+  const feeds = await Promise.all([
+    wholeFeed(bilal),
+    wholeFeed(bilal, { only_category: 'Sports', dates: 'Ongoing' }),
+  ]);
+  const given = JSON.stringify([answers.map(({ data }) => data), feeds]);
+  expect(given).not.toMatch(new RegExp(`${askId}|Women’s tennis|gate 4`));
 
-  expect(JSON.stringify(everything)).not.toMatch(new RegExp(`${askId}|Women’s tennis|gate 4`));
+  for (const table of ['asks', 'ask_meeting_points'] as const) {
+    expect((await bilal.from(table).select()).error?.message).toMatch(/permission denied/);
+  }
 });

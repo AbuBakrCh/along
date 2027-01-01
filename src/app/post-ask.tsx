@@ -31,8 +31,7 @@ export default function PostAsk() {
   const [meetingPoint, setMeetingPoint] = useState('');
   const [details, setDetails] = useState('');
   const [whoPays, setWhoPays] = useState<WhoPays>();
-  const [youngest, setYoungest] = useState('');
-  const [oldest, setOldest] = useState('');
+  const [ages, setAges] = useState({ youngest: '', oldest: '' });
   const [genderLimit, setGenderLimit] = useState<(typeof genderLimits)[number]>('Anyone');
 
   async function post() {
@@ -49,8 +48,8 @@ export default function PostAsk() {
       meeting_point: meetingPoint,
       details,
       who_pays: whoPays,
-      youngest_age: toAge(youngest),
-      oldest_age: toAge(oldest),
+      youngest_age: toAge(ages.youngest),
+      oldest_age: toAge(ages.oldest),
       same_gender: genderLimit === 'Same gender as me',
     });
     // They may have gone back already, while it was posting.
@@ -120,12 +119,7 @@ export default function PostAsk() {
           onPress={(pressed) => setWhoPays(pressed === whoPays ? undefined : pressed)}
         />
       </Field>
-      <AgeRangeField
-        youngest={youngest}
-        oldest={oldest}
-        onChangeYoungest={setYoungest}
-        onChangeOldest={setOldest}
-      />
+      <AgeRangeField value={ages} onChange={setAges} />
       <Field label="Who can see it?">
         <Chips
           single

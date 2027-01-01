@@ -1,28 +1,26 @@
 import { StyleSheet, View } from 'react-native';
 import { TextField } from '@/components/fields';
 
-type AgeRangeFieldProps = {
-  youngest: string;
-  oldest: string;
-  onChangeYoungest: (value: string) => void;
-  onChangeOldest: (value: string) => void;
-};
+/** What someone typed for each end. Either can be left blank for no limit there. */
+export type TypedAgeRange = { youngest: string; oldest: string };
 
-/** The ages an Ask is for. Either can be left blank for no limit at that end. */
-export function AgeRangeField(props: AgeRangeFieldProps) {
+type AgeRangeFieldProps = { value: TypedAgeRange; onChange: (value: TypedAgeRange) => void };
+
+/** The ages an Ask is for. */
+export function AgeRangeField({ value, onChange }: AgeRangeFieldProps) {
   return (
     <View style={styles.range}>
       <AgeField
         label="Youngest age"
         testID="youngest-age"
-        value={props.youngest}
-        onChangeText={props.onChangeYoungest}
+        value={value.youngest}
+        onChangeText={(youngest) => onChange({ ...value, youngest })}
       />
       <AgeField
         label="Oldest age"
         testID="oldest-age"
-        value={props.oldest}
-        onChangeText={props.onChangeOldest}
+        value={value.oldest}
+        onChangeText={(oldest) => onChange({ ...value, oldest })}
       />
     </View>
   );
