@@ -78,7 +78,8 @@ export async function getNeighbourhoods() {
 
 export type AskKind = Database['public']['Enums']['ask_kind'];
 export type WhoPays = Database['public']['Enums']['who_pays'];
-export type MyAsk = Operations['get_my_asks']['Returns'][number];
+/** What a list shows of an Ask. */
+export type AskSummary = Operations['get_my_asks']['Returns'][number];
 
 /** Needs a picture. */
 export async function postAsk(details: Operations['post_ask']['Args']) {

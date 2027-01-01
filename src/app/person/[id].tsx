@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Button } from '@/components/button';
 import { FormScreen } from '@/components/form-screen';
+import { LoadStatus } from '@/components/load-status';
 import { PersonPicture } from '@/components/person-picture';
-import { Body, ErrorText, Note } from '@/components/text';
+import { Body, Note } from '@/components/text';
 import { useMyProfile } from '@/profile/my-profile';
 import { getProfile } from '@/server/operations';
 import { useLoaded } from '@/use-loaded';
@@ -11,12 +12,12 @@ import { useLoaded } from '@/use-loaded';
 export default function Person() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { profile: mine } = useMyProfile();
-  const { value: person, error } = useLoaded(() => getProfile(id));
+  const loaded = useLoaded(() => getProfile(id));
+  const person = loaded.value;
 
   return (
     <FormScreen title={person ? `${person.first_name}, ${person.age}` : 'Profile'}>
-      {error && <ErrorText>{error}</ErrorText>}
-      {person === undefined && !error && <Note>Loading…</Note>}
+      <LoadStatus loaded={loaded} />
       {person === null && <Note>This profile isn’t available.</Note>}
       {person && (
         <>

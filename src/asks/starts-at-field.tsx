@@ -1,13 +1,13 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { describeMoment } from '@/asks/describe-ask';
+import { describeMoment, inLahore } from '@/asks/describe-ask';
 import { Field, fieldStyles } from '@/components/fields';
 import { colors } from '@/theme';
 
 type StartsAtFieldProps = { value?: Date; onChange: (value: Date) => void };
 
 const oneHour = 60 * 60 * 1000;
-const timeZoneName = 'Asia/Karachi';
+const timeZoneName = inLahore.timeZone;
 
 /** Chooses the date and time of a One-off Ask, in Lahore time, with the phone's own pickers. */
 export function StartsAtField({ value, onChange }: StartsAtFieldProps) {

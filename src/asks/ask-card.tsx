@@ -4,11 +4,11 @@ import { CategoryName } from '@/asks/category-name';
 import { describeBuddies, describeWhen, describeWhere } from '@/asks/describe-ask';
 import { PersonPicture } from '@/components/person-picture';
 import { Body, Note } from '@/components/text';
-import type { MyAsk } from '@/server/operations';
+import type { AskSummary } from '@/server/operations';
 import { colors, fonts } from '@/theme';
 
 type AskCardProps = {
-  ask: MyAsk;
+  ask: AskSummary;
   /** Left out under My Asks, where it's always the person themselves. */
   asker?: { firstName: string; pictureId: string | null };
 };

@@ -8,7 +8,8 @@ import { getNeighbourhoods } from '@/server/operations';
 import { categories, colors, type Category } from '@/theme';
 import { useAction } from '@/use-action';
 
-// The fields shared by creating a profile and editing it.
+// The fields shared by creating a profile and editing it. Posting an Ask uses the
+// neighbourhood one too.
 
 type FieldProps<Value> = { value: Value; onChange: (value: Value) => void };
 

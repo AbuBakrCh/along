@@ -5,8 +5,9 @@ import { describeBuddies, describeWhen, describeWhere } from '@/asks/describe-as
 import { usePersonId } from '@/auth/session';
 import { Button } from '@/components/button';
 import { FormScreen } from '@/components/form-screen';
+import { LoadStatus } from '@/components/load-status';
 import { PersonPicture } from '@/components/person-picture';
-import { Body, ErrorText, Note } from '@/components/text';
+import { Body, Note } from '@/components/text';
 import { getAsk, getMeetingPoint } from '@/server/operations';
 import { colors, fonts } from '@/theme';
 import { useLoaded } from '@/use-loaded';
@@ -14,16 +15,16 @@ import { useLoaded } from '@/use-loaded';
 export default function AskPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const personId = usePersonId();
-  const { value, error } = useLoaded(async () => {
+  const loaded = useLoaded(async () => {
     const [ask, meetingPoint] = await Promise.all([getAsk(id), getMeetingPoint(id)]);
     return { ask, meetingPoint };
   });
+  const { value } = loaded;
   const ask = value?.ask;
 
   return (
     <FormScreen title={ask?.title ?? 'Ask'}>
-      {error && <ErrorText>{error}</ErrorText>}
-      {!value && !error && <Note>Loading…</Note>}
+      <LoadStatus loaded={loaded} />
       {value && !ask && <Note>This Ask isn’t available.</Note>}
       {ask && (
         <>

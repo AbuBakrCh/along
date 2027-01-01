@@ -29,6 +29,26 @@ create table public.ask_meeting_points (
 );
 alter table public.ask_meeting_points enable row level security;
 
+-- Tidies and checks every meeting point. Leaves out a blank one, and one for an
+-- Online Ask, which has nowhere to meet.
+create function rules.check_meeting_point()
+returns trigger
+language plpgsql set search_path = ''
+as $$
+begin
+  new.meeting_point := regexp_replace(new.meeting_point, '^\s+|\s+$', '', 'g');
+  if coalesce(new.meeting_point, '') = ''
+    or exists (select from public.asks a where a.ask_id = new.ask_id and a.online) then
+    return null;
+  elsif char_length(new.meeting_point) > 200 then
+    raise exception 'Use 200 characters or fewer for the meeting point.';
+  end if;
+  return new;
+end
+$$;
+create trigger check_meeting_point before insert on public.ask_meeting_points
+  for each row execute function rules.check_meeting_point();
+
 -- Every new Ask is tidied and checked here. The app shows these messages to
 -- people as they are.
 create function rules.check_new_ask()
@@ -103,18 +123,37 @@ begin
   )
   returning ask_id into new_id;
 
-  meeting_point := regexp_replace(meeting_point, '^\s+|\s+$', '', 'g');
-  if char_length(meeting_point) > 200 then
-    raise exception 'Use 200 characters or fewer for the meeting point.';
-  end if;
-  -- An Online Ask has nowhere to meet.
-  if meeting_point <> '' and not online then
-    insert into public.ask_meeting_points (ask_id, meeting_point) values (new_id, meeting_point);
-  end if;
+  insert into public.ask_meeting_points (ask_id, meeting_point) values (new_id, meeting_point);
   return new_id;
 end
 $$;
 grant execute on function public.post_ask to authenticated;
+
+-- Someone else's picture, or null for people without a picture of their own, who
+-- aren't told about anyone's. Anything giving out a picture's id must use this.
+create function rules.picture_to_show(picture_id uuid)
+returns uuid
+language sql stable set search_path = ''
+as $$ select case when rules.has_picture() then picture_id end $$;
+
+-- As before, but using the rule above.
+create or replace function public.get_profile(person_id uuid)
+returns table (
+  first_name text,
+  age integer,
+  gender public.gender,
+  neighbourhood text,
+  interests public.category[],
+  bio text,
+  picture_id uuid
+)
+language sql stable security definer set search_path = ''
+as $$
+  select p.first_name, rules.age(p.date_of_birth), p.gender, p.neighbourhood, p.interests, p.bio,
+    rules.picture_to_show(p.picture_id)
+  from public.profiles p
+  where p.person_id = get_profile.person_id and rules.has_profile();
+$$;
 
 -- The Asks someone could join, soonest first, then Ongoing ones, newest first.
 create function public.get_feed()
@@ -133,7 +172,7 @@ returns table (
 language sql stable security definer set search_path = ''
 as $$
   select a.ask_id, a.title, a.category, a.kind, a.starts_at, a.online, a.neighbourhood,
-    a.buddies_needed, p.first_name, case when rules.has_picture() then p.picture_id end
+    a.buddies_needed, p.first_name, rules.picture_to_show(p.picture_id)
   from public.asks a
   join public.profiles p on p.person_id = a.asker_id
   where rules.has_profile()
@@ -165,14 +204,15 @@ language sql stable security definer set search_path = ''
 as $$
   select a.ask_id, a.title, a.category, a.kind, a.starts_at, a.online, a.neighbourhood,
     a.buddies_needed, a.details, a.who_pays, a.asker_id, p.first_name, rules.age(p.date_of_birth),
-    case when rules.has_picture() then p.picture_id end
+    rules.picture_to_show(p.picture_id)
   from public.asks a
   join public.profiles p on p.person_id = a.asker_id
   where a.ask_id = get_ask.ask_id and rules.has_profile();
 $$;
 grant execute on function public.get_ask to authenticated;
 
--- The Asks the signed-in person posted, newest first, including past ones.
+-- The Asks the signed-in person posted, newest first, including past ones. Only
+-- someone with a profile can have any.
 create function public.get_my_asks()
 returns table (
   ask_id uuid,

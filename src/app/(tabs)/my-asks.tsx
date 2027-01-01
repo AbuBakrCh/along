@@ -1,17 +1,18 @@
 import { AskCard } from '@/asks/ask-card';
 import { PostAskButton } from '@/asks/post-ask-button';
+import { LoadStatus } from '@/components/load-status';
 import { TabScreen } from '@/components/tab-screen';
-import { ErrorText, Note } from '@/components/text';
+import { Note } from '@/components/text';
 import { getMyAsks } from '@/server/operations';
 import { useLoaded } from '@/use-loaded';
 
 export default function MyAsks() {
-  const { value: asks, error, reload } = useLoaded(getMyAsks);
+  const loaded = useLoaded(getMyAsks);
+  const asks = loaded.value;
 
   return (
-    <TabScreen title="My Asks" onRefresh={reload}>
-      {error && <ErrorText>{error}</ErrorText>}
-      {!asks && !error && <Note>Loading…</Note>}
+    <TabScreen title="My Asks" onRefresh={loaded.reload}>
+      <LoadStatus loaded={loaded} />
       {asks?.length === 0 && (
         <>
           <Note>You haven’t posted an Ask yet.</Note>

@@ -1,6 +1,7 @@
-import type { MyAsk } from '@/server/operations';
+import type { AskSummary } from '@/server/operations';
 
-const inLahore = { timeZone: 'Asia/Karachi' } as const;
+/** Every time in the app is Lahore's, wherever the phone is. */
+export const inLahore = { timeZone: 'Asia/Karachi' } as const;
 const oneDay = 24 * 60 * 60 * 1000;
 
 const dayOf = (moment: Date) =>
@@ -26,11 +27,11 @@ export function describeMoment(moment: Date) {
   return `${day}, ${time}`;
 }
 
-export const describeWhen = (ask: Pick<MyAsk, 'kind' | 'starts_at'>) =>
+export const describeWhen = (ask: Pick<AskSummary, 'kind' | 'starts_at'>) =>
   ask.kind === 'Ongoing' ? 'Ongoing' : describeMoment(new Date(ask.starts_at));
 
-export const describeWhere = (ask: Pick<MyAsk, 'online' | 'neighbourhood'>) =>
+export const describeWhere = (ask: Pick<AskSummary, 'online' | 'neighbourhood'>) =>
   ask.online ? 'Online' : ask.neighbourhood;
 
-export const describeBuddies = ({ buddies_needed: needed }: Pick<MyAsk, 'buddies_needed'>) =>
+export const describeBuddies = ({ buddies_needed: needed }: Pick<AskSummary, 'buddies_needed'>) =>
   needed === 1 ? '1 Buddy needed' : `${needed} Buddies needed`;
