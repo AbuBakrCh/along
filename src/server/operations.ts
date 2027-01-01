@@ -100,7 +100,7 @@ const feedPartSize = 20;
  */
 export async function getFeedPart(filters: FeedFilters, after?: FeedAsk) {
   const { data } = await server
-    .rpc('get_feed', { ...filters, after: after?.place, page_size: feedPartSize })
+    .rpc('get_feed', { ...filters, after: after?.feed_position, page_size: feedPartSize })
     .throwOnError();
   return { asks: data, hasMore: data.length === feedPartSize };
 }

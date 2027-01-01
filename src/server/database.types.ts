@@ -136,7 +136,7 @@ isOneToOne: false
                            },
 "get_feed":
 { Args: { "after"?: string,"dates"?: Database["public"]['Enums']["feed_dates"],"only_category"?: Database["public"]['Enums']["category"],"page_size"?: number,"within_km"?: number }; Returns: {
-              "ask_id": string,"asker_first_name": string,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"distance_km": number,"group_heading": string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"place": string,"starts_at": string,"title": string
+              "ask_id": string,"asker_first_name": string,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"distance_km": number,"feed_position": string,"group_heading": string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"starts_at": string,"title": string
             }[]
                            },
 "get_meeting_point":

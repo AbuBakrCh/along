@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest';
-import { feedInParts, postAsk, wholeFeed, type FeedFilters } from './support/asks';
+import type { FeedFilters } from '@/server/operations';
+import { feedInParts, postAsk, wholeFeed } from './support/asks';
 import { personWithProfile, type Person } from './support/people';
 import { personWithPicture } from './support/pictures';
 import { setClock } from './support/stand-ins';
@@ -164,17 +165,20 @@ test('the Feed can’t be filtered by gender or by person', async () => {
 test('the Feed loads in parts that add up to all of it, in order', async () => {
   await setClock('2027-03-01T10:00:00Z');
   const today = { kind: 'One-off', starts_at: '2027-03-01T13:00:00Z' } as const;
-  // Nothing but when they were posted, or nothing at all, tells some of these apart.
-  await postAsks({ 'Today 1': today, 'Today 2': today, 'Any 1': {}, 'Any 2': {}, 'Any 3': {} });
+  const ayesha = await personWithPicture();
+  // Those with the same title are alike in everything that decides the order.
+  const posted: string[] = [];
+  for (const details of [{}, today, {}, today, {}]) {
+    posted.push(await postAsk(ayesha, { title: details === today ? 'Today' : 'Any time', ...details }));
+  }
   const bilal = await personWithProfile();
 
   const parts = await Array.fromAsync(feedInParts(bilal, 2));
 
   expect(parts.slice(0, -1).every((part) => part.length === 2)).toBe(true);
-  const ids = parts.flat().map((ask) => ask.ask_id);
-  expect(new Set(ids).size).toBe(ids.length);
-  expect(ids).toEqual((await wholeFeed(bilal)).map((ask) => ask.ask_id));
-  expect(ids.length).toBeGreaterThanOrEqual(5);
+  const seen = parts.flat().filter((ask) => posted.includes(ask.ask_id));
+  expect(titlesOf(seen)).toEqual(['Today', 'Today', 'Any time', 'Any time', 'Any time']);
+  expect(seen.map((ask) => ask.ask_id).sort()).toEqual(posted.sort());
 });
 
 test('nothing is repeated or missed when the Feed changes while it loads', async () => {

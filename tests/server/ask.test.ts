@@ -35,7 +35,7 @@ test('someone with a profile sees another person’s Ask in their Feed', async (
     asker_picture_id: null,
     distance_km: 0,
     group_heading: 'Tonight',
-    place: expect.any(String),
+    feed_position: expect.any(String),
   });
 });
 

@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { AskCard } from '@/asks/ask-card';
 import { FeedFilterChips } from '@/asks/feed-filter-chips';
@@ -13,14 +12,9 @@ import { ErrorText, Heading, Note } from '@/components/text';
 export default function Feed() {
   const feed = useFeed();
   const { value, filters, more } = feed;
-  const now = useMinute();
-  // The server leaves out Asks that have started; this is for any that start while it's open.
-  const asks = value?.asks.filter(
-    (ask) => ask.kind === 'Ongoing' || Date.parse(ask.starts_at) > now,
-  );
-  const today = asks?.filter((ask) => ask.group_heading) ?? [];
-  const others = asks?.filter((ask) => !ask.group_heading) ?? [];
-  const isEmpty = asks?.length === 0 && !value?.hasMore;
+  const today = value?.asks.filter((ask) => ask.group_heading) ?? [];
+  const others = value?.asks.filter((ask) => !ask.group_heading) ?? [];
+  const isEmpty = value?.asks.length === 0 && !value.hasMore;
   const isFiltered = Object.values(filters).some((filter) => filter !== undefined);
 
   return (
@@ -60,16 +54,6 @@ export default function Feed() {
       )}
     </TabScreen>
   );
-}
-
-/** The time, kept right to within a minute. */
-function useMinute() {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
 }
 
 const styles = StyleSheet.create({

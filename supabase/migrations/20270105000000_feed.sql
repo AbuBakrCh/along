@@ -4,6 +4,12 @@ returns date
 language sql stable set search_path = ''
 as $$ select (moment at time zone 'Asia/Karachi')::date $$;
 
+-- As before, but using the rule above.
+create or replace function rules.today()
+returns date
+language sql stable set search_path = ''
+as $$ select rules.day_in_lahore(outside.now()) $$;
+
 -- Between the middles of two neighbourhoods, in whole kilometres, so that nobody
 -- learns more than roughly how far away an Ask is. Null if either is missing.
 create function rules.km_between(one text, other text)
@@ -24,7 +30,7 @@ create type public.feed_dates as enum ('Today', 'Next 7 days', 'Ongoing');
 
 -- Where an Ask comes in a Feed: the fields are in order of importance, and lower
 -- comes first.
-create type rules.feed_place as (
+create type rules.feed_position as (
   -- When the first part was loaded. The same for every Ask in one Feed.
   loaded_at timestamptz,
   not_today integer,
@@ -41,14 +47,14 @@ create type rules.feed_place as (
 -- Filters left null let everything through. There must never be one about the
 -- Asker, such as their gender (ADR-0001).
 --
--- It comes in parts. For the next part, pass the place of the last Ask so far as
+-- It comes in parts. For the next part, pass the feed_position of the last Ask so far as
 -- "after". Later parts keep to the day the first was loaded on, so that passing
 -- midnight can't move an Ask to a part that has already been loaded.
 create function public.get_feed(
   only_category public.category default null,
   -- Lets every Online Ask through.
   within_km integer default null,
-  -- The next 7 days include today.
+  -- The next 7 days are on top of today.
   dates public.feed_dates default null,
   after text default null,
   page_size integer default 20
@@ -68,7 +74,7 @@ returns table (
   distance_km integer,
   -- What today's Asks are grouped under. Null for the rest.
   group_heading text,
-  place text
+  feed_position text
 )
 language sql stable security definer set search_path = ''
 as $$
@@ -79,13 +85,13 @@ as $$
       when extract(hour from f.loaded_at at time zone 'Asia/Karachi') < 17 then 'Today'
       else 'Tonight'
     end,
-    o.place::text
+    o.feed_position::text
   from public.asks a
   join public.profiles p on p.person_id = a.asker_id
   -- No row, and so no Asks, for someone without a profile.
   join public.profiles me on me.person_id = (select auth.uid())
   cross join (
-    select coalesce((get_feed.after::rules.feed_place).loaded_at, outside.now()) as loaded_at
+    select coalesce((get_feed.after::rules.feed_position).loaded_at, outside.now()) as loaded_at
   ) f
   cross join lateral (select rules.km_between(me.neighbourhood, a.neighbourhood) as km) d
   cross join lateral (
@@ -102,7 +108,7 @@ as $$
       coalesce(a.starts_at, 'infinity'),
       -extract(epoch from a.posted_at),
       a.ask_id
-    )::rules.feed_place as place
+    )::rules.feed_position as feed_position
   ) o
   where a.asker_id <> me.person_id
     and (a.kind = 'Ongoing' or a.starts_at > outside.now())
@@ -115,8 +121,8 @@ as $$
       when 'Ongoing' then a.kind = 'Ongoing'
       else true
     end
-    and (get_feed.after is null or o.place > get_feed.after::rules.feed_place)
-  order by o.place
+    and (get_feed.after is null or o.feed_position > get_feed.after::rules.feed_position)
+  order by o.feed_position
   limit least(page_size, 50);
 $$;
 grant execute on function public.get_feed to authenticated;

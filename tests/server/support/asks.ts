@@ -1,12 +1,8 @@
 import type { Database } from '@/server/database.types';
+import type { FeedFilters } from '@/server/operations';
 import type { Person } from './people';
 
 type AskDetails = Database['public']['Functions']['post_ask']['Args'];
-export type FeedFilters = Pick<
-  Database['public']['Functions']['get_feed']['Args'],
-  'only_category' | 'within_km' | 'dates'
->;
-
 const usualDetails = {
   title: 'Beginner tennis',
   category: 'Sports',
@@ -38,7 +34,7 @@ export async function wholeFeed(person: Person, filters: FeedFilters = {}) {
   return asks;
 }
 
-/** Someone's Feed a part at a time, as the app loads it while they scroll. */
+/** Someone's Feed a part at a time, as the app loads it. */
 export async function* feedInParts(person: Person, page_size: number, filters: FeedFilters = {}) {
   let after: string | undefined;
   while (true) {
@@ -47,6 +43,6 @@ export async function* feedInParts(person: Person, page_size: number, filters: F
       .throwOnError();
     yield data;
     if (data.length < page_size) return;
-    after = data.at(-1)?.place;
+    after = data.at(-1)?.feed_position;
   }
 }
