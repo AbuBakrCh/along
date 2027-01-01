@@ -56,6 +56,12 @@ export default function AskPage() {
             <Note>The exact meeting point appears once you’re accepted.</Note>
           )}
           {ask.asker_id !== personId && <JoinAsk ask={ask} />}
+          {ask.has_chat && (
+            <Button
+              label="Open chat"
+              onPress={() => router.push({ pathname: '/chat/[id]', params: { id } })}
+            />
+          )}
         </>
       )}
       <Button label="Back" kind="outline" onPress={() => router.back()} />

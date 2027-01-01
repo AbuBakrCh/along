@@ -98,11 +98,15 @@ export const describeJoinRequestOrSpots = (
     ? describeBuddies(ask)
     : joinRequestStatuses[ask.join_request_status];
 
-/** How long an Ongoing Ask that isn't closed has left in the Feed. */
+/** How long an Ongoing Ask that isn't closed has left in the Feed, or its chat if it's full. */
 export function describeExpiry(ask: MyAsk) {
-  if (isFull(ask)) return 'Not in the Feed while it’s full';
-  if (ask.status === 'Expired') return 'Renew it to put it back in the Feed';
-  return `In the Feed until ${describeMoment(new Date(ask.expires_at))}`;
+  const expiry = describeMoment(new Date(ask.expires_at));
+  if (ask.status === 'Expired') {
+    return isFull(ask) ? 'Renew it to open its chat again' : 'Renew it to put it back in the Feed';
+  }
+  return isFull(ask)
+    ? `Not in the Feed while it’s full. Its chat is open until ${expiry}.`
+    : `In the Feed until ${expiry}`;
 }
 
 /** An Ask's age limits. Either is null if there's none at that end. */

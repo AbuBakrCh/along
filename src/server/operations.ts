@@ -1,4 +1,4 @@
-import { FunctionsHttpError } from '@supabase/supabase-js';
+import { FunctionsHttpError, PostgrestError } from '@supabase/supabase-js';
 import { publishableKey, server, serverUrl } from './client';
 import type { Database } from './database.types';
 
@@ -200,4 +200,98 @@ export async function getRequestsToMyAsks() {
 export async function getMeetingPoint(askId: string): Promise<string | null> {
   const { data } = await server.rpc('get_meeting_point', { ask_id: askId }).throwOnError();
   return data;
+}
+
+export type Chat = Operations['get_chat']['Returns'][number];
+export type ChatPerson = Operations['get_chat_people']['Returns'][number];
+export type ChatMessage = Operations['get_chat_messages']['Returns'][number];
+/** A chat in the Chats tab. Everything about its latest message is null if there is none. */
+export type ChatSummary = Operations['get_my_chats']['Returns'][number];
+
+/** The chats the person is in, most recently active first. */
+export async function getMyChats() {
+  const { data } = await server.rpc('get_my_chats').throwOnError();
+  return data;
+}
+
+/** Null unless the Ask has a chat and the person is in it. */
+export async function getChat(askId: string): Promise<Chat | null> {
+  const { data } = await server.rpc('get_chat', { ask_id: askId }).maybeSingle().throwOnError();
+  return data;
+}
+
+/** Everyone in a chat, including the person themselves. Its Asker comes first. */
+export async function getChatPeople(askId: string) {
+  const { data } = await server.rpc('get_chat_people', { ask_id: askId }).throwOnError();
+  return data;
+}
+
+const chatPartSize = 50;
+
+/** A chat's messages, newest first, a part at a time: the newest, or those before another. */
+export async function getChatPart(askId: string, before?: ChatMessage) {
+  const { data } = await server
+    .rpc('get_chat_messages', {
+      ask_id: askId,
+      before: before?.position,
+      page_size: chatPartSize,
+    })
+    .throwOnError();
+  return { messages: data, hasMore: data.length === chatPartSize };
+}
+
+/** Records that the person has read a chat as far as a message. */
+export async function markChatRead(askId: string, { position }: ChatMessage) {
+  await server.rpc('mark_chat_read', { ask_id: askId, up_to: position }).throwOnError();
+}
+
+const sendTimeout = 20_000;
+
+/**
+ * Needs a picture. Sending a message again with the same id never repeats it. Fails with a
+ * reason to show the person.
+ */
+export async function sendMessage(askId: string, messageId: string, text: string) {
+  // Without a limit, a weak connection could leave it neither sent nor failed.
+  const tooLong = new AbortController();
+  const timer = setTimeout(() => tooLong.abort(), sendTimeout);
+  try {
+    await server
+      .rpc('send_message', { ask_id: askId, message_id: messageId, text })
+      .abortSignal(tooLong.signal)
+      .throwOnError();
+  } catch (cause) {
+    // P0001 is the server refusing it, in words meant for the person.
+    if (cause instanceof PostgrestError && cause.code === 'P0001') throw cause;
+    throw new Error('Check your connection and try again.', { cause });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Stops showing the person the safety tips, in every chat. */
+export async function dismissSafetyTips() {
+  await server.rpc('dismiss_safety_tips').throwOnError();
+}
+
+/**
+ * Listens for changes to any of the person's chats, until the function it gives is called. Says
+ * which Ask's chat changed, or nothing each time it connects, as any could have changed before.
+ */
+export function listenForChatChanges(personId: string, onChange: (askId?: string) => void) {
+  const channel = server.channel(`person:${personId}`, { config: { private: true } });
+  let stopped = false;
+  // The channel is theirs alone, so the server has to know who they are first.
+  server.realtime.setAuth().then(() => {
+    if (stopped) return;
+    channel
+      .on('broadcast', { event: 'chat-changed' }, ({ payload }) => onChange(payload.ask_id))
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') onChange();
+      });
+  });
+  return () => {
+    stopped = true;
+    server.removeChannel(channel);
+  };
 }

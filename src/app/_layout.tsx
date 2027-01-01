@@ -8,6 +8,8 @@ import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { SessionProvider } from '@/auth/session';
+import { ChatChangesProvider } from '@/chats/chat-changes';
+import { OutgoingProvider } from '@/chats/outgoing';
 import { MyProfileProvider, useMyProfile } from '@/profile/my-profile';
 
 SplashScreen.preventAutoHideAsync();
@@ -16,8 +18,12 @@ export default function RootLayout() {
   return (
     <SessionProvider>
       <MyProfileProvider>
-        <StatusBar style="dark" />
-        <Screens />
+        <ChatChangesProvider>
+          <OutgoingProvider>
+            <StatusBar style="dark" />
+            <Screens />
+          </OutgoingProvider>
+        </ChatChangesProvider>
       </MyProfileProvider>
     </SessionProvider>
   );
@@ -52,6 +58,7 @@ function Screens() {
         <Stack.Screen name="edit-ask/[id]" />
         <Stack.Screen name="ask/[id]" />
         <Stack.Screen name="join/[id]" />
+        <Stack.Screen name="chat/[id]" />
         <Stack.Screen name="person/[id]" />
         <Stack.Screen name="full-picture/[id]" />
       </Stack.Protected>

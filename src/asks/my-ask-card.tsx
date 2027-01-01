@@ -31,13 +31,17 @@ export function MyAskCard({ ask, requests, changesTo }: MyAskCardProps) {
   const canChange = ask.status === 'Active' || ask.status === 'Expired';
 
   const hasBuddies = requests.some((request) => request.status === 'Accepted');
+  // It opened when the first of them was accepted, and stays open if they all go.
+  const hasChat = requests.some((request) =>
+    ['Accepted', 'Left', 'Removed'].includes(request.status),
+  );
   const canCancel = hasBuddies && ask.status !== 'Cancelled' && !hasStarted(ask);
 
   const confirmClose = () =>
     confirm(
       {
         title: 'Close this Ask?',
-        message: `It leaves the Feed for good. You can’t open it again.${hasBuddies ? ' Your Buddies keep their places.' : ''}`,
+        message: `It leaves the Feed for good. You can’t open it again.${hasBuddies ? ' Your Buddies keep their places.' : ''}${hasChat && ask.kind === 'Ongoing' ? ' The chat becomes read-only.' : ''}`,
         keepLabel: 'Keep it',
         label: 'Close Ask',
       },
@@ -48,7 +52,7 @@ export function MyAskCard({ ask, requests, changesTo }: MyAskCardProps) {
     confirm(
       {
         title: 'Cancel this Ask?',
-        message: 'It ends for you and your Buddies. You can’t undo this.',
+        message: 'It ends for you and your Buddies, and the chat becomes read-only. You can’t undo this.',
         keepLabel: 'Keep it',
         label: 'Cancel Ask',
       },

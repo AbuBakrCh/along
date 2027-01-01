@@ -21,7 +21,7 @@ export function MyRequestCard({ request, busy, error, onChange }: MyRequestCardP
     confirm(
       {
         title: 'Leave this Ask?',
-        message: 'You lose your place, the meeting point and everyone’s full-size pictures.',
+        message: 'You lose your place, the chat, the meeting point and everyone’s full-size pictures.',
         keepLabel: 'Stay',
         label: 'Leave Ask',
       },

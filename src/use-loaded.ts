@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useAction } from '@/use-action';
 import { useOnReturn } from '@/use-on-return';
 
@@ -9,7 +9,14 @@ import { useOnReturn } from '@/use-on-return';
 export function useLoaded<Value>(load: () => Promise<Value>) {
   const [value, setValue] = useState<Value>();
   const { error, run } = useAction();
-  const reload = () => run(async () => setValue(await load()));
+  const lastLoad = useRef(0);
+  const reload = () =>
+    run(async () => {
+      const thisLoad = ++lastLoad.current;
+      const loaded = await load();
+      // Unless something newer has been asked for since.
+      if (thisLoad === lastLoad.current) setValue(loaded);
+    });
   useOnReturn(reload);
 
   return { value, error, reload };

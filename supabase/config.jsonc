@@ -101,8 +101,7 @@
   },
 
   "realtime": {
-    // Along: off until a ticket needs it, which keeps the local server quick to start.
-    "enabled": false,
+    "enabled": true,
     // Bind realtime via either IPv4 or IPv6. (default: IPv4)
     // "ip_version": "IPv6",
     // The maximum length in bytes of HTTP request headers. (default: 4096)

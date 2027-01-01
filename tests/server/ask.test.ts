@@ -126,6 +126,7 @@ test('an Ask’s page gives its details and who the Asker is', async () => {
     asker_picture_id: null,
     distance_km: null,
     join_request_status: null,
+    has_chat: false,
   });
 });
 

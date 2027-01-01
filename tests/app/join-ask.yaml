@@ -1,5 +1,6 @@
 # Two of the journeys in one, as each needs the other: Sara posts an Ask and accepts Bilal,
-# who joins it. Both add a picture on the way. create-profile.yaml has to run first.
+# who joins it and writes in its chat. Both add a picture on the way. create-profile.yaml has to
+# run first.
 appId: com.abubakrch.along
 name: Posting an Ask, joining it and being accepted makes someone a Buddy
 ---
@@ -96,7 +97,7 @@ name: Posting an Ask, joining it and being accepted makes someone a Buddy
     visible: "Accepted as a Buddy"
     timeout: 30000
 - scrollUntilVisible:
-    element: "Not in the Feed while it’s full"
+    element: "Not in the Feed while it’s full.*"
 
 # Being in the same Ask lets her open his full picture. He may be above the edge by now.
 - scrollUntilVisible:
@@ -135,4 +136,37 @@ name: Posting an Ask, joining it and being accepted makes someone a Buddy
 - tapOn: ".*Beginner tennis.*"
 - extendedWaitUntil:
     visible: "Outside gate 4"
+    timeout: 30000
+
+# The chat opened when she accepted him. He hasn't met anyone through Along before.
+- scrollUntilVisible:
+    element: "Open chat"
+- tapOn: "Open chat"
+- extendedWaitUntil:
+    visible: "First time meeting?"
+    timeout: 30000
+- assertVisible: "Meet at: Outside gate 4"
+- scrollUntilVisible:
+    element: "Got it"
+- tapOn: "Got it"
+- extendedWaitUntil:
+    notVisible: "First time meeting?"
+    timeout: 30000
+- tapOn:
+    id: "chat-message"
+- inputText: "See you there"
+- tapOn: "Send"
+# Shown under a message once the server has it.
+- extendedWaitUntil:
+    visible: "Today, .*"
+    timeout: 30000
+- assertVisible: "See you there"
+- hideKeyboard
+- tapOn: "Back"
+- scrollUntilVisible:
+    element: "Back"
+- tapOn: "Back"
+- tapOn: "Chats"
+- extendedWaitUntil:
+    visible: ".*You: See you there.*"
     timeout: 30000
