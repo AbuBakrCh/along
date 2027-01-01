@@ -1,1 +1,89 @@
 # Along
+
+Along helps adults in Lahore find platonic company for a specific activity. It is an Android and iOS app built with Expo, on a Supabase server ([ADR-0002](docs/adr/0002-expo-and-supabase.md)). Terms are defined in [`GLOSSARY.md`](GLOSSARY.md).
+
+## Setup
+
+You need:
+
+- Node 24
+- Docker, running, for the local server
+- To see the app, one of:
+  - a phone with [Expo Go](https://expo.dev/go), on the same Wi-Fi as your computer
+  - an Android emulator, from [Android Studio](https://docs.expo.dev/workflow/android-studio-emulator/)
+  - an iOS simulator, from [Xcode](https://docs.expo.dev/workflow/ios-simulator/) (Mac only)
+
+Then run `npm install`.
+
+## Running
+
+Start the server, then the app:
+
+```sh
+npm run server     # the first run downloads a few GB
+npm run android    # opens the app on an Android emulator or a phone connected by USB
+npm run ios        # opens the app on an iOS simulator
+```
+
+For a phone without a cable, run `npm start` and scan the code with the phone.
+
+Google and Apple sign-in aren't connected yet. Locally, **Continue with Google** signs in as a test person called Sara, and **Continue with Apple** as Bilal.
+
+| Command | What it does |
+|---|---|
+| `npm run server:stop` | Stops the server and keeps its data |
+| `npm run server:reset` | Wipes the data and applies every migration and `supabase/seed.sql` again |
+| `npm run server:types` | Regenerates `src/server/database.types.ts`. Run it after changing a migration |
+
+The server's tables can be browsed at http://127.0.0.1:54323.
+
+## Testing
+
+```sh
+npm run typecheck
+npm run lint
+npm run test:server    # needs the local server
+npm run test:app       # needs the local server and a running Android emulator
+```
+
+All of these run on every push (`.github/workflows/checks.yml`).
+
+`test:app` builds the real app and taps through it, so it also needs the Android SDK with `adb` on your path, JDK 17 and [Maestro](https://docs.maestro.dev/getting-started/installing-maestro). The first build takes several minutes.
+
+### Server tests
+
+Every rule about who can see or do what is enforced and tested on the server. Tests in `tests/server` act as made-up people using the same operations as the app, and check what each person gets back:
+
+```ts
+const ayesha = await signedInPerson();
+const account = await ayesha.rpc('get_my_account').single();
+```
+
+`testControls()` sets up a test (accounts, the clock). Don't use it to check results.
+
+### App tests
+
+`tests/app` holds a few [Maestro](https://docs.maestro.dev) journeys that tap through the app. Rules belong in server tests; these only prove the app and server work together.
+
+## Stand-ins for the outside world
+
+Nothing local contacts an outside service. The stand-ins are installed by `supabase/seed.sql` and `supabase/config.jsonc`, which only affect the local server, so they never reach a hosted one.
+
+| Outside thing | In server code | Locally |
+|---|---|---|
+| Clock | Call `outside.now()`, never `now()` | Tests move it with `setClock('2027-03-01T12:00:00Z')` and it resets after each test |
+| Push notifications | Call `outside.send_push(...)` | Recorded, and read back with `sentPushes()` |
+| Phone codes | Supabase phone confirmation | The fixed numbers in `supabase/config.jsonc` always get the code `123456` |
+| Google and Apple sign-in | Supabase sign-in | The test people in `supabase/seed.sql` |
+
+When setting up a hosted server, don't run the seed on it, and turn off email and password sign-in.
+
+## Layout
+
+| Path | Holds |
+|---|---|
+| `src/app` | Screens; each file is a route |
+| `src/server/operations.ts` | Everything the app can ask the server to do |
+| `src/theme.ts` | The palette and fonts |
+| `supabase/migrations` | The server's tables and operations |
+| `tests` | Server and app tests |

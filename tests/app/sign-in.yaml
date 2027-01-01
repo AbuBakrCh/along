@@ -1,0 +1,13 @@
+appId: com.abubakrch.along
+name: Signing in reaches the signed-in screen
+---
+- launchApp:
+    clearState: true
+- tapOn: "Continue with Google"
+- extendedWaitUntil:
+    visible: "Who’s up for it?"
+    timeout: 30000
+- tapOn: "Profile"
+- assertVisible: "Signed in as sara@along.test"
+- tapOn: "Sign out"
+- assertVisible: "Continue with Google"
