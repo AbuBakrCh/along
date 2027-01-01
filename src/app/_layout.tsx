@@ -21,7 +21,7 @@ export default function RootLayout() {
 }
 
 function Screens() {
-  const session = useSessionStatus();
+  const sessionStatus = useSessionStatus();
   const [fontsLoaded, fontsError] = useFonts({
     BricolageGrotesque_700Bold,
     Figtree_400Regular,
@@ -29,7 +29,7 @@ function Screens() {
     Figtree_600SemiBold,
     Figtree_700Bold,
   });
-  const ready = session !== 'loading' && (fontsLoaded || fontsError !== null);
+  const ready = sessionStatus !== 'loading' && (fontsLoaded || fontsError !== null);
 
   useEffect(() => {
     if (ready) SplashScreen.hide();
@@ -39,10 +39,10 @@ function Screens() {
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={session === 'signed-in'}>
+      <Stack.Protected guard={sessionStatus === 'signed-in'}>
         <Stack.Screen name="(tabs)" />
       </Stack.Protected>
-      <Stack.Protected guard={session === 'signed-out'}>
+      <Stack.Protected guard={sessionStatus === 'signed-out'}>
         <Stack.Screen name="welcome" />
       </Stack.Protected>
     </Stack>

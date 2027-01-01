@@ -11,7 +11,8 @@ EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(npx supabase status --output json |
   node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).PUBLISHABLE_KEY')
 export EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 
-abi=$(adb shell getprop ro.product.cpu.abi | tr -d '\r')
+# Stops here, before the long build, if no emulator is running.
+abi=$(adb shell getprop ro.product.cpu.abi)
 npx expo prebuild --platform android --clean --no-install
 (cd android && ./gradlew assembleRelease -PreactNativeArchitectures="$abi" --console=plain)
 adb install -r android/app/build/outputs/apk/release/app-release.apk

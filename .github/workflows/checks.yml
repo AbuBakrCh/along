@@ -4,10 +4,6 @@ on: push
 permissions:
   contents: read
 
-concurrency:
-  group: checks-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   types-and-lint:
     runs-on: ubuntu-latest

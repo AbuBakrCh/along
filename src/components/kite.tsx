@@ -2,7 +2,7 @@ import Svg, { Path } from 'react-native-svg';
 import { categoryColors, type Category } from '@/theme';
 
 /** The kite that stands for a Category. Decorative: always show the name too. */
-export function Kite({ category, size = 22 }: { category: Category; size?: number }) {
+export function Kite({ category, size }: { category: Category; size: number }) {
   const color = categoryColors[category];
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>

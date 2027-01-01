@@ -3,10 +3,13 @@ import { testControls } from './people';
 
 /** Stops the server's clock at a moment, until the end of the current test. */
 export async function setClock(moment: string) {
-  onTestFinished(async () => {
-    await testControls().rpc('stand_in_set_clock').throwOnError();
-  });
+  onTestFinished(restartClock);
   await testControls().rpc('stand_in_set_clock', { moment }).throwOnError();
+}
+
+/** Lets the server's clock run normally again. */
+export async function restartClock() {
+  await testControls().rpc('stand_in_set_clock').throwOnError();
 }
 
 /** Push notifications the server has sent to one phone, oldest first. */

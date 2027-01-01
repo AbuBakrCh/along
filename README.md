@@ -25,7 +25,7 @@ npm run android    # opens the app on an Android emulator or a phone connected b
 npm run ios        # opens the app on an iOS simulator
 ```
 
-For a phone without a cable, run `npm start` and scan the code with the phone.
+To use a phone without a cable, run `npm start` and scan the code. Either way, the phone must be on the same Wi-Fi as the computer.
 
 Google and Apple sign-in aren't connected yet. Locally, **Continue with Google** signs in as a test person called Sara, and **Continue with Apple** as Bilal.
 
@@ -67,23 +67,23 @@ const account = await ayesha.rpc('get_my_account').single();
 
 ## Stand-ins for the outside world
 
-Nothing local contacts an outside service. The stand-ins are installed by `supabase/seed.sql` and `supabase/config.jsonc`, which only affect the local server, so they never reach a hosted one.
+Locally, stand-ins replace outside services. They live in `supabase/seed.sql` and `supabase/config.jsonc`, which are for the local server only.
 
 | Outside thing | In server code | Locally |
 |---|---|---|
 | Clock | Call `outside.now()`, never `now()` | Tests move it with `setClock('2027-03-01T12:00:00Z')` and it resets after each test |
 | Push notifications | Call `outside.send_push(...)` | Recorded, and read back with `sentPushes()` |
-| Phone codes | Supabase phone confirmation | The fixed numbers in `supabase/config.jsonc` always get the code `123456` |
+| Phone codes | Supabase phone confirmation | The fixed numbers in `supabase/config.jsonc` always get the code `123456`. Use no others: Auth would try to send them for real, and fail |
 | Google and Apple sign-in | Supabase sign-in | The test people in `supabase/seed.sql` |
 
-When setting up a hosted server, don't run the seed on it, and turn off email and password sign-in.
+**Never send these two files to a hosted server.** Use plain `supabase db push`, which applies only the migrations. Don't add `--include-seed`, and don't run `supabase config push`: together they would create accounts with known passwords and phone codes anyone can guess. Turn off email and password sign-in there too.
 
 ## Layout
 
 | Path | Holds |
 |---|---|
 | `src/app` | Screens; each file is a route |
-| `src/server/operations.ts` | Everything the app can ask the server to do |
+| `src/server/operations.ts` | Everything the app can ask the server to do, apart from signing in (`src/auth`) |
 | `src/theme.ts` | The palette and fonts |
 | `supabase/migrations` | The server's tables and operations |
 | `tests` | Server and app tests |
