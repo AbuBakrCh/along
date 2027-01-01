@@ -23,7 +23,53 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "neighbourhoods": {
+            "ask_meeting_points": {
+                  Row: {
+                    "ask_id": string,"meeting_point": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ask_id": string,"meeting_point": string
+                  }
+                  Update: {
+                    "ask_id"?: string,"meeting_point"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ask_meeting_points_ask_id_fkey"
+      columns: ["ask_id"]
+isOneToOne: true
+      referencedRelation: "asks"
+      referencedColumns: ["ask_id"]
+    }
+                  ]
+                },"asks": {
+                  Row: {
+                    "ask_id": string,"asker_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"details": string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string | null,"online": boolean,"posted_at": string,"starts_at": string | null,"title": string,"who_pays": Database["public"]['Enums']["who_pays"] | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ask_id"?: string,"asker_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"details"?: string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood"?: string | null,"online": boolean,"posted_at"?: string,"starts_at"?: string | null,"title": string,"who_pays"?: Database["public"]['Enums']["who_pays"] | null
+                  }
+                  Update: {
+                    "ask_id"?: string,"asker_id"?: string,"buddies_needed"?: number,"category"?: Database["public"]['Enums']["category"],"details"?: string,"kind"?: Database["public"]['Enums']["ask_kind"],"neighbourhood"?: string | null,"online"?: boolean,"posted_at"?: string,"starts_at"?: string | null,"title"?: string,"who_pays"?: Database["public"]['Enums']["who_pays"] | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "asks_asker_id_fkey"
+      columns: ["asker_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["person_id"]
+    },{
+      foreignKeyName: "asks_neighbourhood_fkey"
+      columns: ["neighbourhood"]
+isOneToOne: false
+      referencedRelation: "neighbourhoods"
+      referencedColumns: ["name"]
+    }
+                  ]
+                },"neighbourhoods": {
                   Row: {
                     "latitude": number,"longitude": number,"name": string
                   }
@@ -83,9 +129,27 @@ isOneToOne: false
 "forget_deleted_pictures":
 { Args: { "picture_ids": (string)[] }; Returns: undefined
                            },
+"get_ask":
+{ Args: { "ask_id": string }; Returns: {
+              "ask_id": string,"asker_age": number,"asker_first_name": string,"asker_id": string,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"details": string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"starts_at": string,"title": string,"who_pays": Database["public"]['Enums']["who_pays"]
+            }[]
+                           },
+"get_feed":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "ask_id": string,"asker_first_name": string,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"starts_at": string,"title": string
+            }[]
+                           },
+"get_meeting_point":
+{ Args: { "ask_id": string }; Returns: string
+                           },
 "get_my_account":
 { Args: Record<PropertyKey, never>; Returns: {
               "email": string,"server_time": string
+            }[]
+                           },
+"get_my_asks":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "ask_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"starts_at": string,"title": string
             }[]
                            },
 "get_my_profile":
@@ -105,6 +169,9 @@ isOneToOne: false
 { Args: { "person_id": string }; Returns: {
               "age": number,"bio": string,"first_name": string,"gender": Database["public"]['Enums']["gender"],"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string,"picture_id": string
             }[]
+                           },
+"post_ask":
+{ Args: { "buddies_needed"?: number,"category": Database["public"]['Enums']["category"],"details"?: string,"kind": Database["public"]['Enums']["ask_kind"],"meeting_point"?: string,"neighbourhood"?: string,"online": boolean,"starts_at"?: string,"title": string,"who_pays"?: Database["public"]['Enums']["who_pays"] }; Returns: string
                            },
 "set_picture":
 { Args: { "person_id": string,"picture_id"?: string }; Returns: undefined
@@ -128,7 +195,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "category": "Study"|"Sports"|"Esports"|"Trips"|"Events & Screenings"|"Shopping"|"Business","gender": "Woman"|"Man"|"Other"
+            "ask_kind": "One-off"|"Ongoing","category": "Study"|"Sports"|"Esports"|"Trips"|"Events & Screenings"|"Shopping"|"Business","gender": "Woman"|"Man"|"Other","who_pays": "Each pays their own"|"Split"|"Free"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -248,7 +315,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "category": ["Study", "Sports", "Esports", "Trips", "Events & Screenings", "Shopping", "Business"],"gender": ["Woman", "Man", "Other"]
+            "ask_kind": ["One-off", "Ongoing"],"category": ["Study", "Sports", "Esports", "Trips", "Events & Screenings", "Shopping", "Business"],"gender": ["Woman", "Man", "Other"],"who_pays": ["Each pays their own", "Split", "Free"]
           }
         }
 } as const

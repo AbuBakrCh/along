@@ -1,17 +1,21 @@
-import { router, useNavigation } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/button';
 import { FormScreen } from '@/components/form-screen';
 import { PersonPicture } from '@/components/person-picture';
-import { ErrorText, Note } from '@/components/text';
+import { Body, ErrorText, Note } from '@/components/text';
 import { choosePicture } from '@/profile/choose-picture';
 import { useMyProfile } from '@/profile/my-profile';
 import { removeMyPicture, setMyPicture } from '@/server/operations';
 import { useAction } from '@/use-action';
 
-/** Where someone adds, changes or removes their own picture. */
+/**
+ * Where someone adds, changes or removes their own picture. Someone who needs one
+ * to post an Ask comes here first, then goes on to the form.
+ */
 export default function Picture() {
   const navigation = useNavigation();
+  const { next } = useLocalSearchParams<{ next?: 'post-ask' }>();
   const { profile, reload } = useMyProfile();
   const { busy, error, run } = useAction();
 
@@ -31,7 +35,9 @@ export default function Picture() {
       await reload();
     }
     // They may have gone back already, while it was saving.
-    if (navigation.isFocused()) router.back();
+    if (!navigation.isFocused()) return;
+    if (next === 'post-ask') router.replace('/post-ask');
+    else router.back();
   }
 
   return (
@@ -44,6 +50,9 @@ export default function Picture() {
           copy="full"
         />
       </View>
+      {next === 'post-ask' && !profile.picture_id && (
+        <Body>You need a picture to post an Ask, so people know who they’re meeting.</Body>
+      )}
       <Note>
         People with a picture of their own see yours, small and in low quality. Until you add one,
         you see initials instead of theirs.

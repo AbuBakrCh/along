@@ -32,6 +32,15 @@ export async function updateMyProfile(edits: Operations['update_my_profile']['Ar
   await server.rpc('update_my_profile', edits).throwOnError();
 }
 
+/** Someone's profile as other people see it. Null if it isn't available to this person. */
+export async function getProfile(personId: string) {
+  const { data } = await server
+    .rpc('get_profile', { person_id: personId })
+    .maybeSingle()
+    .throwOnError();
+  return data;
+}
+
 /** Adds or changes the person's picture, given as a JPEG. */
 export async function setMyPicture(picture: ArrayBuffer) {
   await changeMyPicture({ body: picture });
@@ -64,5 +73,38 @@ export async function getPictureSource(pictureId: string, copy: PictureCopy) {
 
 export async function getNeighbourhoods() {
   const { data } = await server.rpc('get_neighbourhoods').throwOnError();
+  return data;
+}
+
+export type AskKind = Database['public']['Enums']['ask_kind'];
+export type WhoPays = Database['public']['Enums']['who_pays'];
+export type MyAsk = Operations['get_my_asks']['Returns'][number];
+
+/** Needs a picture. */
+export async function postAsk(details: Operations['post_ask']['Args']) {
+  await server.rpc('post_ask', details).throwOnError();
+}
+
+/** Other people's Asks that are still open to join. */
+export async function getFeed() {
+  const { data } = await server.rpc('get_feed').throwOnError();
+  return data;
+}
+
+/** The Asks the person posted, including past ones. */
+export async function getMyAsks() {
+  const { data } = await server.rpc('get_my_asks').throwOnError();
+  return data;
+}
+
+/** Null if it isn't available to this person. */
+export async function getAsk(askId: string) {
+  const { data } = await server.rpc('get_ask', { ask_id: askId }).maybeSingle().throwOnError();
+  return data;
+}
+
+/** Null unless the Ask has one and the person may know it. */
+export async function getMeetingPoint(askId: string): Promise<string | null> {
+  const { data } = await server.rpc('get_meeting_point', { ask_id: askId }).throwOnError();
   return data;
 }

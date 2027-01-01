@@ -18,7 +18,7 @@ export function TextField({ label, style, ...props }: TextInputProps & { label: 
       <TextInput
         aria-label={label}
         placeholderTextColor={colors.mute}
-        style={[fieldStyles.box, fieldStyles.text, style]}
+        style={[fieldStyles.box, fieldStyles.text, props.multiline && styles.multiline, style]}
         {...props}
       />
     </Field>
@@ -72,6 +72,7 @@ export const fieldStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   field: { gap: 6 },
   label: { fontFamily: fonts.bodySemiBold, fontSize: 15, color: colors.ink },
+  multiline: { minHeight: 90, textAlignVertical: 'top' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     borderWidth: 1.5,

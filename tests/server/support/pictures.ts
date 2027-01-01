@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { testControls, type Person } from './people';
+import { personWithProfile, testControls, type Person } from './people';
 
 /**
  * A photo as a phone saves it: stored sideways with a note to turn it, and with
@@ -73,4 +73,12 @@ export async function isStored(pictureId: string | null) {
     return data.length > 0;
   };
   return { small: await stored('small'), full: await stored('full') };
+}
+
+/** A new person, signed in, who has a profile and a picture, so they may post Asks. */
+export async function personWithPicture(details: Parameters<typeof personWithProfile>[0] = {}) {
+  const person = await personWithProfile(details);
+  const refusal = await addPicture(person);
+  if (refusal) throw new Error(refusal);
+  return person;
 }

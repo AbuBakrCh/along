@@ -1,6 +1,5 @@
 import { router, useNavigation } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet } from 'react-native';
 import { Button } from '@/components/button';
 import { TextField } from '@/components/fields';
 import { FormScreen } from '@/components/form-screen';
@@ -39,7 +38,6 @@ export default function EditProfile() {
         onChangeText={setBio}
         maxLength={300}
         multiline
-        style={styles.bio}
       />
       {error && <ErrorText>{error}</ErrorText>}
       <Button label="Save" disabled={busy} onPress={() => run(save)} />
@@ -47,7 +45,3 @@ export default function EditProfile() {
     </FormScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  bio: { minHeight: 90, textAlignVertical: 'top' },
-});
