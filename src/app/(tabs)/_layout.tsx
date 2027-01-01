@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 import type { ColorValue } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { colors, fonts } from '@/theme';
 
@@ -27,6 +28,7 @@ function icon(shape: keyof typeof shapes) {
 }
 
 export default function TabLayout() {
+  const { bottom } = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
@@ -34,7 +36,15 @@ export default function TabLayout() {
         tabBarActiveTintColor: colors.ink,
         tabBarInactiveTintColor: colors.mute,
         tabBarLabelStyle: { fontFamily: fonts.bodySemiBold, fontSize: 13 },
-        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.line },
+        tabBarStyle: {
+          backgroundColor: colors.card,
+          borderTopColor: colors.line,
+          // Android's home gesture reaches above its own bar and can swallow
+          // taps there, so keep the labels clear of it.
+          height: bottom + 64,
+          paddingTop: 4,
+          paddingBottom: bottom + 10,
+        },
       }}>
       <Tabs.Screen name="index" options={{ title: 'Feed', tabBarIcon: icon('feed') }} />
       <Tabs.Screen name="my-asks" options={{ title: 'My Asks', tabBarIcon: icon('myAsks') }} />
