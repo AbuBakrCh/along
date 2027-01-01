@@ -1,13 +1,13 @@
 import { StyleSheet, View } from 'react-native';
 import { AskCard } from '@/asks/ask-card';
 import { describeSpots, joinRequestStatuses } from '@/asks/describe-ask';
-import type { Changing } from '@/asks/use-changes';
+import type { ChangeProps } from '@/asks/use-changes';
 import { Button } from '@/components/button';
 import { Body, ErrorText, Note } from '@/components/text';
 import { withdrawJoinRequest, type MyJoinRequest } from '@/server/operations';
 import { colors } from '@/theme';
 
-type MyRequestCardProps = Changing & { request: MyJoinRequest };
+type MyRequestCardProps = ChangeProps & { request: MyJoinRequest };
 
 /** A Join Request the person sent: its Ask, what became of it, and a way to withdraw it. */
 export function MyRequestCard({ request, busy, error, onChange }: MyRequestCardProps) {

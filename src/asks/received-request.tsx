@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import type { Changing } from '@/asks/use-changes';
+import type { ChangeProps } from '@/asks/use-changes';
 import { Button } from '@/components/button';
 import { PersonRow } from '@/components/person-row';
 import { ErrorText, Note } from '@/components/text';
@@ -11,7 +11,7 @@ import {
 } from '@/server/operations';
 import { colors } from '@/theme';
 
-type ReceivedRequestProps = Changing & {
+type ReceivedRequestProps = ChangeProps & {
   request: Request;
   /** Whether its Ask can still be changed. */
   canAnswer: boolean;

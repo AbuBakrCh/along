@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { Alert, StyleSheet, View } from 'react-native';
 import { AskCard } from '@/asks/ask-card';
-import { describeExpiry, describeSpots } from '@/asks/describe-ask';
+import { describeExpiry, describeSpots, isFull } from '@/asks/describe-ask';
 import { ReceivedRequest } from '@/asks/received-request';
-import type { Changing } from '@/asks/use-changes';
+import type { ChangeProps } from '@/asks/use-changes';
 import { Button } from '@/components/button';
 import { ErrorText, Note } from '@/components/text';
 import { useWithPicture } from '@/profile/use-with-picture';
@@ -19,12 +19,12 @@ type MyAskCardProps = {
   /** The Join Requests to it. */
   requests: Request[];
   /** What's needed to change the Ask, or a Join Request to it, by its id. */
-  changing: (id: string) => Changing;
+  changesTo: (id: string) => ChangeProps;
 };
 
 /** One of the person's own Asks, with who wants to join and what they can still do to it. */
-export function MyAskCard({ ask, requests, changing }: MyAskCardProps) {
-  const { busy, error, onChange } = changing(ask.ask_id);
+export function MyAskCard({ ask, requests, changesTo }: MyAskCardProps) {
+  const { busy, error, onChange } = changesTo(ask.ask_id);
   const withPicture = useWithPicture();
   const canChange = ask.status === 'Active' || ask.status === 'Expired';
 
@@ -77,8 +77,8 @@ export function MyAskCard({ ask, requests, changing }: MyAskCardProps) {
               key={request.join_request_id}
               request={request}
               canAnswer={canChange}
-              isFull={ask.spots_left < 1}
-              {...changing(request.join_request_id)}
+              isFull={isFull(ask)}
+              {...changesTo(request.join_request_id)}
             />
           ))}
           {changes}

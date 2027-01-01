@@ -23,7 +23,7 @@ export default function MyAsks() {
     return { posted, received, sent };
   });
   const { value } = loaded;
-  const changing = useChanges(loaded.reload);
+  const changesTo = useChanges(loaded.reload);
 
   return (
     <TabScreen title="My Asks" onRefresh={loaded.reload}>
@@ -41,7 +41,7 @@ export default function MyAsks() {
             key={ask.ask_id}
             ask={ask}
             requests={value.received.filter((request) => request.ask_id === ask.ask_id)}
-            changing={changing}
+            changesTo={changesTo}
           />
         ))}
       {part === 'Joined' && value?.sent.length === 0 && (
@@ -52,7 +52,7 @@ export default function MyAsks() {
           <MyRequestCard
             key={request.join_request_id}
             request={request}
-            {...changing(request.join_request_id)}
+            {...changesTo(request.join_request_id)}
           />
         ))}
     </TabScreen>

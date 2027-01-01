@@ -4,6 +4,8 @@ appId: com.abubakrch.along
 - extendedWaitUntil:
     visible: "You need a picture to .*"
     timeout: 30000
+- scrollUntilVisible:
+    element: "Choose from phone"
 - tapOn: "Choose from phone"
 # Android's own picker, then the screen for cropping.
 - extendedWaitUntil:

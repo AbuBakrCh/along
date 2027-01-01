@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useAction } from '@/use-action';
 
 /** What a card needs to change the Ask or Join Request it shows. */
-export type Changing = {
+export type ChangeProps = {
   /** Whether any of them is being changed. */
   busy: boolean;
   /** Why the last change to this one failed. */
@@ -19,7 +19,7 @@ export function useChanges(reload: () => Promise<void>) {
   const { busy, error, run } = useAction();
   const [changedId, setChangedId] = useState<string>();
 
-  return (id: string): Changing => ({
+  return (id: string): ChangeProps => ({
     busy,
     error: changedId === id ? error : undefined,
     onChange(action) {

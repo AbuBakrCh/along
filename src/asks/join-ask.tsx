@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { joinRequestStatuses } from '@/asks/describe-ask';
+import { isFull, joinRequestStatuses } from '@/asks/describe-ask';
 import { Button } from '@/components/button';
 import { Body } from '@/components/text';
 import { useWithPicture } from '@/profile/use-with-picture';
@@ -12,7 +12,7 @@ import type { AskPage } from '@/server/operations';
 export function JoinAsk({ ask }: { ask: AskPage }) {
   const withPicture = useWithPicture();
   const asker = ask.asker_first_name;
-  const canJoin = ask.status === 'Active' && ask.spots_left > 0;
+  const canJoin = ask.status === 'Active' && !isFull(ask);
 
   switch (ask.join_request_status) {
     case 'Waiting':

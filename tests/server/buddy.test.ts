@@ -170,9 +170,13 @@ test('Buddies get full-size pictures only while they have a picture of their own
   const bilal = await personWithPicture();
   await becomeBuddy(bilal, await postAsk(ayesha), ayesha);
 
+  const removed = await myPictureId(bilal);
   await removePicture(bilal);
   expect(await getsFullPicture(bilal, ayesha)).toEqual(cannotOpen);
-  expect(await getsFullPicture(ayesha, bilal)).toEqual(cannotOpen);
+  // There is none to give.
+  const his = await ayesha.rpc('get_profile', { person_id: bilal.id }).single().throwOnError();
+  expect(his.data).toMatchObject({ picture_id: null, can_open_picture: false });
+  expect(await copyOf('full', removed, ayesha)).toBeNull();
 
   await addPicture(bilal);
   expect(await getsFullPicture(bilal, ayesha)).toEqual(opens);

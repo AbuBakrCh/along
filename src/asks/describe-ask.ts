@@ -45,9 +45,13 @@ export function describeWhere({ online, neighbourhood, distance_km: distance }: 
   return distance === 0 ? `${neighbourhood}, near you` : `${neighbourhood}, about ${distance} km`;
 }
 
+/** Whether an Ask has all the Buddies it needs. */
+export const isFull = (ask: Pick<AskSummary, 'spots_left'>) => ask.spots_left < 1;
+
 /** How many more Buddies an Ask needs. */
-export function describeBuddies({ spots_left: left }: Pick<AskSummary, 'spots_left'>) {
-  if (left < 1) return 'Full';
+export function describeBuddies(ask: Pick<AskSummary, 'spots_left'>) {
+  const left = ask.spots_left;
+  if (isFull(ask)) return 'Full';
   return left === 1 ? '1 Buddy needed' : `${left} Buddies needed`;
 }
 
@@ -81,10 +85,10 @@ export const describeJoinRequestOrSpots = (
     : joinRequestStatuses[ask.join_request_status];
 
 /** How long an Ongoing Ask that isn't closed has left in the Feed. */
-export function describeExpiry({ status, spots_left: left, expires_at: expiresAt }: MyAsk) {
-  if (left < 1) return 'Not in the Feed while it’s full';
-  if (status === 'Expired') return 'Renew it to put it back in the Feed';
-  return `In the Feed until ${describeMoment(new Date(expiresAt))}`;
+export function describeExpiry(ask: MyAsk) {
+  if (isFull(ask)) return 'Not in the Feed while it’s full';
+  if (ask.status === 'Expired') return 'Renew it to put it back in the Feed';
+  return `In the Feed until ${describeMoment(new Date(ask.expires_at))}`;
 }
 
 /** An Ask's age limits. Either is null if there's none at that end. */

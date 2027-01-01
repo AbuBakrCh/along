@@ -1,13 +1,17 @@
--- Whether someone is a current Buddy in an Ask, which is whether its Asker has accepted
--- their Join Request. Anything only for Buddies must check this.
+-- Everyone who is a current Buddy in an Ask: whoever's Join Request its Asker has accepted.
+-- The one place that says so, for everything that depends on who the Buddies are.
+create view rules.buddies as
+select r.ask_id, r.requester_id as person_id from public.join_requests r
+where r.status = 'Accepted';
+
+-- Whether someone is a current Buddy in an Ask. Anything only for Buddies must check this.
 create function rules.is_buddy(ask_id uuid, person_id uuid)
 returns boolean
 language sql stable set search_path = ''
 as $$
   select exists (
-    select from public.join_requests r
-    where r.ask_id = is_buddy.ask_id and r.requester_id = is_buddy.person_id
-      and r.status = 'Accepted'
+    select from rules.buddies b
+    where b.ask_id = is_buddy.ask_id and b.person_id = is_buddy.person_id
   );
 $$;
 
@@ -15,10 +19,7 @@ $$;
 create or replace function rules.buddy_count(ask_id uuid)
 returns integer
 language sql stable set search_path = ''
-as $$
-  select count(*)::integer from public.join_requests r
-  where r.ask_id = buddy_count.ask_id and r.status = 'Accepted';
-$$;
+as $$ select count(*)::integer from rules.buddies b where b.ask_id = buddy_count.ask_id $$;
 
 -- How many more Buddies an Ask needs. At none it's full, whatever its status: it leaves the
 -- Feed and nobody else can join, but it still counts as one of its Asker's active Asks.
@@ -210,13 +211,12 @@ returns boolean
 language sql stable set search_path = ''
 as $$
   select exists (
-    select from public.join_requests r
-    join public.asks a on a.ask_id = r.ask_id
-    where r.status = 'Accepted' and (
-      (r.requester_id = in_same_ask.person_id
-        and (a.asker_id = other_id or rules.is_buddy(a.ask_id, other_id)))
-      or (r.requester_id = other_id and a.asker_id = in_same_ask.person_id)
-    )
+    select from rules.buddies b
+    join public.asks a on a.ask_id = b.ask_id
+    where (
+      b.person_id = in_same_ask.person_id
+      and (a.asker_id = other_id or rules.is_buddy(a.ask_id, other_id))
+    ) or (b.person_id = other_id and a.asker_id = in_same_ask.person_id)
   );
 $$;
 

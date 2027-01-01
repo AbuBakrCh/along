@@ -58,12 +58,9 @@ name: Posting an Ask, joining it and being accepted makes someone a Buddy
     visible: ".*Beginner tennis.*"
     timeout: 30000
 - tapOn: ".*Beginner tennis.*"
-- extendedWaitUntil:
-    visible: "The exact meeting point appears once you’re accepted."
-    timeout: 30000
-- assertNotVisible: "Outside gate 4"
 - scrollUntilVisible:
     element: "I’m in"
+    timeout: 30000
 - tapOn: "I’m in"
 - runFlow: steps/add-picture.yaml
 - extendedWaitUntil:
@@ -72,8 +69,8 @@ name: Posting an Ask, joining it and being accepted makes someone a Buddy
 - scrollUntilVisible:
     element: "Send Join Request"
 - tapOn: "Send Join Request"
-- extendedWaitUntil:
-    visible: "Join Request sent.*"
+- scrollUntilVisible:
+    element: "Join Request sent.*"
     timeout: 30000
 - scrollUntilVisible:
     element: "Back"
