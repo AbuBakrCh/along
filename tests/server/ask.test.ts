@@ -107,6 +107,7 @@ test('an Ask’s page gives its details and who the Asker is', async () => {
     title: 'IELTS speaking practice',
     category: 'Study',
     kind: 'Ongoing',
+    status: 'Active',
     starts_at: null,
     online: true,
     neighbourhood: null,

@@ -66,6 +66,8 @@ test('only people within the age range receive the Ask, both ends included', asy
         (agesReceiving as readonly number[]).includes(age) ? received : notReceived,
       );
     }
+    // To make room for the next, as one person may only have 3.
+    await asker.rpc('close_ask', { ask_id: askId }).throwOnError();
   }
 });
 

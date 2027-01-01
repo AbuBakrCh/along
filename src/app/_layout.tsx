@@ -49,6 +49,7 @@ function Screens() {
         <Stack.Screen name="edit-profile" />
         <Stack.Screen name="picture" />
         <Stack.Screen name="post-ask" />
+        <Stack.Screen name="edit-ask/[id]" />
         <Stack.Screen name="ask/[id]" />
         <Stack.Screen name="person/[id]" />
       </Stack.Protected>

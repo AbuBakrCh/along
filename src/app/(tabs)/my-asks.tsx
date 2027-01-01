@@ -1,4 +1,4 @@
-import { AskCard } from '@/asks/ask-card';
+import { MyAskCard } from '@/asks/my-ask-card';
 import { PostAskButton } from '@/asks/post-ask-button';
 import { LoadStatus } from '@/components/load-status';
 import { TabScreen } from '@/components/tab-screen';
@@ -20,7 +20,7 @@ export default function MyAsks() {
         </>
       )}
       {asks?.map((ask) => (
-        <AskCard key={ask.ask_id} ask={ask} />
+        <MyAskCard key={ask.ask_id} ask={ask} onChanged={loaded.reload} />
       ))}
     </TabScreen>
   );

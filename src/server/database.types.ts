@@ -45,14 +45,14 @@ isOneToOne: true
                   ]
                 },"asks": {
                   Row: {
-                    "ask_id": string,"asker_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"details": string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string | null,"oldest_age": number | null,"online": boolean,"posted_at": string,"same_gender": boolean,"starts_at": string | null,"title": string,"who_pays": Database["public"]['Enums']["who_pays"] | null,"youngest_age": number | null
+                    "ask_id": string,"asker_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"closed_at": string | null,"details": string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string | null,"oldest_age": number | null,"online": boolean,"posted_at": string,"renewed_at": string | null,"same_gender": boolean,"starts_at": string | null,"title": string,"who_pays": Database["public"]['Enums']["who_pays"] | null,"youngest_age": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "ask_id"?: string,"asker_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"details"?: string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood"?: string | null,"oldest_age"?: number | null,"online": boolean,"posted_at"?: string,"same_gender"?: boolean,"starts_at"?: string | null,"title": string,"who_pays"?: Database["public"]['Enums']["who_pays"] | null,"youngest_age"?: number | null
+                    "ask_id"?: string,"asker_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"closed_at"?: string | null,"details"?: string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood"?: string | null,"oldest_age"?: number | null,"online": boolean,"posted_at"?: string,"renewed_at"?: string | null,"same_gender"?: boolean,"starts_at"?: string | null,"title": string,"who_pays"?: Database["public"]['Enums']["who_pays"] | null,"youngest_age"?: number | null
                   }
                   Update: {
-                    "ask_id"?: string,"asker_id"?: string,"buddies_needed"?: number,"category"?: Database["public"]['Enums']["category"],"details"?: string,"kind"?: Database["public"]['Enums']["ask_kind"],"neighbourhood"?: string | null,"oldest_age"?: number | null,"online"?: boolean,"posted_at"?: string,"same_gender"?: boolean,"starts_at"?: string | null,"title"?: string,"who_pays"?: Database["public"]['Enums']["who_pays"] | null,"youngest_age"?: number | null
+                    "ask_id"?: string,"asker_id"?: string,"buddies_needed"?: number,"category"?: Database["public"]['Enums']["category"],"closed_at"?: string | null,"details"?: string,"kind"?: Database["public"]['Enums']["ask_kind"],"neighbourhood"?: string | null,"oldest_age"?: number | null,"online"?: boolean,"posted_at"?: string,"renewed_at"?: string | null,"same_gender"?: boolean,"starts_at"?: string | null,"title"?: string,"who_pays"?: Database["public"]['Enums']["who_pays"] | null,"youngest_age"?: number | null
                   }
                   Relationships: [
                     {
@@ -123,15 +123,21 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "create_my_profile":
+            "close_ask":
+{ Args: { "ask_id": string }; Returns: undefined
+                           },
+"create_my_profile":
 { Args: { "date_of_birth": string,"first_name": string,"gender": Database["public"]['Enums']["gender"],"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string }; Returns: undefined
+                           },
+"edit_ask":
+{ Args: { "ask_id": string,"buddies_needed"?: number,"category": Database["public"]['Enums']["category"],"details"?: string,"kind": Database["public"]['Enums']["ask_kind"],"meeting_point"?: string,"neighbourhood"?: string,"oldest_age"?: number,"online": boolean,"same_gender"?: boolean,"starts_at"?: string,"title": string,"who_pays"?: Database["public"]['Enums']["who_pays"],"youngest_age"?: number }; Returns: undefined
                            },
 "forget_deleted_pictures":
 { Args: { "picture_ids": (string)[] }; Returns: undefined
                            },
 "get_ask":
 { Args: { "ask_id": string }; Returns: {
-              "ask_id": string,"asker_age": number,"asker_first_name": string,"asker_id": string,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"details": string,"distance_km": number,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"oldest_age": number,"online": boolean,"same_gender": boolean,"starts_at": string,"title": string,"who_pays": Database["public"]['Enums']["who_pays"],"youngest_age": number
+              "ask_id": string,"asker_age": number,"asker_first_name": string,"asker_id": string,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"details": string,"distance_km": number,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"oldest_age": number,"online": boolean,"same_gender": boolean,"starts_at": string,"status": Database["public"]['Enums']["ask_status"],"title": string,"who_pays": Database["public"]['Enums']["who_pays"],"youngest_age": number
             }[]
                            },
 "get_feed":
@@ -149,7 +155,7 @@ isOneToOne: false
                            },
 "get_my_asks":
 { Args: Record<PropertyKey, never>; Returns: {
-              "ask_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"starts_at": string,"title": string
+              "ask_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"expires_at": string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"starts_at": string,"status": Database["public"]['Enums']["ask_status"],"title": string
             }[]
                            },
 "get_my_profile":
@@ -173,6 +179,9 @@ isOneToOne: false
 "post_ask":
 { Args: { "buddies_needed"?: number,"category": Database["public"]['Enums']["category"],"details"?: string,"kind": Database["public"]['Enums']["ask_kind"],"meeting_point"?: string,"neighbourhood"?: string,"oldest_age"?: number,"online": boolean,"same_gender"?: boolean,"starts_at"?: string,"title": string,"who_pays"?: Database["public"]['Enums']["who_pays"],"youngest_age"?: number }; Returns: string
                            },
+"renew_ask":
+{ Args: { "ask_id": string }; Returns: undefined
+                           },
 "set_picture":
 { Args: { "person_id": string,"picture_id"?: string }; Returns: undefined
                            },
@@ -195,7 +204,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "ask_kind": "One-off"|"Ongoing","category": "Study"|"Sports"|"Esports"|"Trips"|"Events & Screenings"|"Shopping"|"Business","feed_dates": "Today"|"Next 7 days"|"Ongoing","gender": "Woman"|"Man"|"Other","who_pays": "Each pays their own"|"Split"|"Free"
+            "ask_kind": "One-off"|"Ongoing","ask_status": "Active"|"Closed"|"Past"|"Expired","category": "Study"|"Sports"|"Esports"|"Trips"|"Events & Screenings"|"Shopping"|"Business","feed_dates": "Today"|"Next 7 days"|"Ongoing","gender": "Woman"|"Man"|"Other","who_pays": "Each pays their own"|"Split"|"Free"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -315,7 +324,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "ask_kind": ["One-off", "Ongoing"],"category": ["Study", "Sports", "Esports", "Trips", "Events & Screenings", "Shopping", "Business"],"feed_dates": ["Today", "Next 7 days", "Ongoing"],"gender": ["Woman", "Man", "Other"],"who_pays": ["Each pays their own", "Split", "Free"]
+            "ask_kind": ["One-off", "Ongoing"],"ask_status": ["Active", "Closed", "Past", "Expired"],"category": ["Study", "Sports", "Esports", "Trips", "Events & Screenings", "Shopping", "Business"],"feed_dates": ["Today", "Next 7 days", "Ongoing"],"gender": ["Woman", "Man", "Other"],"who_pays": ["Each pays their own", "Split", "Free"]
           }
         }
 } as const

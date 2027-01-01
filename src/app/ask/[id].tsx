@@ -1,24 +1,20 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CategoryName } from '@/asks/category-name';
-import { describeAges, describeBuddies, describeWhen, describeWhere } from '@/asks/describe-ask';
+import { describeAges, describeSpots, describeWhen, describeWhere } from '@/asks/describe-ask';
+import { useAskPage } from '@/asks/use-ask-page';
 import { usePersonId } from '@/auth/session';
 import { Button } from '@/components/button';
 import { FormScreen } from '@/components/form-screen';
 import { LoadStatus } from '@/components/load-status';
 import { PersonPicture } from '@/components/person-picture';
 import { Body, Note } from '@/components/text';
-import { getAsk, getMeetingPoint } from '@/server/operations';
 import { colors, fonts } from '@/theme';
-import { useLoaded } from '@/use-loaded';
 
 export default function AskPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const personId = usePersonId();
-  const loaded = useLoaded(async () => {
-    const [ask, meetingPoint] = await Promise.all([getAsk(id), getMeetingPoint(id)]);
-    return { ask, meetingPoint };
-  });
+  const loaded = useAskPage(id);
   const { value } = loaded;
   const ask = value?.ask;
   const ages = ask && describeAges(ask);
@@ -34,7 +30,7 @@ export default function AskPage() {
           <View style={styles.facts}>
             <Fact label="When" value={describeWhen(ask)} />
             <Fact label="Where" value={describeWhere(ask)} />
-            <Fact label="Spots" value={describeBuddies(ask)} />
+            <Fact label="Spots" value={describeSpots(ask)} />
             {ask.who_pays && <Fact label="Cost" value={ask.who_pays} />}
             {ages && <Fact label="Ages" value={ages} />}
             {ask.same_gender && <Fact label="Open to" value="Same gender only" />}

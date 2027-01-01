@@ -22,6 +22,11 @@ export async function postAsk(asker: Person, details: Partial<AskDetails> = {}) 
   return data;
 }
 
+/** Saves an Ask's form again, with everything as usual except what matters to a test. */
+export async function editAsk(asker: Person, askId: string, details: Partial<AskDetails> = {}) {
+  await asker.rpc('edit_ask', { ask_id: askId, ...askDetails(details) }).throwOnError();
+}
+
 /** One Ask as it appears in someone's Feed, or undefined if it doesn't. */
 export async function inFeed(person: Person, askId: string) {
   return (await wholeFeed(person)).find((ask) => ask.ask_id === askId);

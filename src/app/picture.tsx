@@ -11,11 +11,12 @@ import { useAction } from '@/use-action';
 
 /**
  * Where someone adds, changes or removes their own picture. Someone who needs one
- * to post an Ask comes here first, then goes on to the form.
+ * to post an Ask comes here first, then goes on to the form. Someone who needs one to
+ * edit or renew an Ask goes back to My Asks.
  */
 export default function Picture() {
   const navigation = useNavigation();
-  const { next } = useLocalSearchParams<{ next?: 'post-ask' }>();
+  const { next } = useLocalSearchParams<{ next?: 'post-ask' | 'my-asks' }>();
   const { profile, reload } = useMyProfile();
   const { busy, error, run } = useAction();
 
@@ -52,6 +53,9 @@ export default function Picture() {
       </View>
       {next === 'post-ask' && !profile.picture_id && (
         <Body>You need a picture to post an Ask, so people know who they’re meeting.</Body>
+      )}
+      {next === 'my-asks' && !profile.picture_id && (
+        <Body>You need a picture to edit or renew an Ask, so people know who they’re meeting.</Body>
       )}
       <Note>
         People with a picture of their own see yours, small and in low quality. Until you add one,

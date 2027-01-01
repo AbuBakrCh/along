@@ -8,12 +8,22 @@ import { setClock } from './support/stand-ins';
 // Askers need a picture, and the first one the server makes is slow.
 vi.setConfig({ testTimeout: 60_000 });
 
+/** Posts any number of Asks, from a new Asker after every 3, as that's all one may have. */
+function manyAsks() {
+  let asker: Person;
+  let posted = 0;
+  return async (details: Parameters<typeof postAsk>[1]) => {
+    if (posted++ % 3 === 0) asker = await personWithPicture();
+    return postAsk(asker, details);
+  };
+}
+
 /** Posts Asks with these titles, and gives a way to see only them in someone's Feed. */
 async function postAsks(asks: Record<string, Parameters<typeof postAsk>[1]>) {
-  const asker = await personWithPicture();
+  const post = manyAsks();
   const titles = new Map<string, string>();
   for (const [title, details] of Object.entries(asks)) {
-    titles.set(await postAsk(asker, { title, ...details }), title);
+    titles.set(await post({ title, ...details }), title);
   }
   return async (person: Person, filters?: FeedFilters) =>
     (await wholeFeed(person, filters)).filter((ask) => titles.has(ask.ask_id));
@@ -165,11 +175,11 @@ test('the Feed can’t be filtered by gender or by person', async () => {
 test('the Feed loads in parts that add up to all of it, in order', async () => {
   await setClock('2027-03-01T10:00:00Z');
   const today = { kind: 'One-off', starts_at: '2027-03-01T13:00:00Z' } as const;
-  const ayesha = await personWithPicture();
+  const post = manyAsks();
   // Those with the same title are alike in everything that decides the order.
   const posted: string[] = [];
   for (const details of [{}, today, {}, today, {}]) {
-    posted.push(await postAsk(ayesha, { title: details === today ? 'Today' : 'Any time', ...details }));
+    posted.push(await post({ title: details === today ? 'Today' : 'Any time', ...details }));
   }
   const bilal = await personWithProfile();
 
@@ -184,14 +194,14 @@ test('the Feed loads in parts that add up to all of it, in order', async () => {
 test('nothing is repeated or missed when the Feed changes while it loads', async () => {
   // Ten minutes before midnight in Lahore.
   await setClock('2027-03-01T18:50:00Z');
-  const ayesha = await personWithPicture();
+  const postAny = manyAsks();
   const post = (title: string, starts_at: string) =>
-    postAsk(ayesha, { title, kind: 'One-off', starts_at });
+    postAny({ title, kind: 'One-off', starts_at });
   const mine = [
     await post('Tonight', '2027-03-01T18:55:00Z'),
     await post('Tomorrow, early', '2027-03-01T20:00:00Z'),
     await post('Tomorrow, late', '2027-03-02T15:00:00Z'),
-    await postAsk(ayesha, { title: 'Any time' }),
+    await postAny({ title: 'Any time' }),
   ];
   const bilal = await personWithProfile();
 

@@ -78,12 +78,33 @@ export async function getNeighbourhoods() {
 
 export type AskKind = Database['public']['Enums']['ask_kind'];
 export type WhoPays = Database['public']['Enums']['who_pays'];
-/** What a list shows of an Ask. */
-export type AskSummary = Operations['get_my_asks']['Returns'][number];
+export type AskStatus = Database['public']['Enums']['ask_status'];
+export type AskPage = Operations['get_ask']['Returns'][number];
+export type MyAsk = Operations['get_my_asks']['Returns'][number];
+/** What any list shows of an Ask. */
+export type AskSummary = Omit<MyAsk, 'status' | 'expires_at'>;
+
+/** What an Asker fills in. */
+export type AskDetails = Operations['post_ask']['Args'];
 
 /** Needs a picture. */
-export async function postAsk(details: Operations['post_ask']['Args']) {
+export async function postAsk(details: AskDetails) {
   await server.rpc('post_ask', details).throwOnError();
+}
+
+/** Needs a picture. Replaces everything the Asker filled in before, so send it all. */
+export async function editAsk(askId: string, details: AskDetails) {
+  await server.rpc('edit_ask', { ask_id: askId, ...details }).throwOnError();
+}
+
+/** Takes one of the person's Asks out of the Feed. It can't be opened again. */
+export async function closeAsk(askId: string) {
+  await server.rpc('close_ask', { ask_id: askId }).throwOnError();
+}
+
+/** Needs a picture. Gives one of the person's Ongoing Asks another 14 days in the Feed. */
+export async function renewAsk(askId: string) {
+  await server.rpc('renew_ask', { ask_id: askId }).throwOnError();
 }
 
 export type FeedFilters = Pick<
@@ -105,14 +126,14 @@ export async function getFeedPart(filters: FeedFilters, after?: FeedAsk) {
   return { asks: data, hasMore: data.length === feedPartSize };
 }
 
-/** The Asks the person posted, including past ones. */
+/** The Asks the person posted, including those no longer in the Feed. */
 export async function getMyAsks() {
   const { data } = await server.rpc('get_my_asks').throwOnError();
   return data;
 }
 
 /** Null if it isn't available to this person, such as when its limits leave them out. */
-export async function getAsk(askId: string) {
+export async function getAsk(askId: string): Promise<AskPage | null> {
   const { data } = await server.rpc('get_ask', { ask_id: askId }).maybeSingle().throwOnError();
   return data;
 }

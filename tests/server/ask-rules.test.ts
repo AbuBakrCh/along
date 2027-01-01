@@ -27,9 +27,11 @@ test('posting without a picture is refused', async () => {
 const needsDateAndTime = 'Choose a date and time in the future.';
 const adultsOnly = 'Choose ages of 18 or over.';
 
-test('an Ask that breaks a rule is refused with a message that says why', async () => {
+test('posting or editing an Ask so that it breaks a rule is refused with a message that says why', async () => {
   await setClock('2027-03-01T12:00:00Z');
   const ayesha = await personWithPicture();
+  const askId = await postAsk(ayesha);
+  const before = (await ayesha.rpc('get_my_asks')).data;
 
   for (const [details, message] of [
     [{ title: ' \n ' }, 'Say what you want company for.'],
@@ -52,10 +54,13 @@ test('an Ask that breaks a rule is refused with a message that says why', async 
     [{ youngest_age: 17, oldest_age: 30 }, adultsOnly],
     [{ youngest_age: 31, oldest_age: 30 }, 'The youngest age can’t be higher than the oldest.'],
   ] as const) {
-    const posted = await ayesha.rpc('post_ask', askDetails({ ...details } as object));
-    expect(posted.error?.message, JSON.stringify(details)).toBe(message);
+    const broken = askDetails({ ...details } as object);
+    const posted = await ayesha.rpc('post_ask', broken);
+    expect(posted.error?.message, `Posting ${JSON.stringify(details)}`).toBe(message);
+    const edited = await ayesha.rpc('edit_ask', { ask_id: askId, ...broken });
+    expect(edited.error?.message, `Editing ${JSON.stringify(details)}`).toBe(message);
   }
-  expect((await ayesha.rpc('get_my_asks')).data).toEqual([]);
+  expect((await ayesha.rpc('get_my_asks')).data).toEqual(before);
 });
 
 test('an Ask with a made-up Category is refused', async () => {
