@@ -95,7 +95,7 @@ export function NeighbourhoodField({ value, onChange }: FieldProps<string>) {
 
 const styles = StyleSheet.create({
   notChosen: { color: colors.mute },
-  shade: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(27, 37, 64, 0.5)' },
+  shade: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.shade },
   sheet: {
     maxHeight: '80%',
     gap: 12,

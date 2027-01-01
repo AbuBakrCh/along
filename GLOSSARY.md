@@ -28,6 +28,10 @@ _Avoid_: Partner, companion, match, attendee
 The broad kind of activity an **Ask** belongs to, chosen from a fixed list.
 _Avoid_: Interest, tag, topic
 
+**Interests**:
+The **Categories** a person has chosen in their profile as things they enjoy.
+_Avoid_: Hobbies, preferences
+
 **Join Request**:
 A person's expression of interest in an **Ask**, with a short message, which the **Asker** accepts or declines. Accepting it makes that person a **Buddy**.
 _Avoid_: Application, proposal, offer

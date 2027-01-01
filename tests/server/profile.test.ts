@@ -76,6 +76,7 @@ test.for([
   const created = await ayesha.rpc('create_my_profile', profileDetails(details as object));
 
   expect(created.error?.message).toMatch(/invalid input value for enum/);
+  expect((await ayesha.rpc('get_my_profile')).data).toEqual([]);
 });
 
 test('someone can’t replace their profile by creating another', async () => {
@@ -113,12 +114,18 @@ test('someone can edit their first name, neighbourhood, interests and bio, and n
   });
 });
 
+const edits = {
+  first_name: 'Aisha',
+  neighbourhood: 'Gulberg',
+  interests: ['Study' as const],
+  bio: '',
+};
+
 test.for([
   ['gender', { gender: 'Man' }],
   ['date of birth', { date_of_birth: '1990-01-01' }],
 ] as const)('the server refuses to change a %s', async ([, change]) => {
   const ayesha = await personWithProfile({ gender: 'Woman', date_of_birth: '1999-06-15' });
-  const edits = { first_name: 'Aisha', neighbourhood: 'Gulberg', interests: ['Study' as const], bio: '' };
 
   const edited = await ayesha.rpc('update_my_profile', { ...edits, ...change });
 
@@ -133,7 +140,6 @@ test.for([
 
 test('edits follow the same rules as a new profile', async () => {
   const ayesha = await personWithProfile();
-  const edits = { first_name: 'Aisha', neighbourhood: 'Gulberg', interests: ['Study' as const], bio: '' };
 
   const noName = await ayesha.rpc('update_my_profile', { ...edits, first_name: ' ' });
   const longBio = await ayesha.rpc('update_my_profile', { ...edits, bio: 'a'.repeat(301) });

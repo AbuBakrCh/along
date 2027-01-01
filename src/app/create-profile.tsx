@@ -8,11 +8,10 @@ import { ErrorText, Note } from '@/components/text';
 import { isAdult, toDate } from '@/profile/date-of-birth';
 import { useMyProfile } from '@/profile/my-profile';
 import { FirstNameField, InterestsField, NeighbourhoodField } from '@/profile/profile-fields';
+import { Constants } from '@/server/database.types';
 import { createMyProfile, type Gender } from '@/server/operations';
 import type { Category } from '@/theme';
 import { useAction } from '@/use-action';
-
-const genders: Gender[] = ['Woman', 'Man', 'Other'];
 
 export default function CreateProfile() {
   const { reload } = useMyProfile();
@@ -26,13 +25,11 @@ export default function CreateProfile() {
   const [interests, setInterests] = useState<Category[]>([]);
 
   async function create() {
-    if (!firstName.trim()) throw new Error('Enter your first name.');
+    // Only what the server can't be sent, and age. It checks the rest, and age again.
     const dateOfBirth = toDate(day, month, year);
     if (!dateOfBirth) throw new Error('Enter your real date of birth.');
     if (!isAdult(dateOfBirth)) throw new Error('You need to be 18 or older to use Along.');
     if (!gender) throw new Error('Choose your gender.');
-    if (!neighbourhood) throw new Error('Choose a neighbourhood from the list.');
-    if (interests.length === 0) throw new Error('Choose at least one interest.');
 
     try {
       await createMyProfile({
@@ -63,7 +60,7 @@ export default function CreateProfile() {
       <Field label="Gender">
         <Chips
           single
-          options={genders}
+          options={Constants.public.Enums.gender}
           chosen={gender ? [gender] : []}
           onPress={setGender}
         />

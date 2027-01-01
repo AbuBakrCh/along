@@ -4,11 +4,15 @@ import { signIn } from '@/auth/sign-in';
 import { Button } from '@/components/button';
 import { Kite } from '@/components/kite';
 import { Body, ErrorText, Heading, Note } from '@/components/text';
+import { useMyProfile } from '@/profile/my-profile';
 import { colors } from '@/theme';
 import { useAction } from '@/use-action';
 
 export default function Welcome() {
-  const { busy, error, run } = useAction();
+  const { access } = useMyProfile();
+  const { busy: signingIn, error, run } = useAction();
+  // Still busy after signing in, until the person's profile is looked up.
+  const busy = signingIn || access === 'loading';
 
   return (
     <SafeAreaView style={styles.screen}>

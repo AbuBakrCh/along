@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { Button } from '@/components/button';
@@ -11,6 +11,7 @@ import { updateMyProfile } from '@/server/operations';
 import { useAction } from '@/use-action';
 
 export default function EditProfile() {
+  const navigation = useNavigation();
   const { profile, reload } = useMyProfile();
   const { busy, error, run } = useAction();
   const [firstName, setFirstName] = useState(profile?.first_name ?? '');
@@ -21,7 +22,8 @@ export default function EditProfile() {
   async function save() {
     await updateMyProfile({ first_name: firstName, neighbourhood, interests, bio });
     await reload();
-    router.back();
+    // They may have gone back already, while it was saving.
+    if (navigation.isFocused()) router.back();
   }
 
   return (

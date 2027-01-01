@@ -37,6 +37,7 @@ export function MyProfileProvider({ children }: { children: ReactNode }) {
     );
     return () => {
       current = false;
+      setLookup(undefined);
     };
   }, [personId]);
 
