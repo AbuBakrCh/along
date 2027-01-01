@@ -34,6 +34,7 @@ test('someone who sends a Join Request sees it waiting, and the Asker sees who t
       online: false,
       neighbourhood: 'Model Town',
       buddies_needed: 1,
+      spots_left: 1,
       asker_first_name: 'Ayesha',
       asker_picture_id: await myPictureId(ayesha),
       distance_km: 0,

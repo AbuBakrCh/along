@@ -31,6 +31,7 @@ test('someone with a profile sees another person’s Ask in their Feed', async (
     online: false,
     neighbourhood: 'Gulberg',
     buddies_needed: 2,
+    spots_left: 2,
     asker_first_name: 'Ayesha',
     asker_picture_id: null,
     distance_km: 0,
@@ -113,6 +114,7 @@ test('an Ask’s page gives its details and who the Asker is', async () => {
     online: true,
     neighbourhood: null,
     buddies_needed: 3,
+    spots_left: 3,
     details: 'Half an hour each evening.',
     who_pays: 'Free',
     youngest_age: null,
@@ -143,7 +145,7 @@ test('the Asker’s picture comes with their Ask only for people who have one to
   expect(await seenByBilal()).toEqual([pictureId, pictureId]);
 });
 
-test('only the Asker ever gets the meeting point', async () => {
+test('people who aren’t in an Ask don’t get its meeting point, but its Asker does', async () => {
   const ayesha = await personWithPicture();
   const askId = await postAsk(ayesha, { meeting_point: ' Outside gate 4 ' });
   const bilal = await personWithPicture();

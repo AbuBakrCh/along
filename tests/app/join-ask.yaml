@@ -1,0 +1,138 @@
+# Two of the journeys in one, as each needs the other: Sara posts an Ask and accepts Bilal,
+# who joins it. Both add a picture on the way. create-profile.yaml has to run first.
+appId: com.abubakrch.along
+name: Posting an Ask, joining it and being accepted makes someone a Buddy
+---
+- addMedia:
+    - "steps/photo.jpg"
+- launchApp:
+    clearState: true
+- tapOn: "Continue with Google"
+- extendedWaitUntil:
+    visible: "Who’s up for it?"
+    timeout: 30000
+# The button moves once the Feed has loaded.
+- extendedWaitUntil:
+    notVisible: "Loading…"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Post an Ask"
+- tapOn: "Post an Ask"
+- runFlow: steps/add-picture.yaml
+
+# The server is slow to make the first picture's copies.
+- extendedWaitUntil:
+    visible: "What do you want company for?"
+    timeout: 120000
+- tapOn:
+    id: "ask-title"
+- inputText: "Beginner tennis"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Sports"
+- tapOn: "Sports"
+- scrollUntilVisible:
+    element: "Ongoing"
+- tapOn: "Ongoing"
+- scrollUntilVisible:
+    element:
+      id: "meeting-point"
+- tapOn:
+    id: "meeting-point"
+- inputText: "Outside gate 4"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Post Ask"
+- tapOn: "Post Ask"
+- extendedWaitUntil:
+    visible: "In the Feed until .*"
+    timeout: 30000
+- assertVisible: ".*Beginner tennis.*"
+- assertVisible: ".*1 Buddy needed.*"
+
+- runFlow:
+    file: steps/switch-person.yaml
+    env:
+      PROVIDER: "Apple"
+- extendedWaitUntil:
+    visible: ".*Beginner tennis.*"
+    timeout: 30000
+- tapOn: ".*Beginner tennis.*"
+- extendedWaitUntil:
+    visible: "The exact meeting point appears once you’re accepted."
+    timeout: 30000
+- assertNotVisible: "Outside gate 4"
+- scrollUntilVisible:
+    element: "I’m in"
+- tapOn: "I’m in"
+- runFlow: steps/add-picture.yaml
+- extendedWaitUntil:
+    visible: "Tell Sara you’re in"
+    timeout: 120000
+- scrollUntilVisible:
+    element: "Send Join Request"
+- tapOn: "Send Join Request"
+- extendedWaitUntil:
+    visible: "Join Request sent.*"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Back"
+- tapOn: "Back"
+- tapOn: "My Asks"
+- tapOn: "Joined"
+- extendedWaitUntil:
+    visible: "Join Request waiting"
+    timeout: 30000
+
+- runFlow:
+    file: steps/switch-person.yaml
+    env:
+      PROVIDER: "Google"
+- tapOn: "My Asks"
+- extendedWaitUntil:
+    visible: ".*I’d love to come along.*"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Accept"
+- tapOn: "Accept"
+- extendedWaitUntil:
+    visible: "Accepted as a Buddy"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Not in the Feed while it’s full"
+
+# Being in the same Ask lets her open his full picture.
+- tapOn: ".*I’d love to come along.*"
+- extendedWaitUntil:
+    visible: "View full picture"
+    timeout: 30000
+- tapOn: "View full picture"
+- extendedWaitUntil:
+    visible: "Bilal’s full picture"
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible: "Loading…"
+    timeout: 30000
+- doubleTapOn: "Bilal’s full picture"
+- assertVisible: "Bilal’s full picture"
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "View full picture"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Back"
+- tapOn: "Back"
+
+- runFlow:
+    file: steps/switch-person.yaml
+    env:
+      PROVIDER: "Apple"
+- tapOn: "My Asks"
+- tapOn: "Joined"
+- extendedWaitUntil:
+    visible: "You’re a Buddy"
+    timeout: 30000
+- tapOn: ".*Beginner tennis.*"
+- extendedWaitUntil:
+    visible: "Outside gate 4"
+    timeout: 30000

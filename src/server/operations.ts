@@ -159,6 +159,16 @@ export async function withdrawJoinRequest(joinRequestId: string) {
     .throwOnError();
 }
 
+/** Needs a picture. Makes the person who sent a Join Request a Buddy. */
+export async function acceptJoinRequest(joinRequestId: string) {
+  await server.rpc('accept_join_request', { join_request_id: joinRequestId }).throwOnError();
+}
+
+/** Whoever sent it can't send that Ask another. */
+export async function declineJoinRequest(joinRequestId: string) {
+  await server.rpc('decline_join_request', { join_request_id: joinRequestId }).throwOnError();
+}
+
 /** The Join Requests the person sent, whatever became of them. */
 export async function getMyJoinRequests() {
   const { data } = await server.rpc('get_my_join_requests').throwOnError();
@@ -171,7 +181,7 @@ export async function getRequestsToMyAsks() {
   return data;
 }
 
-/** Null unless the Ask has one and the person may know it. */
+/** Null unless the Ask has one and the person is its Asker or a Buddy. */
 export async function getMeetingPoint(askId: string): Promise<string | null> {
   const { data } = await server.rpc('get_meeting_point', { ask_id: askId }).throwOnError();
   return data;

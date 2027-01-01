@@ -72,7 +72,7 @@ test('someone gets small copies of others’ pictures only while they have their
   expect(await copyOf('small', pictureId, bilal)).toBeNull();
 });
 
-test('nobody but its owner gets the full-size copy', async () => {
+test('nobody gets the full-size copy of a picture but its owner, unless they’re in the same Ask', async () => {
   const ayesha = await personWithProfile();
   const bilal = await personWithProfile();
   await addPicture(ayesha);

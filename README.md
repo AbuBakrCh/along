@@ -64,7 +64,7 @@ const account = await ayesha.rpc('get_my_account').single();
 
 ### App tests
 
-`tests/app` holds a few [Maestro](https://docs.maestro.dev) journeys that tap through the app. Rules belong in server tests; these only prove the app and server work together.
+`tests/app` holds a few [Maestro](https://docs.maestro.dev) journeys that tap through the app. Rules belong in server tests; these only prove the app and server work together. `tap-through.sh` runs them in order, as each carries on from the one before, and `steps` holds what they share.
 
 ## Stand-ins for the outside world
 

@@ -149,11 +149,17 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "close_ask":
+            "accept_join_request":
+{ Args: { "join_request_id": string }; Returns: undefined
+                           },
+"close_ask":
 { Args: { "ask_id": string }; Returns: undefined
                            },
 "create_my_profile":
 { Args: { "date_of_birth": string,"first_name": string,"gender": Database["public"]['Enums']["gender"],"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string }; Returns: undefined
+                           },
+"decline_join_request":
+{ Args: { "join_request_id": string }; Returns: undefined
                            },
 "edit_ask":
 { Args: { "ask_id": string,"buddies_needed"?: number,"category": Database["public"]['Enums']["category"],"details"?: string,"kind": Database["public"]['Enums']["ask_kind"],"meeting_point"?: string,"neighbourhood"?: string,"oldest_age"?: number,"online": boolean,"same_gender"?: boolean,"starts_at"?: string,"title": string,"who_pays"?: Database["public"]['Enums']["who_pays"],"youngest_age"?: number }; Returns: undefined
@@ -163,12 +169,12 @@ isOneToOne: false
                            },
 "get_ask":
 { Args: { "ask_id": string }; Returns: {
-              "ask_id": string,"asker_age": number,"asker_first_name": string,"asker_id": string,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"details": string,"distance_km": number,"join_request_status": Database["public"]['Enums']["join_request_status"],"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"oldest_age": number,"online": boolean,"same_gender": boolean,"starts_at": string,"status": Database["public"]['Enums']["ask_status"],"title": string,"who_pays": Database["public"]['Enums']["who_pays"],"youngest_age": number
+              "ask_id": string,"asker_age": number,"asker_first_name": string,"asker_id": string,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"details": string,"distance_km": number,"join_request_status": Database["public"]['Enums']["join_request_status"],"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"oldest_age": number,"online": boolean,"same_gender": boolean,"spots_left": number,"starts_at": string,"status": Database["public"]['Enums']["ask_status"],"title": string,"who_pays": Database["public"]['Enums']["who_pays"],"youngest_age": number
             }[]
                            },
 "get_feed":
 { Args: { "after"?: string,"dates"?: Database["public"]['Enums']["feed_dates"],"only_category"?: Database["public"]['Enums']["category"],"page_size"?: number,"within_km"?: number }; Returns: {
-              "ask_id": string,"asker_first_name": string,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"distance_km": number,"feed_position": string,"group_heading": string,"join_request_status": Database["public"]['Enums']["join_request_status"],"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"starts_at": string,"title": string
+              "ask_id": string,"asker_first_name": string,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"distance_km": number,"feed_position": string,"group_heading": string,"join_request_status": Database["public"]['Enums']["join_request_status"],"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"spots_left": number,"starts_at": string,"title": string
             }[]
                            },
 "get_meeting_point":
@@ -181,12 +187,12 @@ isOneToOne: false
                            },
 "get_my_asks":
 { Args: Record<PropertyKey, never>; Returns: {
-              "ask_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"expires_at": string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"starts_at": string,"status": Database["public"]['Enums']["ask_status"],"title": string
+              "ask_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"expires_at": string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"spots_left": number,"starts_at": string,"status": Database["public"]['Enums']["ask_status"],"title": string
             }[]
                            },
 "get_my_join_requests":
 { Args: Record<PropertyKey, never>; Returns: {
-              "ask_id": string,"ask_status": Database["public"]['Enums']["ask_status"],"asker_first_name": string,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"distance_km": number,"join_request_id": string,"kind": Database["public"]['Enums']["ask_kind"],"message": string,"neighbourhood": string,"online": boolean,"starts_at": string,"status": Database["public"]['Enums']["join_request_status"],"title": string
+              "ask_id": string,"ask_status": Database["public"]['Enums']["ask_status"],"asker_first_name": string,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"distance_km": number,"join_request_id": string,"kind": Database["public"]['Enums']["ask_kind"],"message": string,"neighbourhood": string,"online": boolean,"spots_left": number,"starts_at": string,"status": Database["public"]['Enums']["join_request_status"],"title": string
             }[]
                            },
 "get_my_profile":
@@ -204,7 +210,7 @@ isOneToOne: false
                            },
 "get_profile":
 { Args: { "person_id": string }; Returns: {
-              "age": number,"bio": string,"first_name": string,"gender": Database["public"]['Enums']["gender"],"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string,"picture_id": string
+              "age": number,"bio": string,"can_open_picture": boolean,"first_name": string,"gender": Database["public"]['Enums']["gender"],"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string,"picture_id": string
             }[]
                            },
 "get_requests_to_my_asks":

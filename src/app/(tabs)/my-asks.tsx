@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { MyAskCard } from '@/asks/my-ask-card';
 import { MyRequestCard } from '@/asks/my-request-card';
 import { PostAskButton } from '@/asks/post-ask-button';
+import { useChanges } from '@/asks/use-changes';
 import { Chips } from '@/components/fields';
 import { LoadStatus } from '@/components/load-status';
 import { TabScreen } from '@/components/tab-screen';
 import { Note } from '@/components/text';
 import { getMyAsks, getMyJoinRequests, getRequestsToMyAsks } from '@/server/operations';
-import { useAction } from '@/use-action';
 import { useLoaded } from '@/use-loaded';
 
 const parts = ['Posted', 'Joined'] as const;
@@ -23,29 +23,7 @@ export default function MyAsks() {
     return { posted, received, sent };
   });
   const { value } = loaded;
-  // One for all of them, so that closing one clears another's message that there are too many.
-  const { busy, error, run } = useAction();
-  const [changedId, setChangedId] = useState<string>();
-
-  /** Changes an Ask or a Join Request. */
-  function change(id: string, action: (id: string) => Promise<void>) {
-    setChangedId(id);
-    return run(async () => {
-      try {
-        await action(id);
-      } finally {
-        // Even after a failure, as it may mean things aren't as shown.
-        await loaded.reload();
-      }
-    });
-  }
-
-  /** What a card needs to change what it shows. */
-  const changing = (id: string) => ({
-    busy,
-    error: changedId === id ? error : undefined,
-    onChange: (action: (id: string) => Promise<void>) => change(id, action),
-  });
+  const changing = useChanges(loaded.reload);
 
   return (
     <TabScreen title="My Asks" onRefresh={loaded.reload}>
@@ -63,7 +41,7 @@ export default function MyAsks() {
             key={ask.ask_id}
             ask={ask}
             requests={value.received.filter((request) => request.ask_id === ask.ask_id)}
-            {...changing(ask.ask_id)}
+            changing={changing}
           />
         ))}
       {part === 'Joined' && value?.sent.length === 0 && (

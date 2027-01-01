@@ -12,7 +12,7 @@ type AskCardProps = {
   ask: AskSummary & AskPlace;
   /** Left out under My Asks, where it's always the person themselves. */
   asker?: { firstName: string; pictureId: string | null };
-  /** Said in place of how many Buddies it needs. */
+  /** Said in place of how many more Buddies it needs. */
   spots?: string;
   /** Shown below, such as buttons. Tapping there doesn't open the Ask's page. */
   children?: ReactNode;

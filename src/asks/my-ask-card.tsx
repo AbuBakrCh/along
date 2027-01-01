@@ -3,6 +3,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { AskCard } from '@/asks/ask-card';
 import { describeExpiry, describeSpots } from '@/asks/describe-ask';
 import { ReceivedRequest } from '@/asks/received-request';
+import type { Changing } from '@/asks/use-changes';
 import { Button } from '@/components/button';
 import { ErrorText, Note } from '@/components/text';
 import { useWithPicture } from '@/profile/use-with-picture';
@@ -17,14 +18,13 @@ type MyAskCardProps = {
   ask: MyAsk;
   /** The Join Requests to it. */
   requests: Request[];
-  busy: boolean;
-  /** Why the last change to this Ask failed. */
-  error?: string;
-  onChange: (action: (askId: string) => Promise<void>) => void;
+  /** What's needed to change the Ask, or a Join Request to it, by its id. */
+  changing: (id: string) => Changing;
 };
 
 /** One of the person's own Asks, with who wants to join and what they can still do to it. */
-export function MyAskCard({ ask, requests, busy, error, onChange }: MyAskCardProps) {
+export function MyAskCard({ ask, requests, changing }: MyAskCardProps) {
+  const { busy, error, onChange } = changing(ask.ask_id);
   const withPicture = useWithPicture();
   const canChange = ask.status === 'Active' || ask.status === 'Expired';
 
@@ -73,7 +73,13 @@ export function MyAskCard({ ask, requests, busy, error, onChange }: MyAskCardPro
       {(requests.length > 0 || canChange) && (
         <>
           {requests.map((request) => (
-            <ReceivedRequest key={request.join_request_id} request={request} />
+            <ReceivedRequest
+              key={request.join_request_id}
+              request={request}
+              canAnswer={canChange}
+              isFull={ask.spots_left < 1}
+              {...changing(request.join_request_id)}
+            />
           ))}
           {changes}
         </>

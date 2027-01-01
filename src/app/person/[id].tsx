@@ -25,6 +25,16 @@ export default function Person() {
           <Note>{[person.gender, person.neighbourhood].join(', ')}</Note>
           {person.bio !== '' && <Body>{person.bio}</Body>}
           <Note>Into {person.interests.join(', ')}</Note>
+          {person.can_open_picture && (
+            <Button
+              label="View full picture"
+              kind="outline"
+              onPress={() => router.push({ pathname: '/full-picture/[id]', params: { id } })}
+            />
+          )}
+          {person.picture_id && !person.can_open_picture && (
+            <Note>You can open the full picture once you’re Buddies.</Note>
+          )}
           {!mine?.picture_id && (
             <Button
               label="Add your picture to see theirs"

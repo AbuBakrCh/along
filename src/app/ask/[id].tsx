@@ -19,6 +19,7 @@ export default function AskPage() {
   const { value } = loaded;
   const ask = value?.ask;
   const ages = ask && describeAges(ask);
+  const isBuddy = ask?.join_request_status === 'Accepted';
 
   return (
     <FormScreen title={ask?.title ?? 'Ask'}>
@@ -35,7 +36,9 @@ export default function AskPage() {
             {ask.who_pays && <Fact label="Cost" value={ask.who_pays} />}
             {ages && <Fact label="Ages" value={ages} />}
             {ask.same_gender && <Fact label="Open to" value="Same gender only" />}
-            {value.meetingPoint && <Fact label="Meet at" value={value.meetingPoint} />}
+            {(value.meetingPoint || (isBuddy && !ask.online)) && (
+              <Fact label="Meet at" value={value.meetingPoint ?? 'Not set yet'} />
+            )}
           </View>
           <PersonRow
             personId={ask.asker_id}
@@ -43,7 +46,7 @@ export default function AskPage() {
             age={ask.asker_age}
             pictureId={ask.asker_picture_id}
           />
-          {!ask.online && ask.asker_id !== personId && ask.join_request_status !== 'Accepted' && (
+          {!ask.online && ask.asker_id !== personId && !isBuddy && (
             <Note>The exact meeting point appears once you’re accepted.</Note>
           )}
           {ask.asker_id !== personId && <JoinAsk ask={ask} />}

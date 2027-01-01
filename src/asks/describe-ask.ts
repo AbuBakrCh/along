@@ -45,8 +45,11 @@ export function describeWhere({ online, neighbourhood, distance_km: distance }: 
   return distance === 0 ? `${neighbourhood}, near you` : `${neighbourhood}, about ${distance} km`;
 }
 
-export const describeBuddies = ({ buddies_needed: needed }: Pick<AskSummary, 'buddies_needed'>) =>
-  needed === 1 ? '1 Buddy needed' : `${needed} Buddies needed`;
+/** How many more Buddies an Ask needs. */
+export function describeBuddies({ spots_left: left }: Pick<AskSummary, 'spots_left'>) {
+  if (left < 1) return 'Full';
+  return left === 1 ? '1 Buddy needed' : `${left} Buddies needed`;
+}
 
 const statusNames: Record<Exclude<AskStatus, 'Active'>, string> = {
   Closed: 'Closed',
@@ -55,7 +58,7 @@ const statusNames: Record<Exclude<AskStatus, 'Active'>, string> = {
 };
 
 /** Whether an Ask still needs Buddies, or why it isn't open. */
-export const describeSpots = (ask: Pick<MyAsk, 'status' | 'buddies_needed'>) =>
+export const describeSpots = (ask: Pick<MyAsk, 'status' | 'spots_left'>) =>
   ask.status === 'Active' ? describeBuddies(ask) : statusNames[ask.status];
 
 /** What became of a Join Request, as the person who sent it sees it. */
@@ -67,21 +70,22 @@ export const joinRequestStatuses = {
 } as const satisfies Record<JoinRequestStatus, string>;
 
 /**
- * What became of the person's Join Request to an Ask in the Feed, or how many Buddies it
- * needs if they have none.
+ * What became of the person's Join Request to an Ask in the Feed, or how many more Buddies
+ * it needs if they have none.
  */
 export const describeJoinRequestOrSpots = (
-  ask: Pick<AskSummary, 'buddies_needed'> & { join_request_status: JoinRequestStatus | null },
+  ask: Pick<AskSummary, 'spots_left'> & { join_request_status: JoinRequestStatus | null },
 ) =>
   ask.join_request_status === null || ask.join_request_status === 'Withdrawn'
     ? describeBuddies(ask)
     : joinRequestStatuses[ask.join_request_status];
 
 /** How long an Ongoing Ask that isn't closed has left in the Feed. */
-export const describeExpiry = ({ status, expires_at: expiresAt }: MyAsk) =>
-  status === 'Expired'
-    ? 'Renew it to put it back in the Feed'
-    : `In the Feed until ${describeMoment(new Date(expiresAt))}`;
+export function describeExpiry({ status, spots_left: left, expires_at: expiresAt }: MyAsk) {
+  if (left < 1) return 'Not in the Feed while it’s full';
+  if (status === 'Expired') return 'Renew it to put it back in the Feed';
+  return `In the Feed until ${describeMoment(new Date(expiresAt))}`;
+}
 
 /** An Ask's age limits. Either is null if there's none at that end. */
 type AgeLimits = { youngest_age: number | null; oldest_age: number | null };

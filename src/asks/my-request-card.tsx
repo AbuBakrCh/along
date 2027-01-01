@@ -1,18 +1,13 @@
 import { StyleSheet, View } from 'react-native';
 import { AskCard } from '@/asks/ask-card';
 import { describeSpots, joinRequestStatuses } from '@/asks/describe-ask';
+import type { Changing } from '@/asks/use-changes';
 import { Button } from '@/components/button';
 import { Body, ErrorText, Note } from '@/components/text';
 import { withdrawJoinRequest, type MyJoinRequest } from '@/server/operations';
 import { colors } from '@/theme';
 
-type MyRequestCardProps = {
-  request: MyJoinRequest;
-  busy: boolean;
-  /** Why it couldn't be withdrawn. */
-  error?: string;
-  onChange: (action: (joinRequestId: string) => Promise<void>) => void;
-};
+type MyRequestCardProps = Changing & { request: MyJoinRequest };
 
 /** A Join Request the person sent: its Ask, what became of it, and a way to withdraw it. */
 export function MyRequestCard({ request, busy, error, onChange }: MyRequestCardProps) {
@@ -44,7 +39,7 @@ export function MyRequestCard({ request, busy, error, onChange }: MyRequestCardP
     <AskCard
       ask={request}
       asker={{ firstName: request.asker_first_name, pictureId: request.asker_picture_id }}
-      spots={describeSpots({ status: request.ask_status, buddies_needed: request.buddies_needed })}>
+      spots={describeSpots({ status: request.ask_status, spots_left: request.spots_left })}>
       {details}
     </AskCard>
   );

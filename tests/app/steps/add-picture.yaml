@@ -1,0 +1,20 @@
+# From being told a picture is needed, until it's chosen. The caller waits for what comes next.
+appId: com.abubakrch.along
+---
+- extendedWaitUntil:
+    visible: "You need a picture to .*"
+    timeout: 30000
+- tapOn: "Choose from phone"
+# Android's own picker, then the screen for cropping.
+- extendedWaitUntil:
+    visible: "Photo taken on .*"
+    timeout: 30000
+- tapOn:
+    text: "Photo taken on .*"
+    index: 0
+- extendedWaitUntil:
+    visible: "Crop"
+    timeout: 30000
+- tapOn:
+    text: "Crop"
+    retryTapIfNoChange: true

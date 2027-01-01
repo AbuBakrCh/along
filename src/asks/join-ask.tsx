@@ -12,12 +12,13 @@ import type { AskPage } from '@/server/operations';
 export function JoinAsk({ ask }: { ask: AskPage }) {
   const withPicture = useWithPicture();
   const asker = ask.asker_first_name;
+  const canJoin = ask.status === 'Active' && ask.spots_left > 0;
 
   switch (ask.join_request_status) {
     case 'Waiting':
       return (
         <Body>
-          Join Request sent. {ask.status === 'Active' && `${asker} will accept or decline. `}
+          Join Request sent. {canJoin && `${asker} will accept or decline. `}
           You can withdraw it under My Asks.
         </Body>
       );
@@ -26,7 +27,7 @@ export function JoinAsk({ ask }: { ask: AskPage }) {
     case 'Declined':
       return <Body>{asker} declined your Join Request.</Body>;
   }
-  if (ask.status !== 'Active') return null;
+  if (!canJoin) return null;
   return (
     <Button
       label="I’m in"

@@ -13,14 +13,14 @@ import { useAction } from '@/use-action';
 /** What someone needs a picture for, by where they go `next`. */
 const needs: Record<AfterPicture['next'], string> = {
   'post-ask': 'post an Ask',
-  'my-asks': 'edit or renew an Ask',
+  'my-asks': 'edit or renew an Ask, or to accept someone',
   join: 'send a Join Request',
 };
 
 /**
  * Where someone adds, changes or removes their own picture. Someone who needs one
  * to post an Ask or send a Join Request comes here first, then goes on to the form.
- * Someone who needs one to edit or renew an Ask goes back to My Asks.
+ * Someone who needs one for something under My Asks goes back there.
  */
 export default function Picture() {
   const navigation = useNavigation();
@@ -65,8 +65,9 @@ export default function Picture() {
         <Body>You need a picture to {needs[next]}, so people know who they’re meeting.</Body>
       )}
       <Note>
-        People with a picture of their own see yours, small and in low quality. Until you add one,
-        you see initials instead of theirs.
+        People with a picture of their own see yours, small and in low quality. Only people in the
+        same Ask as you can open it full size. Until you add one, you see initials instead of
+        theirs.
       </Note>
       {error && <ErrorText>{error}</ErrorText>}
       <Button label="Take a picture" disabled={busy} onPress={() => run(() => add('camera'))} />

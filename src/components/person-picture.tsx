@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Image, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
-import { getPictureSource, type PictureCopy } from '@/server/operations';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { usePictureSource } from '@/components/use-picture-source';
+import type { PictureCopy } from '@/server/operations';
 import { categories, categoryColors, colors, fonts } from '@/theme';
 
 type PersonPictureProps = {
@@ -13,22 +13,8 @@ type PersonPictureProps = {
 
 /** Someone's picture, or their coloured initial while there is none to show. */
 export function PersonPicture({ firstName, pictureId, size, copy = 'small' }: PersonPictureProps) {
-  const [source, setSource] = useState<ImageSourcePropType>();
-
-  useEffect(() => {
-    if (!pictureId) return;
-    let current = true;
-    getPictureSource(pictureId, copy).then(
-      (found) => {
-        if (current) setSource(found);
-      },
-      () => {}, // The initial stays.
-    );
-    return () => {
-      current = false;
-      setSource(undefined);
-    };
-  }, [pictureId, copy]);
+  // The initial stays if this fails.
+  const { source } = usePictureSource(pictureId, copy);
 
   const initial = [...firstName][0] ?? '?';
   const color = categoryColors[categories[initial.codePointAt(0)! % categories.length]];

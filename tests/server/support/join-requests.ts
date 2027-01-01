@@ -13,6 +13,19 @@ export async function askToJoin(person: Person, askId: string, message?: string)
 export const withdraw = (person: Pick<Person, 'rpc'>, joinRequestId: string) =>
   person.rpc('withdraw_join_request', { join_request_id: joinRequestId });
 
+export const accept = (person: Pick<Person, 'rpc'>, joinRequestId: string) =>
+  person.rpc('accept_join_request', { join_request_id: joinRequestId });
+
+export const decline = (person: Pick<Person, 'rpc'>, joinRequestId: string) =>
+  person.rpc('decline_join_request', { join_request_id: joinRequestId });
+
+/** Makes someone a Buddy in an Ask, and gives their Join Request's id. Both need a picture. */
+export async function becomeBuddy(person: Person, askId: string, asker: Person) {
+  const joinRequestId = await askToJoin(person, askId);
+  await accept(asker, joinRequestId).throwOnError();
+  return joinRequestId;
+}
+
 /** The Join Requests someone has sent, as they see them under My Asks. */
 export async function sentBy(person: Person) {
   const { data } = await person.rpc('get_my_join_requests').throwOnError();

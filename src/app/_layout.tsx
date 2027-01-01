@@ -53,6 +53,7 @@ function Screens() {
         <Stack.Screen name="ask/[id]" />
         <Stack.Screen name="join/[id]" />
         <Stack.Screen name="person/[id]" />
+        <Stack.Screen name="full-picture/[id]" />
       </Stack.Protected>
       <Stack.Protected guard={access === 'no-profile'}>
         <Stack.Screen name="create-profile" />
