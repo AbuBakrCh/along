@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { CategoryName } from '@/asks/category-name';
 import { describeAges, describeSpots, describeWhen, describeWhere } from '@/asks/describe-ask';
 import { JoinAsk } from '@/asks/join-ask';
@@ -8,7 +8,7 @@ import { usePersonId } from '@/auth/session';
 import { Button } from '@/components/button';
 import { FormScreen } from '@/components/form-screen';
 import { LoadStatus } from '@/components/load-status';
-import { PersonPicture } from '@/components/person-picture';
+import { PersonRow } from '@/components/person-row';
 import { Body, Note } from '@/components/text';
 import { colors, fonts } from '@/theme';
 
@@ -37,23 +37,13 @@ export default function AskPage() {
             {ask.same_gender && <Fact label="Open to" value="Same gender only" />}
             {value.meetingPoint && <Fact label="Meet at" value={value.meetingPoint} />}
           </View>
-          <Pressable
-            role="button"
-            accessibilityHint="Opens their profile"
-            onPress={() =>
-              router.push({ pathname: '/person/[id]', params: { id: ask.asker_id } })
-            }
-            style={styles.asker}>
-            <PersonPicture
-              firstName={ask.asker_first_name}
-              pictureId={ask.asker_picture_id}
-              size={46}
-            />
-            <Text style={styles.name}>
-              {ask.asker_first_name}, {ask.asker_age}
-            </Text>
-          </Pressable>
-          {!ask.online && ask.asker_id !== personId && (
+          <PersonRow
+            personId={ask.asker_id}
+            firstName={ask.asker_first_name}
+            age={ask.asker_age}
+            pictureId={ask.asker_picture_id}
+          />
+          {!ask.online && ask.asker_id !== personId && ask.join_request_status !== 'Accepted' && (
             <Note>The exact meeting point appears once you’re accepted.</Note>
           )}
           {ask.asker_id !== personId && <JoinAsk ask={ask} />}
@@ -78,6 +68,4 @@ const styles = StyleSheet.create({
   fact: { flexDirection: 'row', gap: 16 },
   factLabel: { width: 64, color: colors.mute },
   factValue: { flex: 1, fontFamily: fonts.bodySemiBold },
-  asker: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  name: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 16, color: colors.ink },
 });

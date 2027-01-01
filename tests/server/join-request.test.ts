@@ -113,7 +113,7 @@ test('a Join Request to an Ask that is closed, has started or needs renewing is 
 
 test('someone outside an Ask’s limits is refused as if there were no such Ask', async () => {
   await setClock('2027-03-01T12:00:00Z');
-  const ayesha = await personWithPicture({ gender: 'Woman' });
+  const ayesha = await personWithPicture({ gender: 'Woman', date_of_birth: '1999-06-15' });
   const bilal = await personWithPicture({ gender: 'Man', date_of_birth: '1999-06-15' });
   const women = await postAsk(ayesha, { same_gender: true });
   const older = await postAsk(ayesha, { youngest_age: 28 });
@@ -122,7 +122,13 @@ test('someone outside an Ask’s limits is refused as if there were no such Ask'
   for (const askId of [women, older, crypto.randomUUID()]) {
     expect((await tryToJoin(bilal, askId)).error?.message).toBe(notAvailable);
   }
+  const men = await postAsk(bilal, { same_gender: true });
+  const younger = await postAsk(bilal, { oldest_age: 26 });
+  for (const askId of [men, younger]) {
+    expect((await tryToJoin(ayesha, askId)).error?.message).toBe(notAvailable);
+  }
   expect(await receivedBy(ayesha)).toEqual([]);
+  expect(await receivedBy(bilal)).toEqual([]);
 });
 
 test('an Asker can’t send a Join Request to their own Ask', async () => {
@@ -233,7 +239,8 @@ test('nobody but its Asker and sender can learn of a Join Request or read its me
   expect(await receivedBy(hina)).toEqual([]);
   expect(await sentBy(hina)).toMatchObject([{ message: 'Me too.' }]);
   const page = (await hina.rpc('get_ask', { ask_id: askId }).throwOnError()).data;
-  expect(JSON.stringify(page)).not.toMatch(new RegExp(`${bilal.id}|Bilal|spare racket`));
+  const given = JSON.stringify([page, await inFeed(hina, askId)]);
+  expect(given).not.toMatch(new RegExp(`${bilal.id}|Bilal|spare racket`));
   for (const person of [ayesha, bilal, hina]) {
     expect((await person.from('join_requests').select()).error?.message).toMatch(
       /permission denied/,

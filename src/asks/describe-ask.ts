@@ -58,19 +58,24 @@ const statusNames: Record<Exclude<AskStatus, 'Active'>, string> = {
 export const describeSpots = (ask: Pick<MyAsk, 'status' | 'buddies_needed'>) =>
   ask.status === 'Active' ? describeBuddies(ask) : statusNames[ask.status];
 
-const requestStatuses = {
-  Waiting: 'Request sent',
+/** What became of a Join Request, as the person who sent it sees it. */
+export const joinRequestStatuses = {
+  Waiting: 'Join Request waiting',
   Accepted: 'You’re a Buddy',
-  Declined: 'Request declined',
-} as const satisfies Partial<Record<JoinRequestStatus, string>>;
+  Declined: 'Join Request declined',
+  Withdrawn: 'Join Request withdrawn',
+} as const satisfies Record<JoinRequestStatus, string>;
 
-/** What became of the person's Join Request, or how many Buddies an Ask needs if they have none. */
-export const describeSpotsInFeed = (
+/**
+ * What became of the person's Join Request to an Ask in the Feed, or how many Buddies it
+ * needs if they have none.
+ */
+export const describeJoinRequestOrSpots = (
   ask: Pick<AskSummary, 'buddies_needed'> & { join_request_status: JoinRequestStatus | null },
 ) =>
   ask.join_request_status === null || ask.join_request_status === 'Withdrawn'
     ? describeBuddies(ask)
-    : requestStatuses[ask.join_request_status];
+    : joinRequestStatuses[ask.join_request_status];
 
 /** How long an Ongoing Ask that isn't closed has left in the Feed. */
 export const describeExpiry = ({ status, expires_at: expiresAt }: MyAsk) =>

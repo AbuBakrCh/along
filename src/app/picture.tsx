@@ -6,11 +6,12 @@ import { PersonPicture } from '@/components/person-picture';
 import { Body, ErrorText, Note } from '@/components/text';
 import { choosePicture } from '@/profile/choose-picture';
 import { useMyProfile } from '@/profile/my-profile';
+import type { AfterPicture } from '@/profile/use-with-picture';
 import { removeMyPicture, setMyPicture } from '@/server/operations';
 import { useAction } from '@/use-action';
 
 /** What someone needs a picture for, by where they go `next`. */
-const needs = {
+const needs: Record<AfterPicture['next'], string> = {
   'post-ask': 'post an Ask',
   'my-asks': 'edit or renew an Ask',
   join: 'send a Join Request',
@@ -23,7 +24,7 @@ const needs = {
  */
 export default function Picture() {
   const navigation = useNavigation();
-  const { next, askId } = useLocalSearchParams<{ next?: keyof typeof needs; askId?: string }>();
+  const { next, askId } = useLocalSearchParams<{ next?: AfterPicture['next']; askId?: string }>();
   const { profile, reload } = useMyProfile();
   const { busy, error, run } = useAction();
 

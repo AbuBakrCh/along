@@ -5,7 +5,7 @@ import { describeExpiry, describeSpots } from '@/asks/describe-ask';
 import { ReceivedRequest } from '@/asks/received-request';
 import { Button } from '@/components/button';
 import { ErrorText, Note } from '@/components/text';
-import { useMyProfile } from '@/profile/my-profile';
+import { useWithPicture } from '@/profile/use-with-picture';
 import {
   closeAsk,
   renewAsk,
@@ -25,14 +25,8 @@ type MyAskCardProps = {
 
 /** One of the person's own Asks, with who wants to join and what they can still do to it. */
 export function MyAskCard({ ask, requests, busy, error, onChange }: MyAskCardProps) {
-  const { profile } = useMyProfile();
+  const withPicture = useWithPicture();
   const canChange = ask.status === 'Active' || ask.status === 'Expired';
-
-  /** Goes ahead, or to add a picture first if they have none. */
-  function withPicture(goAhead: () => void) {
-    if (profile?.picture_id) goAhead();
-    else router.push({ pathname: '/picture', params: { next: 'my-asks' } });
-  }
 
   const confirmClose = () =>
     Alert.alert('Close this Ask?', 'It leaves the Feed for good. You can’t open it again.', [
@@ -50,7 +44,7 @@ export function MyAskCard({ ask, requests, busy, error, onChange }: MyAskCardPro
             label="Renew for 14 days"
             kind={ask.status === 'Expired' ? 'sun' : 'outline'}
             disabled={busy}
-            onPress={() => withPicture(() => onChange(renewAsk))}
+            onPress={() => withPicture({ next: 'my-asks' }, () => onChange(renewAsk))}
           />
         </>
       )}
@@ -61,7 +55,7 @@ export function MyAskCard({ ask, requests, busy, error, onChange }: MyAskCardPro
             kind="outline"
             disabled={busy}
             onPress={() =>
-              withPicture(() =>
+              withPicture({ next: 'my-asks' }, () =>
                 router.push({ pathname: '/edit-ask/[id]', params: { id: ask.ask_id } }),
               )
             }

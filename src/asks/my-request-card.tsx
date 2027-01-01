@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { AskCard } from '@/asks/ask-card';
-import { describeSpots } from '@/asks/describe-ask';
+import { describeSpots, joinRequestStatuses } from '@/asks/describe-ask';
 import { Button } from '@/components/button';
 import { Body, ErrorText, Note } from '@/components/text';
 import { withdrawJoinRequest, type MyJoinRequest } from '@/server/operations';
@@ -16,16 +16,9 @@ type MyRequestCardProps = {
 
 /** A Join Request the person sent: its Ask, what became of it, and a way to withdraw it. */
 export function MyRequestCard({ request, busy, error, onChange }: MyRequestCardProps) {
-  const asker = request.asker_first_name;
-  const statuses = {
-    Waiting: asker ? `Waiting for ${asker}` : 'Waiting',
-    Accepted: 'You’re a Buddy',
-    Declined: 'Declined',
-    Withdrawn: 'Withdrawn',
-  } as const;
   const details = (
     <>
-      <Body>{statuses[request.status]}</Body>
+      <Body>{joinRequestStatuses[request.status]}</Body>
       <Note>You said: {request.message}</Note>
       {error && <ErrorText>{error}</ErrorText>}
       {request.status === 'Waiting' && (
@@ -50,7 +43,7 @@ export function MyRequestCard({ request, busy, error, onChange }: MyRequestCardP
   return (
     <AskCard
       ask={request}
-      asker={{ firstName: asker, pictureId: request.asker_picture_id }}
+      asker={{ firstName: request.asker_first_name, pictureId: request.asker_picture_id }}
       spots={describeSpots({ status: request.ask_status, buddies_needed: request.buddies_needed })}>
       {details}
     </AskCard>

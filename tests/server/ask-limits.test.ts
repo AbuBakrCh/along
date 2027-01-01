@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { inFeed, postAsk, wholeFeed } from './support/asks';
+import { tryToJoin } from './support/join-requests';
 import { personWithProfile, type Person } from './support/people';
 import { personWithPicture } from './support/pictures';
 import { setClock } from './support/stand-ins';
@@ -128,8 +129,7 @@ test('someone outside an Ask’s limits gets nothing about it from any operation
     bilal.rpc('get_my_asks').throwOnError(),
     bilal.rpc('get_meeting_point', { ask_id: askId }).throwOnError(),
     bilal.rpc('get_profile', { person_id: asker.id }).throwOnError(),
-    bilal.rpc('get_my_join_requests').throwOnError(),
-    bilal.rpc('get_requests_to_my_asks').throwOnError(),
+    tryToJoin(bilal, askId).then(({ error }) => ({ data: error?.message })),
   ]);
   const feeds = await Promise.all([
     wholeFeed(bilal),

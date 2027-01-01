@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
+import { joinRequestStatuses } from '@/asks/describe-ask';
 import { Button } from '@/components/button';
 import { Body } from '@/components/text';
-import { useMyProfile } from '@/profile/my-profile';
+import { useWithPicture } from '@/profile/use-with-picture';
 import type { AskPage } from '@/server/operations';
 
 /**
@@ -9,7 +10,7 @@ import type { AskPage } from '@/server/operations';
  * one, by way of adding a picture if they have none.
  */
 export function JoinAsk({ ask }: { ask: AskPage }) {
-  const { profile } = useMyProfile();
+  const withPicture = useWithPicture();
   const asker = ask.asker_first_name;
 
   switch (ask.join_request_status) {
@@ -21,7 +22,7 @@ export function JoinAsk({ ask }: { ask: AskPage }) {
         </Body>
       );
     case 'Accepted':
-      return <Body>You’re a Buddy.</Body>;
+      return <Body>{joinRequestStatuses.Accepted}</Body>;
     case 'Declined':
       return <Body>{asker} declined your Join Request.</Body>;
   }
@@ -31,10 +32,8 @@ export function JoinAsk({ ask }: { ask: AskPage }) {
       label="I’m in"
       kind="sun"
       onPress={() =>
-        router.push(
-          profile?.picture_id
-            ? { pathname: '/join/[id]', params: { id: ask.ask_id } }
-            : { pathname: '/picture', params: { next: 'join', askId: ask.ask_id } },
+        withPicture({ next: 'join', askId: ask.ask_id }, () =>
+          router.push({ pathname: '/join/[id]', params: { id: ask.ask_id } }),
         )
       }
     />

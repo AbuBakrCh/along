@@ -1,44 +1,24 @@
-import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { PersonPicture } from '@/components/person-picture';
+import { StyleSheet, View } from 'react-native';
+import { PersonRow } from '@/components/person-row';
 import { Note } from '@/components/text';
 import type { ReceivedRequest as Request } from '@/server/operations';
-import { colors, fonts } from '@/theme';
+import { colors } from '@/theme';
 
-/** Who wants to join one of the person's own Asks, and their message. Opens their profile. */
+/** Who wants to join one of the person's own Asks, and their message. */
 export function ReceivedRequest({ request }: { request: Request }) {
   return (
-    <Pressable
-      role="button"
-      accessibilityHint="Opens their profile"
-      onPress={() =>
-        router.push({ pathname: '/person/[id]', params: { id: request.requester_id } })
-      }
-      style={styles.request}>
-      <PersonPicture
+    <View style={styles.request}>
+      <PersonRow
+        personId={request.requester_id}
         firstName={request.requester_first_name}
-        pictureId={request.requester_picture_id}
-        size={44}
-      />
-      <View style={styles.words}>
-        <Text style={styles.name}>
-          {request.requester_first_name}, {request.requester_age}
-        </Text>
+        age={request.requester_age}
+        pictureId={request.requester_picture_id}>
         <Note>{request.message}</Note>
-      </View>
-    </Pressable>
+      </PersonRow>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  request: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-    paddingTop: 14,
-  },
-  words: { flex: 1 },
-  name: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.ink },
+  request: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 14 },
 });

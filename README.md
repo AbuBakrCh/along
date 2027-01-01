@@ -86,7 +86,7 @@ Locally, stand-ins replace outside services. They live in `supabase/seed.sql` an
 | `src/app` | Screens; each file is a route |
 | `src/server/operations.ts` | Everything the app can ask the server to do, apart from signing in (`src/auth`) |
 | `src/asks` | How Asks and Join Requests are shown, loading and filtering the Feed, and the form for posting or editing an Ask |
-| `src/profile` | Whether someone has a profile, which decides the screens they can reach, the fields for filling one in, and choosing a picture |
+| `src/profile` | Whether someone has a profile, which decides the screens they can reach, the fields for filling one in, choosing a picture, and asking for one where it's needed |
 | `src/theme.ts` | The palette and fonts |
 | `supabase/migrations` | The server's tables and operations, and who may get which files |
 | `supabase/functions` | What the database can't do itself: `my-picture` makes the two copies of a profile picture and deletes old ones |
