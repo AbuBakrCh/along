@@ -48,7 +48,7 @@ export function describeWhere({ online, neighbourhood, distance_km: distance }: 
 export const describeBuddies = ({ buddies_needed: needed }: Pick<AskSummary, 'buddies_needed'>) =>
   needed === 1 ? '1 Buddy needed' : `${needed} Buddies needed`;
 
-const describeStatus: Record<Exclude<AskStatus, 'Active'>, string> = {
+const statusNames: Record<Exclude<AskStatus, 'Active'>, string> = {
   Closed: 'Closed',
   Past: 'Already started',
   Expired: 'No longer in the Feed',
@@ -56,14 +56,13 @@ const describeStatus: Record<Exclude<AskStatus, 'Active'>, string> = {
 
 /** Whether an Ask still needs Buddies, or why it isn't open. */
 export const describeSpots = (ask: Pick<MyAsk, 'status' | 'buddies_needed'>) =>
-  ask.status === 'Active' ? describeBuddies(ask) : describeStatus[ask.status];
+  ask.status === 'Active' ? describeBuddies(ask) : statusNames[ask.status];
 
-/** How long an Ongoing Ask has left in the Feed, or null if that doesn't apply. */
-export function describeExpiry({ status, expires_at: expiresAt }: MyAsk) {
-  if (!expiresAt || (status !== 'Active' && status !== 'Expired')) return null;
-  const moment = describeMoment(new Date(expiresAt));
-  return status === 'Active' ? `In the Feed until ${moment}` : 'Renew it to put it back in the Feed';
-}
+/** How long an Ongoing Ask that isn't closed has left in the Feed. */
+export const describeExpiry = ({ status, expires_at: expiresAt }: MyAsk) =>
+  status === 'Expired'
+    ? 'Renew it to put it back in the Feed'
+    : `In the Feed until ${describeMoment(new Date(expiresAt))}`;
 
 /** An Ask's age limits. Either is null if there's none at that end. */
 type AgeLimits = { youngest_age: number | null; oldest_age: number | null };

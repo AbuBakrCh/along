@@ -281,7 +281,8 @@ test('an Ask can’t become active again by renewing or editing it when 3 others
   const ayesha = await personWithPicture();
   const expired = await postAsk(ayesha);
   await setClock('2027-03-15T12:00:00Z');
-  const [another] = [await postAsk(ayesha), await postAsk(ayesha), await postAsk(ayesha)];
+  const another = await postAsk(ayesha);
+  for (let i = 0; i < 2; i++) await postAsk(ayesha);
 
   const asOneOff = askDetails({ kind: 'One-off', starts_at: '2027-03-30T12:00:00Z' });
   const edited = await ayesha.rpc('edit_ask', { ask_id: expired, ...asOneOff });

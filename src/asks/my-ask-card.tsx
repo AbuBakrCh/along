@@ -6,22 +6,19 @@ import { Button } from '@/components/button';
 import { ErrorText, Note } from '@/components/text';
 import { useMyProfile } from '@/profile/my-profile';
 import { closeAsk, renewAsk, type MyAsk } from '@/server/operations';
-import { useAction } from '@/use-action';
 
-type MyAskCardProps = { ask: MyAsk; onChanged: () => Promise<void> };
+type MyAskCardProps = {
+  ask: MyAsk;
+  busy: boolean;
+  /** Why the last change to this Ask failed. */
+  error?: string;
+  onChange: (action: (askId: string) => Promise<void>) => void;
+};
 
 /** One of the person's own Asks, with what they can still do to it. */
-export function MyAskCard({ ask, onChanged }: MyAskCardProps) {
+export function MyAskCard({ ask, busy, error, onChange }: MyAskCardProps) {
   const { profile } = useMyProfile();
-  const { busy, error, run } = useAction();
   const canChange = ask.status === 'Active' || ask.status === 'Expired';
-  const expiry = describeExpiry(ask);
-
-  const change = (action: (askId: string) => Promise<void>) =>
-    run(async () => {
-      await action(ask.ask_id);
-      await onChanged();
-    });
 
   /** Goes ahead, or to add a picture first if they have none. */
   function withPicture(goAhead: () => void) {
@@ -32,22 +29,24 @@ export function MyAskCard({ ask, onChanged }: MyAskCardProps) {
   const confirmClose = () =>
     Alert.alert('Close this Ask?', 'It leaves the Feed for good. You can’t open it again.', [
       { text: 'Keep it', style: 'cancel' },
-      { text: 'Close Ask', style: 'destructive', onPress: () => change(closeAsk) },
+      { text: 'Close Ask', style: 'destructive', onPress: () => onChange(closeAsk) },
     ]);
 
   return (
     <AskCard ask={ask} spots={describeSpots(ask)}>
       {canChange && (
         <>
-          {expiry && <Note>{expiry}</Note>}
           {error && <ErrorText>{error}</ErrorText>}
           {ask.kind === 'Ongoing' && (
-            <Button
-              label="Renew for 14 days"
-              kind={ask.status === 'Expired' ? 'sun' : 'outline'}
-              disabled={busy}
-              onPress={() => withPicture(() => change(renewAsk))}
-            />
+            <>
+              <Note>{describeExpiry(ask)}</Note>
+              <Button
+                label="Renew for 14 days"
+                kind={ask.status === 'Expired' ? 'sun' : 'outline'}
+                disabled={busy}
+                onPress={() => withPicture(() => onChange(renewAsk))}
+              />
+            </>
           )}
           <View style={styles.pair}>
             <View style={styles.half}>

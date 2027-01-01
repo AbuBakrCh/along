@@ -8,8 +8,8 @@ import { setClock } from './support/stand-ins';
 // Askers need a picture, and the first one the server makes is slow.
 vi.setConfig({ testTimeout: 60_000 });
 
-/** Posts any number of Asks, from a new Asker after every 3, as that's all one may have. */
-function manyAsks() {
+/** Gives a way to post any number of Asks, from a new Asker after every 3, as that's all one may have. */
+function askPoster() {
   let asker: Person;
   let posted = 0;
   return async (details: Parameters<typeof postAsk>[1]) => {
@@ -20,7 +20,7 @@ function manyAsks() {
 
 /** Posts Asks with these titles, and gives a way to see only them in someone's Feed. */
 async function postAsks(asks: Record<string, Parameters<typeof postAsk>[1]>) {
-  const post = manyAsks();
+  const post = askPoster();
   const titles = new Map<string, string>();
   for (const [title, details] of Object.entries(asks)) {
     titles.set(await post({ title, ...details }), title);
@@ -175,7 +175,7 @@ test('the Feed can’t be filtered by gender or by person', async () => {
 test('the Feed loads in parts that add up to all of it, in order', async () => {
   await setClock('2027-03-01T10:00:00Z');
   const today = { kind: 'One-off', starts_at: '2027-03-01T13:00:00Z' } as const;
-  const post = manyAsks();
+  const post = askPoster();
   // Those with the same title are alike in everything that decides the order.
   const posted: string[] = [];
   for (const details of [{}, today, {}, today, {}]) {
@@ -194,7 +194,7 @@ test('the Feed loads in parts that add up to all of it, in order', async () => {
 test('nothing is repeated or missed when the Feed changes while it loads', async () => {
   // Ten minutes before midnight in Lahore.
   await setClock('2027-03-01T18:50:00Z');
-  const postAny = manyAsks();
+  const postAny = askPoster();
   const post = (title: string, starts_at: string) =>
     postAny({ title, kind: 'One-off', starts_at });
   const mine = [

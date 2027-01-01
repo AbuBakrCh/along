@@ -139,7 +139,8 @@ create trigger limit_active_asks before insert or update on public.asks
   for each row execute function rules.limit_active_asks();
 
 -- Replaces everything the Asker filled in: whatever is left out is cleared. Nobody is
--- removed, even if new limits would leave them out.
+-- removed, even if new limits would leave them out. Once there are Buddies,
+-- rules.may_receive must let them keep receiving the Ask.
 create function public.edit_ask(
   ask_id uuid,
   title text,
@@ -302,8 +303,9 @@ $$;
 
 drop function public.get_ask(uuid);
 
--- As before, but with its status. One Ask's page, for anyone its limits let receive it. To anyone else it looks as if
--- there is no such Ask. The Asker's id is here so their profile can be opened.
+-- As before, but with its status. One Ask's page, for anyone its limits let receive it.
+-- To anyone else it looks as if there is no such Ask. The Asker's id is
+-- here so their profile can be opened.
 create function public.get_ask(ask_id uuid)
 returns table (
   ask_id uuid,
@@ -330,7 +332,8 @@ returns table (
 language sql stable security definer set search_path = ''
 as $$
   select a.ask_id, a.title, a.category, a.kind, rules.ask_status(a), a.starts_at, a.online,
-    a.neighbourhood, a.buddies_needed, a.details, a.who_pays, a.youngest_age, a.oldest_age, a.same_gender, a.asker_id,
+    a.neighbourhood, a.buddies_needed, a.details, a.who_pays, a.youngest_age, a.oldest_age,
+    a.same_gender, a.asker_id,
     p.first_name, rules.age(p.date_of_birth), rules.picture_to_show(p.picture_id),
     case when a.asker_id <> me.person_id then rules.km_between(me.neighbourhood, a.neighbourhood) end
   from public.asks a
