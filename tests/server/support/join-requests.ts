@@ -1,0 +1,26 @@
+import type { Person } from './people';
+
+/** What sending a Join Request gives back, whether or not it's refused. */
+export const tryToJoin = (person: Pick<Person, 'rpc'>, askId: string, message = 'I’d love to come.') =>
+  person.rpc('send_join_request', { ask_id: askId, message });
+
+/** Sends a Join Request and gives its id. The person needs a picture. */
+export async function askToJoin(person: Person, askId: string, message?: string) {
+  const { data } = await tryToJoin(person, askId, message).throwOnError();
+  return data;
+}
+
+export const withdraw = (person: Pick<Person, 'rpc'>, joinRequestId: string) =>
+  person.rpc('withdraw_join_request', { join_request_id: joinRequestId });
+
+/** The Join Requests someone has sent, as they see them under My Asks. */
+export async function sentBy(person: Person) {
+  const { data } = await person.rpc('get_my_join_requests').throwOnError();
+  return data;
+}
+
+/** The Join Requests to an Asker's Asks, as they see them under My Asks. */
+export async function receivedBy(asker: Person) {
+  const { data } = await asker.rpc('get_requests_to_my_asks').throwOnError();
+  return data;
+}

@@ -128,6 +128,8 @@ test('someone outside an Ask’s limits gets nothing about it from any operation
     bilal.rpc('get_my_asks').throwOnError(),
     bilal.rpc('get_meeting_point', { ask_id: askId }).throwOnError(),
     bilal.rpc('get_profile', { person_id: asker.id }).throwOnError(),
+    bilal.rpc('get_my_join_requests').throwOnError(),
+    bilal.rpc('get_requests_to_my_asks').throwOnError(),
   ]);
   const feeds = await Promise.all([
     wholeFeed(bilal),

@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { AskCard } from '@/asks/ask-card';
+import { describeSpotsInFeed } from '@/asks/describe-ask';
 import { FeedFilterChips } from '@/asks/feed-filter-chips';
 import { PostAskButton } from '@/asks/post-ask-button';
 import { TodayGroup } from '@/asks/today-group';
@@ -46,6 +47,7 @@ export default function Feed() {
           key={ask.ask_id}
           ask={ask}
           asker={{ firstName: ask.asker_first_name, pictureId: ask.asker_picture_id }}
+          spots={describeSpotsInFeed(ask)}
         />
       ))}
       {more.error && <ErrorText>{more.error}</ErrorText>}

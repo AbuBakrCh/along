@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CategoryName } from '@/asks/category-name';
 import { describeAges, describeSpots, describeWhen, describeWhere } from '@/asks/describe-ask';
+import { JoinAsk } from '@/asks/join-ask';
 import { useAskPage } from '@/asks/use-ask-page';
 import { usePersonId } from '@/auth/session';
 import { Button } from '@/components/button';
@@ -55,6 +56,7 @@ export default function AskPage() {
           {!ask.online && ask.asker_id !== personId && (
             <Note>The exact meeting point appears once you’re accepted.</Note>
           )}
+          {ask.asker_id !== personId && <JoinAsk ask={ask} />}
         </>
       )}
       <Button label="Back" kind="outline" onPress={() => router.back()} />

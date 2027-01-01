@@ -1,4 +1,4 @@
-import type { AskStatus, AskSummary, MyAsk } from '@/server/operations';
+import type { AskStatus, AskSummary, JoinRequestStatus, MyAsk } from '@/server/operations';
 
 /** Every time in the app is Lahore's, wherever the phone is. */
 export const inLahore = { timeZone: 'Asia/Karachi' } as const;
@@ -57,6 +57,20 @@ const statusNames: Record<Exclude<AskStatus, 'Active'>, string> = {
 /** Whether an Ask still needs Buddies, or why it isn't open. */
 export const describeSpots = (ask: Pick<MyAsk, 'status' | 'buddies_needed'>) =>
   ask.status === 'Active' ? describeBuddies(ask) : statusNames[ask.status];
+
+const requestStatuses = {
+  Waiting: 'Request sent',
+  Accepted: 'You’re a Buddy',
+  Declined: 'Request declined',
+} as const satisfies Partial<Record<JoinRequestStatus, string>>;
+
+/** What became of the person's Join Request, or how many Buddies an Ask needs if they have none. */
+export const describeSpotsInFeed = (
+  ask: Pick<AskSummary, 'buddies_needed'> & { join_request_status: JoinRequestStatus | null },
+) =>
+  ask.join_request_status === null || ask.join_request_status === 'Withdrawn'
+    ? describeBuddies(ask)
+    : requestStatuses[ask.join_request_status];
 
 /** How long an Ongoing Ask that isn't closed has left in the Feed. */
 export const describeExpiry = ({ status, expires_at: expiresAt }: MyAsk) =>

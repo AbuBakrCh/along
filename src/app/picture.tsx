@@ -9,14 +9,21 @@ import { useMyProfile } from '@/profile/my-profile';
 import { removeMyPicture, setMyPicture } from '@/server/operations';
 import { useAction } from '@/use-action';
 
+/** What someone needs a picture for, by where they go `next`. */
+const needs = {
+  'post-ask': 'post an Ask',
+  'my-asks': 'edit or renew an Ask',
+  join: 'send a Join Request',
+};
+
 /**
  * Where someone adds, changes or removes their own picture. Someone who needs one
- * to post an Ask comes here first, then goes on to the form. Someone who needs one to
- * edit or renew an Ask goes back to My Asks.
+ * to post an Ask or send a Join Request comes here first, then goes on to the form.
+ * Someone who needs one to edit or renew an Ask goes back to My Asks.
  */
 export default function Picture() {
   const navigation = useNavigation();
-  const { next } = useLocalSearchParams<{ next?: 'post-ask' | 'my-asks' }>();
+  const { next, askId } = useLocalSearchParams<{ next?: keyof typeof needs; askId?: string }>();
   const { profile, reload } = useMyProfile();
   const { busy, error, run } = useAction();
 
@@ -38,6 +45,8 @@ export default function Picture() {
     // They may have gone back already, while it was saving.
     if (!navigation.isFocused()) return;
     if (next === 'post-ask') router.replace('/post-ask');
+    else if (next === 'join' && askId)
+      router.replace({ pathname: '/join/[id]', params: { id: askId } });
     else router.back();
   }
 
@@ -51,11 +60,8 @@ export default function Picture() {
           copy="full"
         />
       </View>
-      {next === 'post-ask' && !profile.picture_id && (
-        <Body>You need a picture to post an Ask, so people know who they’re meeting.</Body>
-      )}
-      {next === 'my-asks' && !profile.picture_id && (
-        <Body>You need a picture to edit or renew an Ask, so people know who they’re meeting.</Body>
+      {next && !profile.picture_id && (
+        <Body>You need a picture to {needs[next]}, so people know who they’re meeting.</Body>
       )}
       <Note>
         People with a picture of their own see yours, small and in low quality. Until you add one,

@@ -51,6 +51,7 @@ function Screens() {
         <Stack.Screen name="post-ask" />
         <Stack.Screen name="edit-ask/[id]" />
         <Stack.Screen name="ask/[id]" />
+        <Stack.Screen name="join/[id]" />
         <Stack.Screen name="person/[id]" />
       </Stack.Protected>
       <Stack.Protected guard={access === 'no-profile'}>

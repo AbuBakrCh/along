@@ -69,6 +69,32 @@ isOneToOne: false
       referencedColumns: ["name"]
     }
                   ]
+                },"join_requests": {
+                  Row: {
+                    "ask_id": string,"join_request_id": string,"message": string,"requester_id": string,"sent_at": string,"status": Database["public"]['Enums']["join_request_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ask_id": string,"join_request_id"?: string,"message": string,"requester_id": string,"sent_at"?: string,"status"?: Database["public"]['Enums']["join_request_status"]
+                  }
+                  Update: {
+                    "ask_id"?: string,"join_request_id"?: string,"message"?: string,"requester_id"?: string,"sent_at"?: string,"status"?: Database["public"]['Enums']["join_request_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "join_requests_ask_id_fkey"
+      columns: ["ask_id"]
+isOneToOne: false
+      referencedRelation: "asks"
+      referencedColumns: ["ask_id"]
+    },{
+      foreignKeyName: "join_requests_requester_id_fkey"
+      columns: ["requester_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["person_id"]
+    }
+                  ]
                 },"neighbourhoods": {
                   Row: {
                     "latitude": number,"longitude": number,"name": string
@@ -137,12 +163,12 @@ isOneToOne: false
                            },
 "get_ask":
 { Args: { "ask_id": string }; Returns: {
-              "ask_id": string,"asker_age": number,"asker_first_name": string,"asker_id": string,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"details": string,"distance_km": number,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"oldest_age": number,"online": boolean,"same_gender": boolean,"starts_at": string,"status": Database["public"]['Enums']["ask_status"],"title": string,"who_pays": Database["public"]['Enums']["who_pays"],"youngest_age": number
+              "ask_id": string,"asker_age": number,"asker_first_name": string,"asker_id": string,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"details": string,"distance_km": number,"join_request_status": Database["public"]['Enums']["join_request_status"],"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"oldest_age": number,"online": boolean,"same_gender": boolean,"starts_at": string,"status": Database["public"]['Enums']["ask_status"],"title": string,"who_pays": Database["public"]['Enums']["who_pays"],"youngest_age": number
             }[]
                            },
 "get_feed":
 { Args: { "after"?: string,"dates"?: Database["public"]['Enums']["feed_dates"],"only_category"?: Database["public"]['Enums']["category"],"page_size"?: number,"within_km"?: number }; Returns: {
-              "ask_id": string,"asker_first_name": string,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"distance_km": number,"feed_position": string,"group_heading": string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"starts_at": string,"title": string
+              "ask_id": string,"asker_first_name": string,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"distance_km": number,"feed_position": string,"group_heading": string,"join_request_status": Database["public"]['Enums']["join_request_status"],"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"starts_at": string,"title": string
             }[]
                            },
 "get_meeting_point":
@@ -156,6 +182,11 @@ isOneToOne: false
 "get_my_asks":
 { Args: Record<PropertyKey, never>; Returns: {
               "ask_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"expires_at": string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"starts_at": string,"status": Database["public"]['Enums']["ask_status"],"title": string
+            }[]
+                           },
+"get_my_join_requests":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "ask_id": string,"ask_status": Database["public"]['Enums']["ask_status"],"asker_first_name": string,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"distance_km": number,"join_request_id": string,"kind": Database["public"]['Enums']["ask_kind"],"message": string,"neighbourhood": string,"online": boolean,"starts_at": string,"status": Database["public"]['Enums']["join_request_status"],"title": string
             }[]
                            },
 "get_my_profile":
@@ -176,11 +207,19 @@ isOneToOne: false
               "age": number,"bio": string,"first_name": string,"gender": Database["public"]['Enums']["gender"],"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string,"picture_id": string
             }[]
                            },
+"get_requests_to_my_asks":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "ask_id": string,"join_request_id": string,"message": string,"requester_age": number,"requester_first_name": string,"requester_id": string,"requester_picture_id": string,"status": Database["public"]['Enums']["join_request_status"]
+            }[]
+                           },
 "post_ask":
 { Args: { "buddies_needed"?: number,"category": Database["public"]['Enums']["category"],"details"?: string,"kind": Database["public"]['Enums']["ask_kind"],"meeting_point"?: string,"neighbourhood"?: string,"oldest_age"?: number,"online": boolean,"same_gender"?: boolean,"starts_at"?: string,"title": string,"who_pays"?: Database["public"]['Enums']["who_pays"],"youngest_age"?: number }; Returns: string
                            },
 "renew_ask":
 { Args: { "ask_id": string }; Returns: undefined
+                           },
+"send_join_request":
+{ Args: { "ask_id": string,"message": string }; Returns: string
                            },
 "set_picture":
 { Args: { "person_id": string,"picture_id"?: string }; Returns: undefined
@@ -201,10 +240,13 @@ isOneToOne: false
                            },
 "update_my_profile":
 { Args: { "bio": string,"first_name": string,"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string }; Returns: undefined
+                           },
+"withdraw_join_request":
+{ Args: { "join_request_id": string }; Returns: undefined
                            }
           }
           Enums: {
-            "ask_kind": "One-off"|"Ongoing","ask_status": "Active"|"Closed"|"Past"|"Expired","category": "Study"|"Sports"|"Esports"|"Trips"|"Events & Screenings"|"Shopping"|"Business","feed_dates": "Today"|"Next 7 days"|"Ongoing","gender": "Woman"|"Man"|"Other","who_pays": "Each pays their own"|"Split"|"Free"
+            "ask_kind": "One-off"|"Ongoing","ask_status": "Active"|"Closed"|"Past"|"Expired","category": "Study"|"Sports"|"Esports"|"Trips"|"Events & Screenings"|"Shopping"|"Business","feed_dates": "Today"|"Next 7 days"|"Ongoing","gender": "Woman"|"Man"|"Other","join_request_status": "Waiting"|"Accepted"|"Declined"|"Withdrawn","who_pays": "Each pays their own"|"Split"|"Free"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -324,7 +366,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "ask_kind": ["One-off", "Ongoing"],"ask_status": ["Active", "Closed", "Past", "Expired"],"category": ["Study", "Sports", "Esports", "Trips", "Events & Screenings", "Shopping", "Business"],"feed_dates": ["Today", "Next 7 days", "Ongoing"],"gender": ["Woman", "Man", "Other"],"who_pays": ["Each pays their own", "Split", "Free"]
+            "ask_kind": ["One-off", "Ongoing"],"ask_status": ["Active", "Closed", "Past", "Expired"],"category": ["Study", "Sports", "Esports", "Trips", "Events & Screenings", "Shopping", "Business"],"feed_dates": ["Today", "Next 7 days", "Ongoing"],"gender": ["Woman", "Man", "Other"],"join_request_status": ["Waiting", "Accepted", "Declined", "Withdrawn"],"who_pays": ["Each pays their own", "Split", "Free"]
           }
         }
 } as const

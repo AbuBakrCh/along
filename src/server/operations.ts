@@ -138,6 +138,39 @@ export async function getAsk(askId: string): Promise<AskPage | null> {
   return data;
 }
 
+export type JoinRequestStatus = Database['public']['Enums']['join_request_status'];
+/**
+ * A Join Request the person sent. Everything about its Ask is null if they can no longer
+ * see it.
+ */
+export type MyJoinRequest = Operations['get_my_join_requests']['Returns'][number];
+/** A Join Request to one of the person's own Asks. */
+export type ReceivedRequest = Operations['get_requests_to_my_asks']['Returns'][number];
+
+/** Needs a picture. Only the Asker sees the message. */
+export async function sendJoinRequest(askId: string, message: string) {
+  await server.rpc('send_join_request', { ask_id: askId, message }).throwOnError();
+}
+
+/** Takes back one of the person's Join Requests that is still waiting. */
+export async function withdrawJoinRequest(joinRequestId: string) {
+  await server
+    .rpc('withdraw_join_request', { join_request_id: joinRequestId })
+    .throwOnError();
+}
+
+/** The Join Requests the person sent, whatever became of them. */
+export async function getMyJoinRequests() {
+  const { data } = await server.rpc('get_my_join_requests').throwOnError();
+  return data;
+}
+
+/** The Join Requests to the person's own Asks, apart from withdrawn ones. */
+export async function getRequestsToMyAsks() {
+  const { data } = await server.rpc('get_requests_to_my_asks').throwOnError();
+  return data;
+}
+
 /** Null unless the Ask has one and the person may know it. */
 export async function getMeetingPoint(askId: string): Promise<string | null> {
   const { data } = await server.rpc('get_meeting_point', { ask_id: askId }).throwOnError();
