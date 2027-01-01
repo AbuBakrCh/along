@@ -2,4 +2,18 @@
 .env
 .env.*
 !.env.example
+# Local server settings only, no secrets
+!.env.development
 .claude/settings.local.json
+
+node_modules/
+.expo/
+dist/
+expo-env.d.ts
+*.tsbuildinfo
+# Generated native projects
+/ios
+/android
+# Local Supabase state
+supabase/.branches
+supabase/.temp
