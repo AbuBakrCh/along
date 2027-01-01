@@ -48,6 +48,10 @@ export function describeWhere({ online, neighbourhood, distance_km: distance }: 
 /** Whether an Ask has all the Buddies it needs. */
 export const isFull = (ask: Pick<AskSummary, 'spots_left'>) => ask.spots_left < 1;
 
+/** Whether an Ask is a One-off Ask whose time has come, even if it was closed before. */
+export const hasStarted = (ask: Pick<AskSummary, 'kind' | 'starts_at'>) =>
+  ask.kind === 'One-off' && new Date(ask.starts_at) <= new Date();
+
 /** How many more Buddies an Ask needs. */
 export function describeBuddies(ask: Pick<AskSummary, 'spots_left'>) {
   const left = ask.spots_left;
@@ -56,6 +60,7 @@ export function describeBuddies(ask: Pick<AskSummary, 'spots_left'>) {
 }
 
 const statusNames: Record<Exclude<AskStatus, 'Active'>, string> = {
+  Cancelled: 'Cancelled',
   Closed: 'Closed',
   Past: 'Already started',
   Expired: 'No longer in the Feed',
@@ -71,16 +76,18 @@ export const joinRequestStatuses = {
   Accepted: 'You’re a Buddy',
   Declined: 'Join Request declined',
   Withdrawn: 'Join Request withdrawn',
+  Left: 'You left',
+  Removed: 'You were removed',
 } as const satisfies Record<JoinRequestStatus, string>;
 
 /**
  * What became of the person's Join Request to an Ask in the Feed, or how many more Buddies
- * it needs if they have none.
+ * it needs if they have none or could send another.
  */
 export const describeJoinRequestOrSpots = (
   ask: Pick<AskSummary, 'spots_left'> & { join_request_status: JoinRequestStatus | null },
 ) =>
-  ask.join_request_status === null || ask.join_request_status === 'Withdrawn'
+  ask.join_request_status === null || ['Withdrawn', 'Left'].includes(ask.join_request_status)
     ? describeBuddies(ask)
     : joinRequestStatuses[ask.join_request_status];
 

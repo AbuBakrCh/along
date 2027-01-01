@@ -1,8 +1,17 @@
 import { expect, test, vi } from 'vitest';
-import { editAsk, inFeed, postAsk } from './support/asks';
+import { editAsk, inFeed, meetingPointFor, postAsk } from './support/asks';
 import { askToJoin, becomeBuddy, decline, sentBy, withdraw } from './support/join-requests';
 import { personWithProfile, signedInPerson, signedOutPerson, type Person } from './support/people';
-import { addPicture, copyOf, myPictureId, personWithPicture, removePicture } from './support/pictures';
+import {
+  addPicture,
+  cannotOpen,
+  copyOf,
+  getsFullPicture,
+  myPictureId,
+  opens,
+  personWithPicture,
+  removePicture,
+} from './support/pictures';
 import { setClock } from './support/stand-ins';
 
 // Everyone here needs a picture, and the first one the server makes is slow.
@@ -57,9 +66,6 @@ test('a full Ask still counts towards the 3 active Asks a person can have', asyn
   // So making room in it never makes one too many.
   await editAsk(ayesha, askId, { buddies_needed: 2 });
 });
-
-const meetingPointFor = async (person: Person, askId: string) =>
-  (await person.rpc('get_meeting_point', { ask_id: askId }).throwOnError()).data;
 
 test('Buddies stay, and keep seeing the Ask, when its edited limits leave them out', async () => {
   const ayesha = await personWithPicture({ gender: 'Woman' });
@@ -123,16 +129,6 @@ test('only the Asker and current Buddies get the meeting point', async () => {
   await setClock('2027-03-01T15:00:00Z');
   expect(await meetingPointFor(buddy, askId)).toBe('Outside gate 4');
 });
-
-/** Whether someone gets another person's full-size picture, and is told that they can. */
-async function getsFullPicture(viewer: Person, person: Person) {
-  const profile = await viewer.rpc('get_profile', { person_id: person.id }).single().throwOnError();
-  const copy = await copyOf('full', await myPictureId(person), viewer);
-  return { told: profile.data.can_open_picture, given: copy !== null };
-}
-
-const opens = { told: true, given: true };
-const cannotOpen = { told: false, given: false };
 
 test('an Ask’s Asker and Buddies get each other’s full-size pictures, and nobody else’s', async () => {
   const ayesha = await personWithPicture();

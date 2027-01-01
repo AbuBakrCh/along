@@ -60,6 +60,17 @@ export async function copyOf(
   return data && Buffer.from(await data.arrayBuffer());
 }
 
+/** Whether someone gets another person's full-size picture, and is told that they can. */
+export async function getsFullPicture(viewer: Person, person: Person) {
+  const profile = await viewer.rpc('get_profile', { person_id: person.id }).single().throwOnError();
+  const copy = await copyOf('full', await myPictureId(person), viewer);
+  return { told: profile.data.can_open_picture, given: copy !== null };
+}
+
+/** What `getsFullPicture` gives. */
+export const opens = { told: true, given: true };
+export const cannotOpen = { told: false, given: false };
+
 /**
  * Whether a picture's files still exist. Nobody using the app could tell, so
  * this is the one result checked with the test controls.

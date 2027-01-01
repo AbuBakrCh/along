@@ -19,7 +19,8 @@ export default function AskPage() {
   const { value } = loaded;
   const ask = value?.ask;
   const ages = ask && describeAges(ask);
-  const isBuddy = ask?.join_request_status === 'Accepted';
+  const isCancelled = ask?.status === 'Cancelled';
+  const isBuddy = ask?.join_request_status === 'Accepted' && !isCancelled;
 
   return (
     <FormScreen title={ask?.title ?? 'Ask'}>
@@ -46,7 +47,7 @@ export default function AskPage() {
             age={ask.asker_age}
             pictureId={ask.asker_picture_id}
           />
-          {!ask.online && ask.asker_id !== personId && !isBuddy && (
+          {!ask.online && ask.asker_id !== personId && !isBuddy && !isCancelled && (
             <Note>The exact meeting point appears once you’re accepted.</Note>
           )}
           {ask.asker_id !== personId && <JoinAsk ask={ask} />}

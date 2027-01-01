@@ -4,16 +4,34 @@ import { describeSpots, joinRequestStatuses } from '@/asks/describe-ask';
 import type { ChangeProps } from '@/asks/use-changes';
 import { Button } from '@/components/button';
 import { Body, ErrorText, Note } from '@/components/text';
-import { withdrawJoinRequest, type MyJoinRequest } from '@/server/operations';
+import { confirm } from '@/confirm';
+import { leaveAsk, withdrawJoinRequest, type MyJoinRequest } from '@/server/operations';
 import { colors } from '@/theme';
 
 type MyRequestCardProps = ChangeProps & { request: MyJoinRequest };
 
-/** A Join Request the person sent: its Ask, what became of it, and a way to withdraw it. */
+/** A Join Request the person sent: its Ask, what became of it, and a way to withdraw it or leave. */
 export function MyRequestCard({ request, busy, error, onChange }: MyRequestCardProps) {
+  const isBuddy = request.status === 'Accepted' && request.ask_status !== 'Cancelled';
+
+  const confirmLeave = () =>
+    confirm(
+      {
+        title: 'Leave this Ask?',
+        message: 'You lose your place, the meeting point and everyone’s full-size pictures.',
+        keepLabel: 'Stay',
+        label: 'Leave Ask',
+      },
+      () => onChange(() => leaveAsk(request.ask_id)),
+    );
+
   const details = (
     <>
-      <Body>{joinRequestStatuses[request.status]}</Body>
+      <Body>
+        {request.status === 'Accepted' && !isBuddy
+          ? `${request.asker_first_name} cancelled this Ask`
+          : joinRequestStatuses[request.status]}
+      </Body>
       <Note>You said: {request.message}</Note>
       {error && <ErrorText>{error}</ErrorText>}
       {request.status === 'Waiting' && (
@@ -23,6 +41,9 @@ export function MyRequestCard({ request, busy, error, onChange }: MyRequestCardP
           disabled={busy}
           onPress={() => onChange(withdrawJoinRequest)}
         />
+      )}
+      {isBuddy && (
+        <Button label="Leave" kind="outline" disabled={busy} onPress={confirmLeave} />
       )}
     </>
   );

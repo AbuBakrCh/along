@@ -102,6 +102,11 @@ export async function closeAsk(askId: string) {
   await server.rpc('close_ask', { ask_id: askId }).throwOnError();
 }
 
+/** Ends one of the person's Asks for its Buddies too. It can't be undone. */
+export async function cancelAsk(askId: string) {
+  await server.rpc('cancel_ask', { ask_id: askId }).throwOnError();
+}
+
 /** Needs a picture. Gives one of the person's Ongoing Asks another 14 days in the Feed. */
 export async function renewAsk(askId: string) {
   await server.rpc('renew_ask', { ask_id: askId }).throwOnError();
@@ -167,6 +172,16 @@ export async function acceptJoinRequest(joinRequestId: string) {
 /** Whoever sent it can't send that Ask another. */
 export async function declineJoinRequest(joinRequestId: string) {
   await server.rpc('decline_join_request', { join_request_id: joinRequestId }).throwOnError();
+}
+
+/** Gives up the person's own place as a Buddy. They can send the Ask another Join Request. */
+export async function leaveAsk(askId: string) {
+  await server.rpc('leave_ask', { ask_id: askId }).throwOnError();
+}
+
+/** Takes away the place of whoever sent a Join Request. They can't send that Ask another. */
+export async function removeBuddy(joinRequestId: string) {
+  await server.rpc('remove_buddy', { join_request_id: joinRequestId }).throwOnError();
 }
 
 /** The Join Requests the person sent, whatever became of them. */

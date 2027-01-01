@@ -45,14 +45,14 @@ isOneToOne: true
                   ]
                 },"asks": {
                   Row: {
-                    "ask_id": string,"asker_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"closed_at": string | null,"details": string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string | null,"oldest_age": number | null,"online": boolean,"posted_at": string,"renewed_at": string | null,"same_gender": boolean,"starts_at": string | null,"title": string,"who_pays": Database["public"]['Enums']["who_pays"] | null,"youngest_age": number | null
+                    "ask_id": string,"asker_id": string,"buddies_needed": number,"cancelled_at": string | null,"category": Database["public"]['Enums']["category"],"closed_at": string | null,"details": string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string | null,"oldest_age": number | null,"online": boolean,"posted_at": string,"renewed_at": string | null,"same_gender": boolean,"starts_at": string | null,"title": string,"who_pays": Database["public"]['Enums']["who_pays"] | null,"youngest_age": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "ask_id"?: string,"asker_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"closed_at"?: string | null,"details"?: string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood"?: string | null,"oldest_age"?: number | null,"online": boolean,"posted_at"?: string,"renewed_at"?: string | null,"same_gender"?: boolean,"starts_at"?: string | null,"title": string,"who_pays"?: Database["public"]['Enums']["who_pays"] | null,"youngest_age"?: number | null
+                    "ask_id"?: string,"asker_id": string,"buddies_needed": number,"cancelled_at"?: string | null,"category": Database["public"]['Enums']["category"],"closed_at"?: string | null,"details"?: string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood"?: string | null,"oldest_age"?: number | null,"online": boolean,"posted_at"?: string,"renewed_at"?: string | null,"same_gender"?: boolean,"starts_at"?: string | null,"title": string,"who_pays"?: Database["public"]['Enums']["who_pays"] | null,"youngest_age"?: number | null
                   }
                   Update: {
-                    "ask_id"?: string,"asker_id"?: string,"buddies_needed"?: number,"category"?: Database["public"]['Enums']["category"],"closed_at"?: string | null,"details"?: string,"kind"?: Database["public"]['Enums']["ask_kind"],"neighbourhood"?: string | null,"oldest_age"?: number | null,"online"?: boolean,"posted_at"?: string,"renewed_at"?: string | null,"same_gender"?: boolean,"starts_at"?: string | null,"title"?: string,"who_pays"?: Database["public"]['Enums']["who_pays"] | null,"youngest_age"?: number | null
+                    "ask_id"?: string,"asker_id"?: string,"buddies_needed"?: number,"cancelled_at"?: string | null,"category"?: Database["public"]['Enums']["category"],"closed_at"?: string | null,"details"?: string,"kind"?: Database["public"]['Enums']["ask_kind"],"neighbourhood"?: string | null,"oldest_age"?: number | null,"online"?: boolean,"posted_at"?: string,"renewed_at"?: string | null,"same_gender"?: boolean,"starts_at"?: string | null,"title"?: string,"who_pays"?: Database["public"]['Enums']["who_pays"] | null,"youngest_age"?: number | null
                   }
                   Relationships: [
                     {
@@ -71,14 +71,14 @@ isOneToOne: false
                   ]
                 },"join_requests": {
                   Row: {
-                    "ask_id": string,"join_request_id": string,"message": string,"requester_id": string,"sent_at": string,"status": Database["public"]['Enums']["join_request_status"]
+                    "ask_id": string,"ended_at": string | null,"join_request_id": string,"message": string,"requester_id": string,"sent_at": string,"status": Database["public"]['Enums']["join_request_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "ask_id": string,"join_request_id"?: string,"message": string,"requester_id": string,"sent_at"?: string,"status"?: Database["public"]['Enums']["join_request_status"]
+                    "ask_id": string,"ended_at"?: string | null,"join_request_id"?: string,"message": string,"requester_id": string,"sent_at"?: string,"status"?: Database["public"]['Enums']["join_request_status"]
                   }
                   Update: {
-                    "ask_id"?: string,"join_request_id"?: string,"message"?: string,"requester_id"?: string,"sent_at"?: string,"status"?: Database["public"]['Enums']["join_request_status"]
+                    "ask_id"?: string,"ended_at"?: string | null,"join_request_id"?: string,"message"?: string,"requester_id"?: string,"sent_at"?: string,"status"?: Database["public"]['Enums']["join_request_status"]
                   }
                   Relationships: [
                     {
@@ -152,6 +152,9 @@ isOneToOne: false
             "accept_join_request":
 { Args: { "join_request_id": string }; Returns: undefined
                            },
+"cancel_ask":
+{ Args: { "ask_id": string }; Returns: undefined
+                           },
 "close_ask":
 { Args: { "ask_id": string }; Returns: undefined
                            },
@@ -218,8 +221,14 @@ isOneToOne: false
               "ask_id": string,"join_request_id": string,"message": string,"requester_age": number,"requester_first_name": string,"requester_id": string,"requester_picture_id": string,"status": Database["public"]['Enums']["join_request_status"]
             }[]
                            },
+"leave_ask":
+{ Args: { "ask_id": string }; Returns: undefined
+                           },
 "post_ask":
 { Args: { "buddies_needed"?: number,"category": Database["public"]['Enums']["category"],"details"?: string,"kind": Database["public"]['Enums']["ask_kind"],"meeting_point"?: string,"neighbourhood"?: string,"oldest_age"?: number,"online": boolean,"same_gender"?: boolean,"starts_at"?: string,"title": string,"who_pays"?: Database["public"]['Enums']["who_pays"],"youngest_age"?: number }; Returns: string
+                           },
+"remove_buddy":
+{ Args: { "join_request_id": string }; Returns: undefined
                            },
 "renew_ask":
 { Args: { "ask_id": string }; Returns: undefined
@@ -252,7 +261,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "ask_kind": "One-off"|"Ongoing","ask_status": "Active"|"Closed"|"Past"|"Expired","category": "Study"|"Sports"|"Esports"|"Trips"|"Events & Screenings"|"Shopping"|"Business","feed_dates": "Today"|"Next 7 days"|"Ongoing","gender": "Woman"|"Man"|"Other","join_request_status": "Waiting"|"Accepted"|"Declined"|"Withdrawn","who_pays": "Each pays their own"|"Split"|"Free"
+            "ask_kind": "One-off"|"Ongoing","ask_status": "Active"|"Closed"|"Past"|"Expired"|"Cancelled","category": "Study"|"Sports"|"Esports"|"Trips"|"Events & Screenings"|"Shopping"|"Business","feed_dates": "Today"|"Next 7 days"|"Ongoing","gender": "Woman"|"Man"|"Other","join_request_status": "Waiting"|"Accepted"|"Declined"|"Removed"|"Left"|"Withdrawn","who_pays": "Each pays their own"|"Split"|"Free"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -372,7 +381,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "ask_kind": ["One-off", "Ongoing"],"ask_status": ["Active", "Closed", "Past", "Expired"],"category": ["Study", "Sports", "Esports", "Trips", "Events & Screenings", "Shopping", "Business"],"feed_dates": ["Today", "Next 7 days", "Ongoing"],"gender": ["Woman", "Man", "Other"],"join_request_status": ["Waiting", "Accepted", "Declined", "Withdrawn"],"who_pays": ["Each pays their own", "Split", "Free"]
+            "ask_kind": ["One-off", "Ongoing"],"ask_status": ["Active", "Closed", "Past", "Expired", "Cancelled"],"category": ["Study", "Sports", "Esports", "Trips", "Events & Screenings", "Shopping", "Business"],"feed_dates": ["Today", "Next 7 days", "Ongoing"],"gender": ["Woman", "Man", "Other"],"join_request_status": ["Waiting", "Accepted", "Declined", "Removed", "Left", "Withdrawn"],"who_pays": ["Each pays their own", "Split", "Free"]
           }
         }
 } as const

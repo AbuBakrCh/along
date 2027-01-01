@@ -3,10 +3,12 @@ import type { ChangeProps } from '@/asks/use-changes';
 import { Button } from '@/components/button';
 import { PersonRow } from '@/components/person-row';
 import { ErrorText, Note } from '@/components/text';
+import { confirm } from '@/confirm';
 import { useWithPicture } from '@/profile/use-with-picture';
 import {
   acceptJoinRequest,
   declineJoinRequest,
+  removeBuddy,
   type ReceivedRequest as Request,
 } from '@/server/operations';
 import { colors } from '@/theme';
@@ -15,6 +17,8 @@ type ReceivedRequestProps = ChangeProps & {
   request: Request;
   /** Whether its Ask can still be changed. */
   canAnswer: boolean;
+  /** Whether its Ask's Buddies can still be removed. */
+  canRemove: boolean;
   /** Whether its Ask has all the Buddies it needs. */
   isFull: boolean;
 };
@@ -23,23 +27,39 @@ type ReceivedRequestProps = ChangeProps & {
 export function ReceivedRequest({
   request,
   canAnswer,
+  canRemove,
   isFull,
   busy,
   error,
   onChange,
 }: ReceivedRequestProps) {
   const withPicture = useWithPicture();
+  const name = request.requester_first_name;
+
+  const confirmRemove = () =>
+    confirm(
+      {
+        title: `Remove ${name}?`,
+        message: `${name} loses their place, and can’t ask to join this Ask again.`,
+        keepLabel: 'Keep',
+        label: 'Remove',
+      },
+      () => onChange(removeBuddy),
+    );
+
   return (
     <View style={styles.request}>
       <PersonRow
         personId={request.requester_id}
-        firstName={request.requester_first_name}
+        firstName={name}
         age={request.requester_age}
         pictureId={request.requester_picture_id}>
         <Note>{request.message}</Note>
       </PersonRow>
       {request.status === 'Accepted' && <Note>Accepted as a Buddy</Note>}
       {request.status === 'Declined' && <Note>Declined</Note>}
+      {request.status === 'Left' && <Note>Left</Note>}
+      {request.status === 'Removed' && <Note>Removed</Note>}
       {error && <ErrorText>{error}</ErrorText>}
       {request.status === 'Waiting' && canAnswer && (
         <View style={styles.answers}>
@@ -59,6 +79,9 @@ export function ReceivedRequest({
             />
           </View>
         </View>
+      )}
+      {request.status === 'Accepted' && canRemove && (
+        <Button label="Remove" kind="outline" disabled={busy} onPress={confirmRemove} />
       )}
     </View>
   );

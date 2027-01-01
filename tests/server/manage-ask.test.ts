@@ -1,17 +1,11 @@
 import { expect, test, vi } from 'vitest';
-import { askDetails, editAsk, inFeed, postAsk } from './support/asks';
+import { askDetails, editAsk, inFeed, postAsk, underMyAsks } from './support/asks';
 import { personWithProfile, signedOutPerson, type Person } from './support/people';
 import { personWithPicture, removePicture } from './support/pictures';
 import { setClock } from './support/stand-ins';
 
 // Askers need a picture, and the first one the server makes is slow.
 vi.setConfig({ testTimeout: 60_000 });
-
-/** What someone is told about one of their own Asks under My Asks. */
-async function underMyAsks(asker: Person, askId: string) {
-  const { data } = await asker.rpc('get_my_asks').throwOnError();
-  return data.find((ask) => ask.ask_id === askId);
-}
 
 const notAvailable = 'This Ask isn’t available.';
 

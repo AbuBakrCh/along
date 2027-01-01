@@ -19,6 +19,14 @@ export const accept = (person: Pick<Person, 'rpc'>, joinRequestId: string) =>
 export const decline = (person: Pick<Person, 'rpc'>, joinRequestId: string) =>
   person.rpc('decline_join_request', { join_request_id: joinRequestId });
 
+/** Gives up someone's own place as a Buddy. */
+export const leave = (person: Pick<Person, 'rpc'>, askId: string) =>
+  person.rpc('leave_ask', { ask_id: askId });
+
+/** Takes away the place of whoever sent an accepted Join Request. */
+export const remove = (person: Pick<Person, 'rpc'>, joinRequestId: string) =>
+  person.rpc('remove_buddy', { join_request_id: joinRequestId });
+
 /** Makes someone a Buddy in an Ask, and gives their Join Request's id. Both need a picture. */
 export async function becomeBuddy(person: Person, askId: string, asker: Person) {
   const joinRequestId = await askToJoin(person, askId);

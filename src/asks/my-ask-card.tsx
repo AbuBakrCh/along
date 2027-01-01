@@ -1,13 +1,15 @@
 import { router } from 'expo-router';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AskCard } from '@/asks/ask-card';
-import { describeExpiry, describeSpots, isFull } from '@/asks/describe-ask';
+import { describeExpiry, describeSpots, hasStarted, isFull } from '@/asks/describe-ask';
 import { ReceivedRequest } from '@/asks/received-request';
 import type { ChangeProps } from '@/asks/use-changes';
 import { Button } from '@/components/button';
 import { ErrorText, Note } from '@/components/text';
+import { confirm } from '@/confirm';
 import { useWithPicture } from '@/profile/use-with-picture';
 import {
+  cancelAsk,
   closeAsk,
   renewAsk,
   type MyAsk,
@@ -28,15 +30,33 @@ export function MyAskCard({ ask, requests, changesTo }: MyAskCardProps) {
   const withPicture = useWithPicture();
   const canChange = ask.status === 'Active' || ask.status === 'Expired';
 
+  const hasBuddies = requests.some((request) => request.status === 'Accepted');
+  const canCancel = hasBuddies && ask.status !== 'Cancelled' && !hasStarted(ask);
+
   const confirmClose = () =>
-    Alert.alert('Close this Ask?', 'It leaves the Feed for good. You can’t open it again.', [
-      { text: 'Keep it', style: 'cancel' },
-      { text: 'Close Ask', style: 'destructive', onPress: () => onChange(closeAsk) },
-    ]);
+    confirm(
+      {
+        title: 'Close this Ask?',
+        message: `It leaves the Feed for good. You can’t open it again.${hasBuddies ? ' Your Buddies keep their places.' : ''}`,
+        keepLabel: 'Keep it',
+        label: 'Close Ask',
+      },
+      () => onChange(closeAsk),
+    );
+
+  const confirmCancel = () =>
+    confirm(
+      {
+        title: 'Cancel this Ask?',
+        message: 'It ends for you and your Buddies. You can’t undo this.',
+        keepLabel: 'Keep it',
+        label: 'Cancel Ask',
+      },
+      () => onChange(cancelAsk),
+    );
 
   const changes = canChange && (
     <>
-      {error && <ErrorText>{error}</ErrorText>}
       {ask.kind === 'Ongoing' && (
         <>
           <Note>{describeExpiry(ask)}</Note>
@@ -77,11 +97,16 @@ export function MyAskCard({ ask, requests, changesTo }: MyAskCardProps) {
               key={request.join_request_id}
               request={request}
               canAnswer={canChange}
+              canRemove={ask.status !== 'Cancelled'}
               isFull={isFull(ask)}
               {...changesTo(request.join_request_id)}
             />
           ))}
+          {error && <ErrorText>{error}</ErrorText>}
           {changes}
+          {canCancel && (
+            <Button label="Cancel Ask" kind="outline" disabled={busy} onPress={confirmCancel} />
+          )}
         </>
       )}
     </AskCard>

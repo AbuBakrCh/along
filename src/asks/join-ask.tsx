@@ -23,9 +23,17 @@ export function JoinAsk({ ask }: { ask: AskPage }) {
         </Body>
       );
     case 'Accepted':
-      return <Body>{joinRequestStatuses.Accepted}</Body>;
+      return (
+        <Body>
+          {ask.status === 'Cancelled'
+            ? `${asker} cancelled this Ask.`
+            : `${joinRequestStatuses.Accepted}. You can leave under My Asks.`}
+        </Body>
+      );
     case 'Declined':
       return <Body>{asker} declined your Join Request.</Body>;
+    case 'Removed':
+      return <Body>{asker} removed you from this Ask.</Body>;
   }
   if (!canJoin) return null;
   return (
