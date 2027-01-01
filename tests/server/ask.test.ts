@@ -33,6 +33,9 @@ test('someone with a profile sees another person’s Ask in their Feed', async (
     buddies_needed: 2,
     asker_first_name: 'Ayesha',
     asker_picture_id: null,
+    distance_km: 0,
+    group_heading: 'Tonight',
+    place: expect.any(String),
   });
 });
 
@@ -114,6 +117,7 @@ test('an Ask’s page gives its details and who the Asker is', async () => {
     asker_first_name: 'Ayesha',
     asker_age: 27,
     asker_picture_id: null,
+    distance_km: null,
   });
 });
 

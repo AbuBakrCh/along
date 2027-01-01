@@ -1,14 +1,14 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CategoryName } from '@/asks/category-name';
-import { describeBuddies, describeWhen, describeWhere } from '@/asks/describe-ask';
+import { describeBuddies, describeWhen, describeWhere, type AskPlace } from '@/asks/describe-ask';
 import { PersonPicture } from '@/components/person-picture';
 import { Body, Note } from '@/components/text';
 import type { AskSummary } from '@/server/operations';
 import { colors, fonts } from '@/theme';
 
 type AskCardProps = {
-  ask: AskSummary;
+  ask: AskSummary & AskPlace;
   /** Left out under My Asks, where it's always the person themselves. */
   asker?: { firstName: string; pictureId: string | null };
 };

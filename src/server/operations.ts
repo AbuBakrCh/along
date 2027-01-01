@@ -86,10 +86,23 @@ export async function postAsk(details: Operations['post_ask']['Args']) {
   await server.rpc('post_ask', details).throwOnError();
 }
 
-/** Other people's Asks that are still open to join. */
-export async function getFeed() {
-  const { data } = await server.rpc('get_feed').throwOnError();
-  return data;
+export type FeedFilters = Pick<
+  Operations['get_feed']['Args'],
+  'only_category' | 'within_km' | 'dates'
+>;
+export type FeedAsk = Operations['get_feed']['Returns'][number];
+
+const feedPartSize = 20;
+
+/**
+ * Other people's Asks that are still open to join, a part at a time: the first
+ * part, or the one that follows an Ask.
+ */
+export async function getFeedPart(filters: FeedFilters, after?: FeedAsk) {
+  const { data } = await server
+    .rpc('get_feed', { ...filters, after: after?.place, page_size: feedPartSize })
+    .throwOnError();
+  return { asks: data, hasMore: data.length === feedPartSize };
 }
 
 /** The Asks the person posted, including past ones. */

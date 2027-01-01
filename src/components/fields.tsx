@@ -1,5 +1,13 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type TextInputProps,
+} from 'react-native';
 import { colors, fonts } from '@/theme';
 
 /** A label above whatever it names. */
@@ -31,6 +39,10 @@ type ChipsProps<Option extends string> = {
   onPress: (option: Option) => void;
   /** Whether only one can be chosen at a time. */
   single?: boolean;
+  /** Says what is being chosen, if there's no label above. */
+  label?: string;
+  /** Keeps them on one line that scrolls sideways, rather than wrapping. */
+  oneLine?: boolean;
 };
 
 export function Chips<Option extends string>({
@@ -38,9 +50,14 @@ export function Chips<Option extends string>({
   chosen,
   onPress,
   single = false,
+  label,
+  oneLine = false,
 }: ChipsProps<Option>) {
-  return (
-    <View role={single ? 'radiogroup' : undefined} style={styles.chips}>
+  const chips = (
+    <View
+      role={single ? 'radiogroup' : undefined}
+      aria-label={label}
+      style={[styles.chips, !oneLine && styles.wrapped]}>
       {options.map((option) => {
         const isChosen = chosen.includes(option);
         return (
@@ -55,6 +72,12 @@ export function Chips<Option extends string>({
         );
       })}
     </View>
+  );
+  if (!oneLine) return chips;
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+      {chips}
+    </ScrollView>
   );
 }
 
@@ -73,7 +96,8 @@ const styles = StyleSheet.create({
   field: { gap: 6 },
   label: { fontFamily: fonts.bodySemiBold, fontSize: 15, color: colors.ink },
   multiline: { minHeight: 90, textAlignVertical: 'top' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chips: { flexDirection: 'row', gap: 8 },
+  wrapped: { flexWrap: 'wrap' },
   chip: {
     borderWidth: 1.5,
     borderColor: colors.line,

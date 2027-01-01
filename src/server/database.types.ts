@@ -131,12 +131,12 @@ isOneToOne: false
                            },
 "get_ask":
 { Args: { "ask_id": string }; Returns: {
-              "ask_id": string,"asker_age": number,"asker_first_name": string,"asker_id": string,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"details": string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"starts_at": string,"title": string,"who_pays": Database["public"]['Enums']["who_pays"]
+              "ask_id": string,"asker_age": number,"asker_first_name": string,"asker_id": string,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"details": string,"distance_km": number,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"starts_at": string,"title": string,"who_pays": Database["public"]['Enums']["who_pays"]
             }[]
                            },
 "get_feed":
-{ Args: Record<PropertyKey, never>; Returns: {
-              "ask_id": string,"asker_first_name": string,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"starts_at": string,"title": string
+{ Args: { "after"?: string,"dates"?: Database["public"]['Enums']["feed_dates"],"only_category"?: Database["public"]['Enums']["category"],"page_size"?: number,"within_km"?: number }; Returns: {
+              "ask_id": string,"asker_first_name": string,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"distance_km": number,"group_heading": string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"place": string,"starts_at": string,"title": string
             }[]
                            },
 "get_meeting_point":
@@ -195,7 +195,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "ask_kind": "One-off"|"Ongoing","category": "Study"|"Sports"|"Esports"|"Trips"|"Events & Screenings"|"Shopping"|"Business","gender": "Woman"|"Man"|"Other","who_pays": "Each pays their own"|"Split"|"Free"
+            "ask_kind": "One-off"|"Ongoing","category": "Study"|"Sports"|"Esports"|"Trips"|"Events & Screenings"|"Shopping"|"Business","feed_dates": "Today"|"Next 7 days"|"Ongoing","gender": "Woman"|"Man"|"Other","who_pays": "Each pays their own"|"Split"|"Free"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -315,7 +315,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "ask_kind": ["One-off", "Ongoing"],"category": ["Study", "Sports", "Esports", "Trips", "Events & Screenings", "Shopping", "Business"],"gender": ["Woman", "Man", "Other"],"who_pays": ["Each pays their own", "Split", "Free"]
+            "ask_kind": ["One-off", "Ongoing"],"category": ["Study", "Sports", "Esports", "Trips", "Events & Screenings", "Shopping", "Business"],"feed_dates": ["Today", "Next 7 days", "Ongoing"],"gender": ["Woman", "Man", "Other"],"who_pays": ["Each pays their own", "Split", "Free"]
           }
         }
 } as const

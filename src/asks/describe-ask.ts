@@ -12,26 +12,38 @@ const dayOf = (moment: Date) =>
     month: 'short',
   });
 
+/** A time of day in Lahore, such as "7:00 pm". */
+export const describeTime = (moment: Date) =>
+  moment.toLocaleTimeString('en-GB', {
+    ...inLahore,
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  });
+
 /** A moment as people in Lahore would say it, such as "Tomorrow, 7:00 pm". */
 export function describeMoment(moment: Date) {
   const now = new Date();
   let day = dayOf(moment);
   if (day === dayOf(now)) day = 'Today';
   else if (day === dayOf(new Date(now.getTime() + oneDay))) day = 'Tomorrow';
-  const time = moment.toLocaleTimeString('en-GB', {
-    ...inLahore,
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  });
-  return `${day}, ${time}`;
+  return `${day}, ${describeTime(moment)}`;
 }
 
 export const describeWhen = (ask: Pick<AskSummary, 'kind' | 'starts_at'>) =>
   ask.kind === 'Ongoing' ? 'Ongoing' : describeMoment(new Date(ask.starts_at));
 
-export const describeWhere = (ask: Pick<AskSummary, 'online' | 'neighbourhood'>) =>
-  ask.online ? 'Online' : ask.neighbourhood;
+/** What's known of an Ask's place. Someone's own Asks come without a distance. */
+export type AskPlace = Pick<AskSummary, 'online' | 'neighbourhood'> & {
+  distance_km?: number | null;
+};
+
+/** An Ask's place, such as "Gulberg, about 4 km". */
+export function describeWhere({ online, neighbourhood, distance_km: distance }: AskPlace) {
+  if (online) return 'Online';
+  if (distance == null) return neighbourhood;
+  return distance === 0 ? `${neighbourhood}, near you` : `${neighbourhood}, about ${distance} km`;
+}
 
 export const describeBuddies = ({ buddies_needed: needed }: Pick<AskSummary, 'buddies_needed'>) =>
   needed === 1 ? '1 Buddy needed' : `${needed} Buddies needed`;
