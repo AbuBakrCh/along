@@ -23,15 +23,67 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            [_ in never]: never
+            "neighbourhoods": {
+                  Row: {
+                    "latitude": number,"longitude": number,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "latitude": number,"longitude": number,"name": string
+                  }
+                  Update: {
+                    "latitude"?: number,"longitude"?: number,"name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"profiles": {
+                  Row: {
+                    "bio": string,"created_at": string,"date_of_birth": string,"first_name": string,"gender": Database["public"]['Enums']["gender"],"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string,"person_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bio"?: string,"created_at"?: string,"date_of_birth": string,"first_name": string,"gender": Database["public"]['Enums']["gender"],"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string,"person_id": string
+                  }
+                  Update: {
+                    "bio"?: string,"created_at"?: string,"date_of_birth"?: string,"first_name"?: string,"gender"?: Database["public"]['Enums']["gender"],"interests"?: (Database["public"]['Enums']["category"])[],"neighbourhood"?: string,"person_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "profiles_neighbourhood_fkey"
+      columns: ["neighbourhood"]
+isOneToOne: false
+      referencedRelation: "neighbourhoods"
+      referencedColumns: ["name"]
+    }
+                  ]
+                }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            "get_my_account":
+            "create_my_profile":
+{ Args: { "date_of_birth": string,"first_name": string,"gender": Database["public"]['Enums']["gender"],"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string }; Returns: undefined
+                           },
+"get_my_account":
 { Args: Record<PropertyKey, never>; Returns: {
               "email": string,"server_time": string
+            }[]
+                           },
+"get_my_profile":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "age": number,"bio": string,"date_of_birth": string,"first_name": string,"gender": Database["public"]['Enums']["gender"],"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string
+            }[]
+                           },
+"get_neighbourhoods":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "latitude": number,"longitude": number,"name": string
+            }[]
+                           },
+"get_profile":
+{ Args: { "person_id": string }; Returns: {
+              "age": number,"bio": string,"first_name": string,"gender": Database["public"]['Enums']["gender"],"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string
             }[]
                            },
 "stand_in_send_push":
@@ -44,10 +96,13 @@ export type Database = {
                            },
 "stand_in_set_clock":
 { Args: { "moment"?: string }; Returns: undefined
+                           },
+"update_my_profile":
+{ Args: { "bio": string,"first_name": string,"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string }; Returns: undefined
                            }
           }
           Enums: {
-            [_ in never]: never
+            "category": "Study"|"Sports"|"Esports"|"Trips"|"Events & Screenings"|"Shopping"|"Business","gender": "Woman"|"Man"|"Other"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -167,7 +222,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            
+            "category": ["Study", "Sports", "Esports", "Trips", "Events & Screenings", "Shopping", "Business"],"gender": ["Woman", "Man", "Other"]
           }
         }
 } as const

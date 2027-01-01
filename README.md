@@ -27,12 +27,13 @@ npm run ios        # opens the app on an iOS simulator
 
 To use a phone without a cable, run `npm start` and scan the code. Either way, the phone must be on the same Wi-Fi as the computer.
 
-Google and Apple sign-in aren't connected yet. Locally, **Continue with Google** signs in as a test person called Sara, and **Continue with Apple** as Bilal.
+Google and Apple sign-in aren't connected yet. Locally, **Continue with Google** signs in as a test person called Sara, and **Continue with Apple** as Bilal. Both start without a profile.
 
 | Command | What it does |
 |---|---|
 | `npm run server:stop` | Stops the server and keeps its data |
 | `npm run server:reset` | Wipes the data and applies every migration and `supabase/seed.sql` again |
+| `npx supabase migration up` | Applies new migrations, after pulling changes, and keeps the data |
 | `npm run server:types` | Regenerates `src/server/database.types.ts`. Run it after changing a migration |
 
 The server's tables can be browsed at http://127.0.0.1:54323.
@@ -84,6 +85,7 @@ Locally, stand-ins replace outside services. They live in `supabase/seed.sql` an
 |---|---|
 | `src/app` | Screens; each file is a route |
 | `src/server/operations.ts` | Everything the app can ask the server to do, apart from signing in (`src/auth`) |
+| `src/profile` | Whether someone has a profile, which decides the screens they can reach, and the fields for filling one in |
 | `src/theme.ts` | The palette and fonts |
 | `supabase/migrations` | The server's tables and operations |
 | `tests` | Server and app tests |

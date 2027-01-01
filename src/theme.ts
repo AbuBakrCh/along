@@ -1,8 +1,11 @@
+import type { Database } from '@/server/database.types';
+
 /** The agreed look: variant D of the UI prototype. */
 export const colors = {
   ink: '#1b2540',
   mute: '#5b6681',
   line: '#d9e1ec',
+  fieldLine: '#b9c5d6',
   background: '#eef3f9',
   card: '#ffffff',
   sun: '#ffc21a',
@@ -11,6 +14,9 @@ export const colors = {
   red: '#b3261e',
 } as const;
 
+export type Category = Database['public']['Enums']['category'];
+
+/** Every Category, in the order they are shown. */
 export const categoryColors = {
   Study: '#2f6fde',
   Sports: '#d9480f',
@@ -19,9 +25,9 @@ export const categoryColors = {
   'Events & Screenings': '#c2255c',
   Shopping: '#8a6100',
   Business: '#12694f',
-} as const;
+} as const satisfies Record<Category, string>;
 
-export type Category = keyof typeof categoryColors;
+export const categories = Object.keys(categoryColors) as Category[];
 
 /** Each weight is its own font file, so choose a font here, never a fontWeight. */
 export const fonts = {

@@ -1,0 +1,60 @@
+appId: com.abubakrch.along
+name: Signing in and creating a profile reaches the Feed
+---
+- launchApp:
+    clearState: true
+- tapOn: "Continue with Google"
+- extendedWaitUntil:
+    visible: "Create your profile"
+    timeout: 30000
+
+- tapOn:
+    id: "first-name"
+- inputText: "Sara"
+- tapOn:
+    id: "birth-day"
+- inputText: "14"
+- tapOn:
+    id: "birth-month"
+- inputText: "5"
+- tapOn:
+    id: "birth-year"
+- inputText: "2002"
+- hideKeyboard
+- tapOn: "Woman"
+- assertVisible: "Date of birth and gender can’t be changed later."
+- scrollUntilVisible:
+    element: "Choose a neighbourhood"
+- tapOn: "Choose a neighbourhood"
+- tapOn: "Cantt"
+- scrollUntilVisible:
+    element: "Sports"
+- tapOn: "Sports"
+- scrollUntilVisible:
+    element: "Create profile"
+- tapOn: "Create profile"
+- extendedWaitUntil:
+    visible: "Who’s up for it?"
+    timeout: 30000
+
+- tapOn: "Profile"
+- assertVisible: "Sara"
+- assertVisible: "Signed in as sara@along.test.*"
+- tapOn: "Edit profile"
+- scrollUntilVisible:
+    element:
+      id: "bio"
+- tapOn:
+    id: "bio"
+- inputText: "Film nerd"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Save"
+- tapOn: "Save"
+- assertVisible: "Film nerd"
+
+- tapOn: "Sign out"
+- tapOn: "Continue with Google"
+- extendedWaitUntil:
+    visible: "Who’s up for it?"
+    timeout: 30000

@@ -3,6 +3,8 @@ import { createClient } from '@supabase/supabase-js';
 import { inject, onTestFinished } from 'vitest';
 import type { Database } from '@/server/database.types';
 
+type ProfileDetails = Database['public']['Functions']['create_my_profile']['Args'];
+
 const withoutSavedSession = { auth: { persistSession: false, autoRefreshToken: false } };
 
 /** Someone using Along with exactly the access the app has before signing in. */
@@ -37,5 +39,25 @@ export async function signedInPerson() {
   const client = signedOutPerson();
   const signedIn = await client.auth.signInWithPassword({ email, password });
   if (signedIn.error) throw signedIn.error;
-  return Object.assign(client, { email });
+  return Object.assign(client, { id, email });
+}
+
+const usualDetails = {
+  first_name: 'Ayesha',
+  date_of_birth: '1999-06-15',
+  gender: 'Woman',
+  neighbourhood: 'Gulberg',
+  interests: ['Study', 'Sports'],
+} satisfies ProfileDetails;
+
+/** What someone fills in to create a profile, with only the details that matter to a test. */
+export function profileDetails(details: Partial<ProfileDetails> = {}): ProfileDetails {
+  return { ...usualDetails, ...details };
+}
+
+/** A new person, signed in, who has created a profile. */
+export async function personWithProfile(details: Partial<ProfileDetails> = {}) {
+  const person = await signedInPerson();
+  await person.rpc('create_my_profile', profileDetails(details)).throwOnError();
+  return person;
 }

@@ -6,22 +6,26 @@ import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
 import { useFonts } from 'expo-font';
 import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
-import { SessionProvider, useSessionStatus } from '@/auth/session';
+import { useEffect, useState } from 'react';
+import { SessionProvider } from '@/auth/session';
+import { MyProfileProvider, useMyProfile } from '@/profile/my-profile';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   return (
     <SessionProvider>
-      <StatusBar style="dark" />
-      <Screens />
+      <MyProfileProvider>
+        <StatusBar style="dark" />
+        <Screens />
+      </MyProfileProvider>
     </SessionProvider>
   );
 }
 
 function Screens() {
-  const sessionStatus = useSessionStatus();
+  const { access } = useMyProfile();
+  const [started, setStarted] = useState(false);
   const [fontsLoaded, fontsError] = useFonts({
     BricolageGrotesque_700Bold,
     Figtree_400Regular,
@@ -29,20 +33,29 @@ function Screens() {
     Figtree_600SemiBold,
     Figtree_700Bold,
   });
-  const ready = sessionStatus !== 'loading' && (fontsLoaded || fontsError !== null);
+  const ready = access !== 'loading' && (fontsLoaded || fontsError !== null);
+  if (ready && !started) setStarted(true);
 
   useEffect(() => {
-    if (ready) SplashScreen.hide();
-  }, [ready]);
+    if (started) SplashScreen.hide();
+  }, [started]);
 
-  if (!ready) return null;
+  if (!started) return null;
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={sessionStatus === 'signed-in'}>
+      <Stack.Protected guard={access === 'has-profile'}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="edit-profile" />
       </Stack.Protected>
-      <Stack.Protected guard={sessionStatus === 'signed-out'}>
+      <Stack.Protected guard={access === 'no-profile'}>
+        <Stack.Screen name="create-profile" />
+      </Stack.Protected>
+      <Stack.Protected guard={access === 'unknown'}>
+        <Stack.Screen name="could-not-load" />
+      </Stack.Protected>
+      {/* Stays up just after signing in, until the person's profile is looked up. */}
+      <Stack.Protected guard={access === 'signed-out' || access === 'loading'}>
         <Stack.Screen name="welcome" />
       </Stack.Protected>
     </Stack>
