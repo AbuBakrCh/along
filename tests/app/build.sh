@@ -15,4 +15,4 @@ set +a
 
 npx expo prebuild --platform android --clean --no-install
 cd android
-./gradlew assembleRelease -PreactNativeArchitectures="$abi" --console=plain
+./gradlew assembleRelease -PreactNativeArchitectures="$abi" --build-cache --console=plain

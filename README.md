@@ -47,7 +47,7 @@ npm run test:server    # needs the local server
 npm run test:app       # needs the local server and a running Android emulator
 ```
 
-All of these run on every push (`.github/workflows/checks.yml`).
+The first three run on every push (`.github/workflows/checks.yml`). The app test is slower, so it runs only when a push could affect the app (`.github/workflows/app-test.yml`), or when started from the Actions tab.
 
 `test:app` builds the real app and taps through it, so it also needs the Android SDK with `adb` on your path, JDK 17 and [Maestro](https://docs.maestro.dev/getting-started/installing-maestro). The first build takes several minutes.
 
