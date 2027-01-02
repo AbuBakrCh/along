@@ -13,6 +13,9 @@ npx supabase db query "insert into public.profiles
   select u.id, 'Bilal', '1999-06-15', 'Man', 'Gulberg', '{Sports}'
   from auth.users u where u.email = 'bilal@along.test'"
 
+# The emulator's own apps can freeze just after it starts, and Android's message about it covers
+# Along. If Along freezes or crashes, Android closes it, so the test still fails.
+adb shell settings put global hide_error_dialogs 1
 adb install -r android/app/build/outputs/apk/release/app-release.apk
 # In this order, as the second needs the profile made in the first.
 maestro test tests/app/create-profile.yaml
