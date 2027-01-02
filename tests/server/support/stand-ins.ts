@@ -19,3 +19,21 @@ export async function sentPushes(phoneToken: string) {
     .throwOnError();
   return data;
 }
+
+/**
+ * A made-up word to ban. It starts with "zalisto" and ends with letters of its own, as every test shares the
+ * list. No letter comes twice in a row, as the check counts those.
+ */
+export function madeUpWord() {
+  const ending = [...'mnpqrv'].map((letter) => 'bcdfghjk'[Math.floor(Math.random() * 8)] + letter);
+  return `zalisto${ending.join('')}`;
+}
+
+/** Bans a word until the end of the current test, and gives it. Only ban made-up ones. */
+export async function banWord(word = madeUpWord()) {
+  onTestFinished(async () => {
+    await testControls().rpc('stand_in_allow_word', { word }).throwOnError();
+  });
+  await testControls().rpc('stand_in_ban_word', { word }).throwOnError();
+  return word;
+}

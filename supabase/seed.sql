@@ -140,7 +140,20 @@ as $$
   delete from public.admin_actions a where a.admin_id = stand_in_forget_reports.person_id;
 $$;
 
+-- Adds to the banned words, which nothing in Along can do. Every test shares the list, so they add only
+-- made-up words that nothing else says, and take them out again.
+create function public.stand_in_ban_word(word text)
+returns void
+language sql security definer set search_path = ''
+as $$ insert into rules.banned_words (word) values (stand_in_ban_word.word) $$;
+
+create function public.stand_in_allow_word(word text)
+returns void
+language sql security definer set search_path = ''
+as $$ delete from rules.banned_words w where w.word = stand_in_allow_word.word $$;
+
 grant execute on function
   public.stand_in_set_clock, public.stand_in_send_push, public.stand_in_sent_pushes,
-  public.stand_in_make_admin, public.stand_in_connect, public.stand_in_forget_reports
+  public.stand_in_make_admin, public.stand_in_connect, public.stand_in_forget_reports,
+  public.stand_in_ban_word, public.stand_in_allow_word
 to service_role;

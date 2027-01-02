@@ -546,6 +546,12 @@ isOneToOne: false
 "set_picture":
 { Args: { "person_id": string,"picture_id"?: string }; Returns: undefined
                            },
+"stand_in_allow_word":
+{ Args: { "word": string }; Returns: undefined
+                           },
+"stand_in_ban_word":
+{ Args: { "word": string }; Returns: undefined
+                           },
 "stand_in_connect":
 { Args: { "person_id": string,"provider": string,"provider_id": string }; Returns: undefined
                            },

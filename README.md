@@ -70,6 +70,8 @@ Someone suspended or banned is refused every operation, including new ones. Type
 
 A file that calls the `my-picture` or `my-phone` function, or depends on something else the whole server shares, must be added to `alone` in `vitest.config.mts`. Those run one at a time, after the others, and share one clock with the functions. For someone who only needs a picture, use `personWithPicture()` or `givePicture()`, which don't call the function.
 
+The banned words are shared too, but a test can add one of its own with `banWord()`, which makes up a word that no other test says.
+
 To run every file one at a time, for example to see whether a failure comes from sharing the server: `npm run test:server -- --maxWorkers=1`.
 
 ### App tests
@@ -88,6 +90,8 @@ Locally, stand-ins replace outside services. They live in `supabase/seed.sql` an
 | Google and Apple sign-in | Supabase sign-in | The test people in `supabase/seed.sql`. Tests give someone a made-up Google or Apple account with `signedInWith(newAccount())` |
 
 **Never send these two files to a hosted server.** Choose it once with `npx supabase link`, then use `npx supabase db push --remote`, which applies only the migrations. Without `--remote`, it changes the local server instead. Don't add `--include-seed`, and don't run `supabase config push` or `supabase db reset --remote`: together they would create accounts with known passwords and phone codes anyone can guess. Turn off email and password sign-in there too, and leave phone sign-in off. Without `supabase/seed.sql`, a hosted server has no fixed code to accept, whatever its other settings.
+
+The words that Asks can't include are kept in the database: see [Banned words](docs/banned-words.md) to change them.
 
 Functions are sent separately: `npx supabase functions deploy my-picture my-phone --no-verify-jwt`, because they check who is signed in themselves. Phone codes also need a Twilio account: see [Phone codes](docs/phone-codes.md). To make the founder an admin and put the admin page online, see [The admin page](docs/admin-page.md).
 
