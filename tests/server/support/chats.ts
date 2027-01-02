@@ -1,3 +1,4 @@
+import type { RealtimeSystemPayload } from '@supabase/supabase-js';
 import { onTestFinished, vi } from 'vitest';
 import type { Person } from './people';
 
@@ -55,14 +56,20 @@ type Listener = Pick<Person, 'channel' | 'realtime'>;
 export async function hearChanges(listener: Listener, personId: string, isPrivate = true) {
   const heard: string[] = [];
   await listener.realtime.setAuth();
-  const channel = listener.channel(`person:${personId}`, { config: { private: isPrivate } });
+  // Changes made between subscribing and the server saying it's ready are never heard.
+  const channel = listener.channel(`person:${personId}`, {
+    config: { private: isPrivate, broadcast: { replication_ready: true } },
+  });
   onTestFinished(async () => void (await channel.unsubscribe()));
-  const allowed = await new Promise<boolean>((resolve) => {
+  const allowed = await new Promise<boolean>((resolve, reject) => {
     channel
       .on('broadcast', { event: 'chat-changed' }, ({ payload }) => heard.push(payload.ask_id))
+      .on('system', {}, ({ status, message }: RealtimeSystemPayload) => {
+        if (status === 'ok') resolve(true);
+        else reject(new Error(message));
+      })
       .subscribe((status) => {
-        if (status === 'SUBSCRIBED') resolve(true);
-        else if (status === 'CHANNEL_ERROR') resolve(false);
+        if (status === 'CHANNEL_ERROR') resolve(false);
       });
   });
   return allowed ? heard : null;

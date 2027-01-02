@@ -4,6 +4,9 @@ import { AppState } from 'react-native';
 import { usePersonId } from '@/auth/session';
 import { listenForChatChanges } from '@/server/operations';
 
+/** Changes can be missed without the phone knowing, such as when the server restarts. */
+const checkAnyway = 30_000;
+
 /** Told which Ask's chat changed, or nothing if any of them could have. */
 type Listener = (askId?: string) => void;
 
@@ -25,8 +28,8 @@ export function ChatChangesProvider({ children }: { children: ReactNode }) {
 }
 
 /**
- * Runs something when a chat changes, or only one Ask's chat if it's given, while the person is
- * looking at the screen. Use it along with useOnReturn, which covers coming back to it.
+ * Runs something when a chat changes, or only one Ask's chat if it's given, and every so often in
+ * case a change was missed, while the person is looking at the screen. Use it along with useOnReturn, which covers coming back to it.
  */
 export function useChatChanges(run: () => void, onlyAskId?: string) {
   const listeners = use(ListenersContext);
@@ -40,7 +43,11 @@ export function useChatChanges(run: () => void, onlyAskId?: string) {
     if (!focused) return;
     const listener: Listener = (askId) => onChange(askId);
     listeners.add(listener);
-    return () => void listeners.delete(listener);
+    const timer = setInterval(listener, checkAnyway);
+    return () => {
+      listeners.delete(listener);
+      clearInterval(timer);
+    };
   }, [focused, listeners]);
 }
 

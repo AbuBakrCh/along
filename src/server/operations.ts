@@ -1,4 +1,8 @@
-import { FunctionsHttpError, PostgrestError } from '@supabase/supabase-js';
+import {
+  FunctionsHttpError,
+  PostgrestError,
+  type RealtimeSystemPayload,
+} from '@supabase/supabase-js';
 import { publishableKey, server, serverUrl } from './client';
 import type { Database } from './database.types';
 
@@ -278,7 +282,8 @@ const reopenAfter = 5_000;
 
 /**
  * Listens for changes to any of the person's chats, until the function it gives is called. Says
- * which Ask's chat changed, or nothing each time it connects, as any could have changed before.
+ * which Ask's chat changed, or nothing each time it's ready to hear, as any could have changed
+ * before.
  */
 export function listenForChatChanges(personId: string, onChange: (askId?: string) => void) {
   let stop = () => {};
@@ -288,12 +293,20 @@ export function listenForChatChanges(personId: string, onChange: (askId?: string
     // The channel is theirs alone, so the server has to know who they are first.
     await server.realtime.setAuth();
     if (stopped) return;
-    const channel = server.channel(`person:${personId}`, { config: { private: true } });
+    // Being subscribed isn't enough to hear everything: if nobody was connected, the server only
+    // then starts watching for changes, and never sends the ones it missed. So it says when it is.
+    const channel = server.channel(`person:${personId}`, {
+      config: { private: true, broadcast: { replication_ready: true } },
+    });
     stop = () => void server.removeChannel(channel);
     channel
       .on('broadcast', { event: 'chat-changed' }, ({ payload }) => onChange(payload.ask_id))
+      .on('system', {}, ({ status }: RealtimeSystemPayload) => {
+        if (status === 'ok') onChange();
+        // It couldn't get ready in time. Closing the channel opens it again below.
+        else server.removeChannel(channel);
+      })
       .subscribe((status) => {
-        if (status === 'SUBSCRIBED') onChange();
         // Lost connections are restored by themselves, but not a channel the server closes, as it
         // does if their sign-in runs out first.
         if (status === 'CLOSED' && !stopped) setTimeout(start, reopenAfter);
