@@ -6,8 +6,12 @@ name: Posting an Ask, joining it and being accepted makes someone a Buddy
 ---
 - addMedia:
     - "steps/photo.jpg"
+# Allowed from the start, so that neither Along's offer of notifications nor Android's own question
+# ever covers a screen.
 - launchApp:
     clearState: true
+    permissions:
+      all: allow
 - tapOn: "Continue with Google"
 - extendedWaitUntil:
     visible: "Who’s up for it?"

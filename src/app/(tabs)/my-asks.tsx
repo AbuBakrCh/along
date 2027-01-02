@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
 import { MyAskCard } from '@/asks/my-ask-card';
 import { MyRequestCard } from '@/asks/my-request-card';
 import { PostAskButton } from '@/asks/post-ask-button';
@@ -13,7 +13,8 @@ import { useLoaded } from '@/use-loaded';
 const parts = ['Posted', 'Joined'] as const;
 
 export default function MyAsks() {
-  const [part, setPart] = useState<(typeof parts)[number]>('Posted');
+  // Part of the address, so that a notification can open either.
+  const { part = 'Posted' } = useLocalSearchParams<{ part?: (typeof parts)[number] }>();
   const loaded = useLoaded(async () => {
     const [posted, received, sent] = await Promise.all([
       getMyAsks(),
@@ -27,7 +28,7 @@ export default function MyAsks() {
 
   return (
     <TabScreen title="My Asks" onRefresh={loaded.reload}>
-      <Chips single label="Which Asks" options={parts} chosen={[part]} onPress={setPart} />
+      <Chips single label="Which Asks" options={parts} chosen={[part]} onPress={(chosen) => router.setParams({ part: chosen })} />
       <LoadStatus loaded={loaded} />
       {part === 'Posted' && value?.posted.length === 0 && (
         <>

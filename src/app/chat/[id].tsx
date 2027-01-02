@@ -1,4 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { useEffect } from 'react';
 import { FlatList, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BlockedBuddyWarning } from '@/asks/blocked-buddy-warning';
@@ -13,6 +14,7 @@ import { useChat } from '@/chats/use-chat';
 import { Button } from '@/components/button';
 import { LoadStatus } from '@/components/load-status';
 import { Body, ErrorText, Heading, Note } from '@/components/text';
+import { keepQuietAbout } from '@/notifications/phone';
 import { useMyProfile } from '@/profile/my-profile';
 import { ReportButton } from '@/reports/report-button';
 import { colors, fonts } from '@/theme';
@@ -25,6 +27,11 @@ export default function ChatPage() {
   const loaded = useChat(id);
   const { value, outgoing, earlier } = loaded;
   const chat = value?.chat;
+  const focused = useIsFocused();
+
+  useEffect(() => {
+    if (focused) return keepQuietAbout(id);
+  }, [focused, id]);
 
   return (
     <SafeAreaView style={styles.screen}>

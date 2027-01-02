@@ -6,6 +6,7 @@ import { Checkbox, TextField } from '@/components/fields';
 import { FormScreen } from '@/components/form-screen';
 import { LoadStatus } from '@/components/load-status';
 import { Body, ErrorText, Note } from '@/components/text';
+import { useNotifications } from '@/notifications/notifications';
 import { useMyProfile } from '@/profile/my-profile';
 import { hasSocialLinks } from '@/profile/social-links';
 import { getAsk, sendJoinRequest } from '@/server/operations';
@@ -20,6 +21,7 @@ import { useLoaded } from '@/use-loaded';
 export default function Join() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const navigation = useNavigation();
+  const { offer } = useNotifications();
   const loaded = useLoaded(() => getAsk(id));
   const ask = loaded.value;
   const [message, setMessage] = useState('Hi! I’d love to come along.');
@@ -38,6 +40,7 @@ export default function Join() {
     }
     // They may have gone back already, while it was sending.
     if (navigation.isFocused()) router.back();
+    offer();
   }
 
   return (

@@ -101,7 +101,7 @@ grant execute on function public.keep_my_phone to authenticated;
 
 create type rules.notification_kind as enum (
   'Join Request', 'Accepted', 'Declined', 'Removed', 'Message',
-  'Ask changed', 'Ask cancelled', 'Ask removed', 'Blocked Buddy'
+  'Ask changed', 'Ask cancelled', 'Ask removed', 'Ask restored', 'Blocked Buddy'
 );
 
 -- What someone may need to hear, and when. To tell them something later, add it with that send_at; to call
@@ -253,6 +253,10 @@ begin
     elsif ask.removed_at is not null then
       return 'Along removed this Ask.';
     end if;
+  when 'Ask restored' then
+    if rules.is_buddy(ask.ask_id, notification.person_id) and not rules.has_started(ask) then
+      return 'Along restored this Ask, so it’s back on.';
+    end if;
   when 'Blocked Buddy' then
     -- Mustn't say who. See rules.has_blocked_buddy.
     if rules.is_buddy(ask.ask_id, notification.person_id) and exists (
@@ -344,21 +348,34 @@ $$;
 create trigger notify_of_edited_ask after update of title on public.asks
   for each row execute function rules.notify_of_edited_ask();
 
--- For an Ask that its Asker, or a ban, cancels, or that an admin removes. They look the same to its Buddies
--- as in the app. Nobody is told that one they know is off is cancelled as well.
+-- For an Ask that its Asker, or a ban, cancels, or that an admin removes or restores. Cancelled and removed
+-- look the same to its Buddies as in the app. They're told only of what differs from what they last heard:
+-- not that one they know is off is cancelled as well, nor that one they never heard was removed is restored.
 create function rules.notify_of_ended_ask()
 returns trigger
 language plpgsql set search_path = ''
 as $$
 begin
-  if not rules.has_ended(old) and rules.has_ended(new) and not rules.has_started(new) then
-    perform rules.notify(
-      r.requester_id,
-      case when new.cancelled_at is null then 'Ask removed' else 'Ask cancelled' end::rules.notification_kind,
-      new.ask_id
-    )
-    from public.join_requests r where r.ask_id = new.ask_id and r.status = 'Accepted';
+  if rules.has_ended(old) = rules.has_ended(new) or rules.has_started(new) then return null; end if;
+  if not rules.has_ended(new) then
+    perform rules.notify(n.person_id, 'Ask restored', new.ask_id)
+    from rules.notifications n
+    where n.ask_id = new.ask_id and n.kind = 'Ask removed' and n.sent_at is not null;
+    return null;
   end if;
+  perform rules.notify(
+    r.requester_id,
+    case when new.cancelled_at is null then 'Ask removed' else 'Ask cancelled' end::rules.notification_kind,
+    new.ask_id
+  )
+  from public.join_requests r
+  where r.ask_id = new.ask_id and r.status = 'Accepted' and not exists (
+    select from rules.notifications n
+    where n.ask_id = new.ask_id and n.person_id = r.requester_id
+      and n.kind = 'Ask restored' and n.sent_at is null
+  );
+  delete from rules.notifications n
+  where n.ask_id = new.ask_id and n.kind = 'Ask restored' and n.sent_at is null;
   return null;
 end
 $$;
@@ -434,11 +451,15 @@ begin
       'title', (select a.title from public.asks a where a.ask_id = notification.ask_id),
       'body', body,
       'data', jsonb_strip_nulls(jsonb_build_object(
+        -- So that the app doesn't open it for anyone who signs in on the phone later.
+        'person_id', notification.person_id,
         'kind', notification.kind,
         'ask_id', notification.ask_id,
         'join_request_id', notification.join_request_id
       )),
       'sound', 'default',
+      -- The app makes this channel before it asks for an address: see src/notifications/phone.ts.
+      'channelId', 'default',
       'priority', 'high',
       -- No use after a day.
       'ttl', 86400,

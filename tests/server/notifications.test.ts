@@ -44,7 +44,7 @@ test('an Asker is told of a new Join Request', async () => {
     {
       title: 'Beginner tennis',
       body: 'Bilal wants to join.',
-      data: { kind: 'Join Request', ask_id: ask, join_request_id: request },
+      data: { person_id: ayesha.id, kind: 'Join Request', ask_id: ask, join_request_id: request },
     },
   ];
   expect(await toldOn(phone, ayesha)).toEqual(told);
@@ -77,12 +77,12 @@ test('whoever sent a Join Request is told that it was accepted or declined', asy
     {
       title: 'Beginner tennis',
       body: 'Ayesha accepted your Join Request.',
-      data: { kind: 'Accepted', ask_id: first, join_request_id: accepted },
+      data: { person_id: bilal.id, kind: 'Accepted', ask_id: first, join_request_id: accepted },
     },
     {
       title: 'Beginner tennis',
       body: 'Ayesha declined your Join Request.',
-      data: { kind: 'Declined', ask_id: second, join_request_id: declined },
+      data: { person_id: bilal.id, kind: 'Declined', ask_id: second, join_request_id: declined },
     },
   ]);
 });
@@ -99,7 +99,7 @@ test('Buddies are told once of everything that several edits changed, but never 
     {
       title: 'Beginner tennis',
       body: 'Ayesha changed the place, the meeting point and the details.',
-      data: { kind: 'Ask changed', ask_id: ask },
+      data: { person_id: bilal.id, kind: 'Ask changed', ask_id: ask },
     },
   ]);
   expect(await toldOn(ayeshas, ayesha)).toEqual([]);
@@ -149,7 +149,7 @@ test('Buddies are told that an Ask is cancelled, and not of changes before that'
     {
       title: 'Beginner tennis',
       body: 'Ayesha cancelled this Ask.',
-      data: { kind: 'Ask cancelled', ask_id: ask },
+      data: { person_id: bilal.id, kind: 'Ask cancelled', ask_id: ask },
     },
   ]);
   expect(await saidOn(ayeshas, ayesha)).toEqual(['Ayesha wants to join.']);
@@ -173,7 +173,7 @@ test('a ban or a correction that cancels an Ask looks like its Asker cancelling 
     {
       title: 'Beginner tennis',
       body: 'Ayesha cancelled this Ask.',
-      data: { kind: 'Ask cancelled', ask_id: banned.ask },
+      data: { person_id: banned.bilal.id, kind: 'Ask cancelled', ask_id: banned.ask },
     },
   ]);
   expect(await saidOn(saras, sara)).toEqual(['Ayesha cancelled this Ask.']);
@@ -188,7 +188,7 @@ test('Buddies are told that Along removed an Ask, and only that if its Asker is 
     {
       title: 'Beginner tennis',
       body: 'Along removed this Ask.',
-      data: { kind: 'Ask removed', ask_id: ask },
+      data: { person_id: bilal.id, kind: 'Ask removed', ask_id: ask },
     },
   ];
   expect(await toldOn(bilals, bilal)).toEqual(told);
@@ -211,6 +211,53 @@ test('an Ask that is only hidden, or restored at once, tells nobody', async () =
   expect(await toldOn(bilals, bilal)).toEqual([]);
 });
 
+test('Buddies who were told an Ask was removed are told when it’s restored', async () => {
+  const { ayesha, bilal, ask, ayeshas, bilals } = await askWithBuddy();
+  const founder = await admin();
+  await removeAsk(founder, ask).throwOnError();
+  await toldOn(bilals, bilal);
+  await restoreAsk(founder, ask).throwOnError();
+
+  expect((await toldOn(bilals, bilal)).slice(1)).toEqual([
+    {
+      title: 'Beginner tennis',
+      body: 'Along restored this Ask, so it’s back on.',
+      data: { person_id: bilal.id, kind: 'Ask restored', ask_id: ask },
+    },
+  ]);
+  expect(await toldOn(ayeshas, ayesha)).toEqual([]);
+  // Removed again and restored before they hear of it, then removed for longer.
+  await removeAsk(founder, ask).throwOnError();
+  await restoreAsk(founder, ask).throwOnError();
+  expect(await saidOn(bilals, bilal)).toHaveLength(2);
+  await removeAsk(founder, ask).throwOnError();
+  expect((await saidOn(bilals, bilal)).slice(2)).toEqual(['Along removed this Ask.']);
+});
+
+test('nobody is told that an Ask was restored once it’s off again or has started', async () => {
+  const startsAt = '2027-03-01T15:00:00Z';
+  const cancelled = await askWithBuddy();
+  const removed = await askWithBuddy();
+  const started = await askWithBuddy({ kind: 'One-off', starts_at: startsAt });
+  const founder = await admin();
+  const all = [cancelled, removed, started];
+  for (const { ask, bilal, bilals } of all) {
+    await removeAsk(founder, ask).throwOnError();
+    expect(await saidOn(bilals, bilal)).toEqual(['Along removed this Ask.']);
+  }
+
+  await restoreAsk(founder, cancelled.ask).throwOnError();
+  await cancelAsk(cancelled.ayesha, cancelled.ask).throwOnError();
+  await restoreAsk(founder, removed.ask).throwOnError();
+  await removeAsk(founder, removed.ask).throwOnError();
+  await setClock(startsAt);
+  await restoreAsk(founder, started.ask).throwOnError();
+
+  const said = await Promise.all(all.map(({ bilals, bilal }) => saidOn(bilals, bilal)));
+  // As far as they know, it has been off all along.
+  expect(said).toEqual(all.map(() => ['Along removed this Ask.']));
+});
+
 test('someone the Asker removes is told, and hears nothing of the Ask after that', async () => {
   const { ayesha, bilal, ask, request, bilals } = await askWithBuddy();
   await editAsk(ayesha, ask, { buddies_needed: 3, details: 'Bring water' });
@@ -223,7 +270,7 @@ test('someone the Asker removes is told, and hears nothing of the Ask after that
     {
       title: 'Beginner tennis',
       body: 'Ayesha removed you from this Ask.',
-      data: { kind: 'Removed', ask_id: ask, join_request_id: request },
+      data: { person_id: bilal.id, kind: 'Removed', ask_id: ask, join_request_id: request },
     },
   ]);
 });
@@ -285,7 +332,7 @@ test('only whoever did the blocking is warned of a Buddy they’ve blocked, with
     {
       title: 'Beginner tennis',
       body: 'Someone you’ve blocked is also in this Ask.',
-      data: { kind: 'Blocked Buddy', ask_id: ask },
+      data: { person_id: bilal.id, kind: 'Blocked Buddy', ask_id: ask },
     },
   ]);
   expect(await saidOn(saras, sara)).toEqual(['Ayesha accepted your Join Request.']);

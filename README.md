@@ -25,7 +25,7 @@ npm run android    # opens the app on an Android emulator or a phone connected b
 npm run ios        # opens the app on an iOS simulator
 ```
 
-To use a phone without a cable, run `npm start` and scan the code. Either way, the phone must be on the same Wi-Fi as the computer.
+To use a phone without a cable, run `npm start` and scan the code. Notifications can't arrive in Expo Go. Either way, the phone must be on the same Wi-Fi as the computer.
 
 Reports are reviewed on [the admin page](docs/admin-page.md), which `npm run admin` opens at http://localhost:5180.
 
@@ -76,7 +76,9 @@ To run every file one at a time, for example to see whether a failure comes from
 
 ### App tests
 
-`tests/app` holds a few [Maestro](https://docs.maestro.dev) journeys that tap through the app. Rules belong in server tests; these only prove the app and server work together. `tap-through.sh` runs them in order, as each carries on from the one before, and `steps` holds what they share.
+What the app decides by itself, such as which screen a notification opens, can be tested without a phone: those are the `.test.ts` files in `tests/app`, which `npm run test:server` runs too.
+
+`tests/app` also holds a few [Maestro](https://docs.maestro.dev) journeys that tap through the app. Rules belong in server tests; these only prove the app and server work together. `tap-through.sh` runs them in order, as each carries on from the one before, and `steps` holds what they share.
 
 ## Stand-ins for the outside world
 
@@ -103,6 +105,7 @@ Functions are sent separately: `npx supabase functions deploy my-picture my-phon
 | `src/server/operations.ts` | Everything the app can ask the server to do, apart from signing in (`src/auth`) |
 | `src/asks` | How Asks and Join Requests are shown, loading and filtering the Feed, and the form for posting or editing an Ask |
 | `src/chats` | How chats are shown, hearing at once when one changes or the person is suspended, banned or let back in, and messages on their way |
+| `src/notifications` | Offering notifications, telling the server about the phone, and opening the right screen when one is tapped ([Notifications](docs/notifications.md)) |
 | `src/profile` | Whether someone has a profile, or is suspended or banned, which decides the screens they can reach, the fields for filling one in, choosing a picture, asking for one where it's needed, opening Social Links, and blocking someone |
 | `src/reports` | Ways to report a profile, an Ask or a message |
 | `src/theme.ts` | The palette and fonts |

@@ -47,6 +47,14 @@ export async function updateMyProfile(edits: Operations['update_my_profile']['Ar
   await server.rpc('update_my_profile', edits).throwOnError();
 }
 
+/**
+ * Sends the person's notifications to this phone, given the address Expo gave it, until they sign
+ * out on it. Keeping it again changes nothing.
+ */
+export async function keepMyPhone(phoneToken: string) {
+  await server.rpc('keep_my_phone', { phone_token: phoneToken }).throwOnError();
+}
+
 /** Someone's profile as other people see it. Null if it isn't available to this person. */
 export async function getProfile(personId: string) {
   const { data } = await server

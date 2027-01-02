@@ -5,6 +5,7 @@ import { Button } from '@/components/button';
 import { PersonPicture } from '@/components/person-picture';
 import { TabScreen } from '@/components/tab-screen';
 import { Body, ErrorText, Note } from '@/components/text';
+import { useNotifications } from '@/notifications/notifications';
 import { isVerified } from '@/profile/is-verified';
 import { useMyProfile } from '@/profile/my-profile';
 import { hasSocialLinks, SocialLinks } from '@/profile/social-links';
@@ -16,6 +17,8 @@ export default function Profile() {
   const [email, setEmail] = useState<string>();
   const loading = useAction();
   const signingOut = useAction();
+  const turningOn = useAction();
+  const { canTurnOn, turnOn } = useNotifications();
   const load = loading.run;
 
   useEffect(() => {
@@ -27,7 +30,7 @@ export default function Profile() {
   if (!profile) return null;
 
   const verified = isVerified(profile);
-  const error = loading.error ?? signingOut.error;
+  const error = loading.error ?? turningOn.error ?? signingOut.error;
   return (
     <TabScreen title={profile.first_name} isVerified={verified}>
       <PersonPicture
@@ -78,6 +81,17 @@ export default function Profile() {
         kind="outline"
         onPress={() => router.push('/blocked-people')}
       />
+      {canTurnOn && (
+        <>
+          <Button
+            label="Turn on notifications"
+            kind="outline"
+            disabled={turningOn.busy}
+            onPress={() => turningOn.run(turnOn)}
+          />
+          <Note>Hear when someone wants to join, accepts you, or writes in a chat.</Note>
+        </>
+      )}
       {email && <Note>Signed in as {email}. Nobody else sees this.</Note>}
       {error && <ErrorText>{error}</ErrorText>}
       <Button

@@ -16,6 +16,7 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-font',
+    'expo-notifications',
     ['expo-splash-screen', { backgroundColor: '#ffc21a' }],
     [
       'expo-image-picker',

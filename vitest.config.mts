@@ -26,6 +26,11 @@ export default defineConfig({
     projects: [
       {
         extends: true,
+        // What the app decides by itself. Needs no server, but shares the setup that looks for one.
+        test: { name: 'app', include: ['tests/app/**/*.test.ts'], sequence: { groupOrder: 1 } },
+      },
+      {
+        extends: true,
         test: {
           name: 'together',
           include: ['tests/server/**/*.test.ts'],

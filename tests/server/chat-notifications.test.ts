@@ -27,15 +27,15 @@ test('everyone else in a chat is told who wrote, but not what', async () => {
   const [bilals, saras] = [await phoneOf(bilal), await phoneOf(sara)];
   await say(bilal, ask, 'Meet at Gate 2');
 
-  const told = [
+  const toldTo = (person: { id: string }) => [
     {
       title: 'Beginner tennis',
       body: 'Bilal wrote in the chat.',
-      data: { kind: 'Message', ask_id: ask },
+      data: { person_id: person.id, kind: 'Message', ask_id: ask },
     },
   ];
-  expect(await toldOn(phone, ayesha)).toEqual(told);
-  expect(await toldOn(saras, sara)).toEqual(told);
+  expect(await toldOn(phone, ayesha)).toEqual(toldTo(ayesha));
+  expect(await toldOn(saras, sara)).toEqual(toldTo(sara));
   expect(await toldOn(bilals, bilal)).toEqual([]);
 });
 

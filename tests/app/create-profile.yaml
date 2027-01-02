@@ -1,8 +1,12 @@
 appId: com.abubakrch.along
 name: Signing in and creating a profile reaches the Feed
 ---
+# Allowed from the start, so that neither Along's offer of notifications nor Android's own question
+# ever covers a screen.
 - launchApp:
     clearState: true
+    permissions:
+      all: allow
 - tapOn: "Continue with Google"
 - extendedWaitUntil:
     visible: "Create your profile"
