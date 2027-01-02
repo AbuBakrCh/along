@@ -5,12 +5,17 @@ import type { ChangeProps } from '@/asks/use-changes';
 import { Button } from '@/components/button';
 import { Body, ErrorText, Note } from '@/components/text';
 import { confirm } from '@/confirm';
-import { leaveAsk, withdrawJoinRequest, type MyJoinRequest } from '@/server/operations';
+import {
+  leaveAsk,
+  stopSharingLinksWithAsker,
+  withdrawJoinRequest,
+  type MyJoinRequest,
+} from '@/server/operations';
 import { colors } from '@/theme';
 
 type MyRequestCardProps = ChangeProps & { request: MyJoinRequest };
 
-/** A Join Request the person sent: its Ask, what became of it, and a way to withdraw it or leave. */
+/** A Join Request the person sent: its Ask, what became of it, and ways to withdraw it, leave or stop sharing. */
 export function MyRequestCard({ request, busy, error, onChange }: MyRequestCardProps) {
   const amBuddy = isBuddy(request.status, request.ask_status);
   // Anyone who was still counting on it, rather than those already out of it.
@@ -37,6 +42,15 @@ export function MyRequestCard({ request, busy, error, onChange }: MyRequestCardP
       </Body>
       <Note>You said: {request.message}</Note>
       {error && <ErrorText>{error}</ErrorText>}
+      {request.is_sharing_links && (
+        <Button
+          // Its Asker's name is missing if the Ask isn't available to them any more.
+          label={`Stop sharing my Social Links with ${request.asker_first_name ?? 'the Asker'} in this Ask`}
+          kind="outline"
+          disabled={busy}
+          onPress={() => onChange(stopSharingLinksWithAsker)}
+        />
+      )}
       {request.status === 'Waiting' && (
         <Button
           label="Withdraw"

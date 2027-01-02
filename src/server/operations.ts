@@ -120,7 +120,10 @@ export type AskStatus = Database['public']['Enums']['ask_status'];
 export type AskPage = Operations['get_ask']['Returns'][number];
 export type MyAsk = Operations['get_my_asks']['Returns'][number];
 /** What any list shows of an Ask. */
-export type AskSummary = Omit<MyAsk, 'status' | 'expires_at' | 'has_chat'>;
+export type AskSummary = Omit<
+  MyAsk,
+  'status' | 'expires_at' | 'has_chat' | 'is_sharing_links'
+>;
 
 /** What an Asker fills in. */
 export type AskDetails = Operations['post_ask']['Args'];
@@ -184,7 +187,7 @@ export async function getAsk(askId: string): Promise<AskPage | null> {
 export type JoinRequestStatus = Database['public']['Enums']['join_request_status'];
 /**
  * A Join Request the person sent. Everything about its Ask is null if they can no longer
- * see it.
+ * see it, even while its Asker still sees their Social Links.
  */
 export type MyJoinRequest = Operations['get_my_join_requests']['Returns'][number];
 /** A Join Request to one of the person's own Asks. */
@@ -225,6 +228,21 @@ export async function leaveAsk(askId: string) {
 /** Takes away the place of whoever sent a Join Request. They can't send that Ask another. */
 export async function removeBuddy(joinRequestId: string) {
   await server.rpc('remove_buddy', { join_request_id: joinRequestId }).throwOnError();
+}
+
+/** Stops the Buddies of one of the person's Asks seeing their Social Links. */
+export async function stopSharingLinksWithBuddies(askId: string) {
+  await server.rpc('stop_sharing_links_with_buddies', { ask_id: askId }).throwOnError();
+}
+
+/**
+ * Stops the Asker seeing the Social Links the person shared in a Join Request. They can't be
+ * shared in it again.
+ */
+export async function stopSharingLinksWithAsker(joinRequestId: string) {
+  await server
+    .rpc('stop_sharing_links_with_asker', { join_request_id: joinRequestId })
+    .throwOnError();
 }
 
 /** The Join Requests the person sent, whatever became of them. */

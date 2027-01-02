@@ -25,6 +25,7 @@ test('someone who sends a Join Request sees it waiting, and the Asker sees who t
       join_request_id: joinRequestId,
       status: 'Waiting',
       message: 'I have a spare racket.',
+      is_sharing_links: false,
       ask_id: askId,
       title: 'Beginner tennis',
       category: 'Sports',

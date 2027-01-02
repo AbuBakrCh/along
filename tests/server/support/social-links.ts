@@ -25,8 +25,8 @@ export async function myLinks(person: Person) {
 export const noLinks = { facebook: null, instagram: null };
 
 /** A new person who has both Social Links and a picture, so they can post Asks and join them. */
-export async function personWithLinks() {
-  const person = await personWithPicture();
+export async function personWithLinks(details?: Parameters<typeof personWithPicture>[0]) {
+  const person = await personWithPicture(details);
   const refusal = await saveLinks(person, {
     facebook_link: 'facebook.com/ayesha',
     instagram_link: 'instagram.com/ayesha',
@@ -53,3 +53,11 @@ export const bothLinks = {
 /** Sends a Join Request that shares the person's Social Links with the Asker, and gives its id. */
 export const askToJoinSharingLinks = (person: Person, askId: string) =>
   askToJoin(person, askId, undefined, true);
+
+/** Stops an Ask's Buddies seeing its Asker's Social Links. */
+export const stopSharingWithBuddies = (asker: Pick<Person, 'rpc'>, askId: string) =>
+  asker.rpc('stop_sharing_links_with_buddies', { ask_id: askId });
+
+/** Stops an Asker seeing the Social Links that someone shared with them in a Join Request. */
+export const stopSharingWithAsker = (person: Pick<Person, 'rpc'>, joinRequestId: string) =>
+  person.rpc('stop_sharing_links_with_asker', { join_request_id: joinRequestId });

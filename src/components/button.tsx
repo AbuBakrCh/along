@@ -32,6 +32,6 @@ const styles = StyleSheet.create({
   sun: { backgroundColor: colors.sun, borderColor: colors.sun },
   pressed: { opacity: 0.8 },
   disabled: { opacity: 0.55 },
-  label: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.card },
+  label: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.card, textAlign: 'center' },
   darkLabel: { color: colors.ink },
 });

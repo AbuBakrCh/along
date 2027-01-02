@@ -306,7 +306,7 @@ isOneToOne: false
                            },
 "get_my_asks":
 { Args: Record<PropertyKey, never>; Returns: {
-              "ask_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"expires_at": string,"has_chat": boolean,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"spots_left": number,"starts_at": string,"status": Database["public"]['Enums']["ask_status"],"title": string
+              "ask_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"expires_at": string,"has_chat": boolean,"is_sharing_links": boolean,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"spots_left": number,"starts_at": string,"status": Database["public"]['Enums']["ask_status"],"title": string
             }[]
                            },
 "get_my_chats":
@@ -316,7 +316,7 @@ isOneToOne: false
                            },
 "get_my_join_requests":
 { Args: Record<PropertyKey, never>; Returns: {
-              "ask_id": string,"ask_status": Database["public"]['Enums']["ask_status"],"asker_first_name": string,"asker_is_verified": boolean,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"distance_km": number,"join_request_id": string,"kind": Database["public"]['Enums']["ask_kind"],"message": string,"neighbourhood": string,"online": boolean,"spots_left": number,"starts_at": string,"status": Database["public"]['Enums']["join_request_status"],"title": string
+              "ask_id": string,"ask_status": Database["public"]['Enums']["ask_status"],"asker_first_name": string,"asker_is_verified": boolean,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"distance_km": number,"is_sharing_links": boolean,"join_request_id": string,"kind": Database["public"]['Enums']["ask_kind"],"message": string,"neighbourhood": string,"online": boolean,"spots_left": number,"starts_at": string,"status": Database["public"]['Enums']["join_request_status"],"title": string
             }[]
                            },
 "get_my_profile":
@@ -382,6 +382,12 @@ isOneToOne: false
                            },
 "start_picture":
 { Args: { "person_id": string }; Returns: string
+                           },
+"stop_sharing_links_with_asker":
+{ Args: { "join_request_id": string }; Returns: undefined
+                           },
+"stop_sharing_links_with_buddies":
+{ Args: { "ask_id": string }; Returns: undefined
                            },
 "try_phone_code":
 { Args: { "person_id": string }; Returns: Json

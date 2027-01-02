@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { cancelAsk, editAsk, postAsk } from './support/asks';
+import { cancelAsk, editAsk, postAsk, underMyAsks } from './support/asks';
 import {
   accept,
   askToJoin,
@@ -7,9 +7,10 @@ import {
   decline,
   leave,
   remove,
+  sentBy,
   withdraw,
 } from './support/join-requests';
-import { personWithProfile, type Person } from './support/people';
+import { personWithProfile, signedOutPerson, type Person } from './support/people';
 import { personWithPicture } from './support/pictures';
 import {
   askToJoinSharingLinks,
@@ -19,7 +20,10 @@ import {
   noLinks,
   personWithLinks,
   saveLinks,
+  stopSharingWithAsker,
+  stopSharingWithBuddies,
 } from './support/social-links';
+import { setClock } from './support/stand-ins';
 
 // Anyone who posts or joins an Ask needs a picture, and the first one the server makes is slow.
 vi.setConfig({ testTimeout: 60_000 });
@@ -268,4 +272,159 @@ test('only its Asker is told whether an Ask shares their Social Links', async ()
 
   expect(await told(ayesha)).toBe(true);
   expect(await told(bilal)).toBeNull();
+});
+
+test('an Asker can stop sharing their Social Links with an Ask’s Buddies, who keep their places', async () => {
+  const ayesha = await personWithLinks();
+  const bilal = await personWithPicture();
+  const askId = await postAsk(ayesha, { shares_links: true });
+  await becomeBuddy(bilal, askId, ayesha);
+  expect(await underMyAsks(ayesha, askId)).toMatchObject({ is_sharing_links: true });
+
+  await stopSharingWithBuddies(ayesha, askId).throwOnError();
+
+  expect(await linksOf(ayesha, bilal)).toEqual(noLinks);
+  expect(await underMyAsks(ayesha, askId)).toMatchObject({ is_sharing_links: false });
+  expect(await sentBy(bilal)).toMatchObject([{ status: 'Accepted' }]);
+  expect(await myLinks(ayesha)).toEqual(bothLinks);
+});
+
+test.for(['Waiting', 'Accepted'] as const)(
+  'someone whose Join Request is %s can stop sharing their Social Links with its Asker',
+  async (status) => {
+    const ayesha = await personWithPicture();
+    const bilal = await personWithLinks();
+    const joinRequestId = await askToJoinSharingLinks(bilal, await postAsk(ayesha));
+    if (status === 'Accepted') await accept(ayesha, joinRequestId).throwOnError();
+    expect(await sentBy(bilal)).toMatchObject([{ is_sharing_links: true }]);
+
+    await stopSharingWithAsker(bilal, joinRequestId).throwOnError();
+
+    expect(await linksOf(bilal, ayesha)).toEqual(noLinks);
+    expect(await sentBy(bilal)).toMatchObject([{ status, is_sharing_links: false }]);
+    expect(await myLinks(bilal)).toEqual(bothLinks);
+  },
+);
+
+test.for(['closed', 'started', 'expired'] as const)(
+  'both sides can stop sharing their Social Links after an Ask has %s',
+  async (ending) => {
+    await setClock('2027-03-01T12:00:00Z');
+    const ayesha = await personWithLinks();
+    const bilal = await personWithLinks();
+    const hina = await personWithLinks();
+    const askId = await postAsk(ayesha, {
+      shares_links: true,
+      buddies_needed: 2,
+      ...(ending === 'started' && { kind: 'One-off', starts_at: '2027-03-02T12:00:00Z' }),
+    });
+    const bilals = await askToJoinSharingLinks(bilal, askId);
+    await accept(ayesha, bilals).throwOnError();
+    const hinas = await askToJoinSharingLinks(hina, askId);
+    if (ending === 'closed') await ayesha.rpc('close_ask', { ask_id: askId }).throwOnError();
+    else await setClock('2027-03-20T12:00:00Z');
+    expect(await linksOf(ayesha, bilal)).toEqual(bothLinks);
+    expect(await linksOf(bilal, ayesha)).toEqual(bothLinks);
+    expect(await linksOf(hina, ayesha)).toEqual(bothLinks);
+    expect(await underMyAsks(ayesha, askId)).toMatchObject({ is_sharing_links: true });
+    for (const person of [bilal, hina]) {
+      expect(await sentBy(person)).toMatchObject([{ is_sharing_links: true }]);
+    }
+
+    await stopSharingWithBuddies(ayesha, askId).throwOnError();
+    await stopSharingWithAsker(bilal, bilals).throwOnError();
+    await stopSharingWithAsker(hina, hinas).throwOnError();
+
+    expect(await linksOf(ayesha, bilal)).toEqual(noLinks);
+    expect(await linksOf(bilal, ayesha)).toEqual(noLinks);
+    expect(await linksOf(hina, ayesha)).toEqual(noLinks);
+  },
+);
+
+test('only the person sharing their Social Links can stop it, and stopping again changes nothing', async () => {
+  const ayesha = await personWithLinks();
+  const bilal = await personWithLinks();
+  const askId = await postAsk(ayesha, { shares_links: true });
+  const joinRequestId = await askToJoinSharingLinks(bilal, askId);
+  await accept(ayesha, joinRequestId).throwOnError();
+
+  for (const [other, id] of [[bilal, askId], [ayesha, crypto.randomUUID()]] as const) {
+    const refused = await stopSharingWithBuddies(other, id);
+    expect(refused.error?.message).toBe('This Ask isn’t available.');
+  }
+  for (const [other, id] of [[ayesha, joinRequestId], [bilal, crypto.randomUUID()]] as const) {
+    const refused = await stopSharingWithAsker(other, id);
+    expect(refused.error?.message).toBe('This Join Request isn’t available.');
+  }
+  for (const signedOut of [
+    await stopSharingWithBuddies(signedOutPerson(), askId),
+    await stopSharingWithAsker(signedOutPerson(), joinRequestId),
+  ]) {
+    expect(signedOut.error?.message).toMatch(/permission denied/);
+  }
+  expect(await linksOf(ayesha, bilal)).toEqual(bothLinks);
+  expect(await linksOf(bilal, ayesha)).toEqual(bothLinks);
+
+  for (let times = 0; times < 2; times++) {
+    await stopSharingWithBuddies(ayesha, askId).throwOnError();
+    await stopSharingWithAsker(bilal, joinRequestId).throwOnError();
+    expect(await linksOf(ayesha, bilal)).toEqual(noLinks);
+    expect(await linksOf(bilal, ayesha)).toEqual(noLinks);
+  }
+});
+
+test('stopping in one Ask leaves Social Links shared in another', async () => {
+  const ayesha = await personWithLinks();
+  const bilal = await personWithLinks();
+  const [one, other] = [
+    await postAsk(ayesha, { shares_links: true }),
+    await postAsk(ayesha, { shares_links: true }),
+  ];
+  const inOne = await askToJoinSharingLinks(bilal, one);
+  const inOther = await askToJoinSharingLinks(bilal, other);
+  await accept(ayesha, inOne).throwOnError();
+  await accept(ayesha, inOther).throwOnError();
+
+  await stopSharingWithBuddies(ayesha, one).throwOnError();
+  await stopSharingWithAsker(bilal, inOne).throwOnError();
+
+  expect(await linksOf(ayesha, bilal)).toEqual(bothLinks);
+  expect(await linksOf(bilal, ayesha)).toEqual(bothLinks);
+  await stopSharingWithBuddies(ayesha, other).throwOnError();
+  await stopSharingWithAsker(bilal, inOther).throwOnError();
+  expect(await linksOf(ayesha, bilal)).toEqual(noLinks);
+  expect(await linksOf(bilal, ayesha)).toEqual(noLinks);
+});
+
+test('someone an Ask’s new limits leave out can still stop sharing their Social Links with its Asker', async () => {
+  const ayesha = await personWithPicture({ gender: 'Woman' });
+  const bilal = await personWithLinks({ gender: 'Man' });
+  const askId = await postAsk(ayesha);
+  const joinRequestId = await askToJoinSharingLinks(bilal, askId);
+  await editAsk(ayesha, askId, { same_gender: true });
+  expect(await sentBy(bilal)).toMatchObject([{ ask_id: null, is_sharing_links: true }]);
+  expect(await linksOf(bilal, ayesha)).toEqual(bothLinks);
+
+  await stopSharingWithAsker(bilal, joinRequestId).throwOnError();
+
+  expect(await linksOf(bilal, ayesha)).toEqual(noLinks);
+});
+
+test('nobody is told they’re sharing Social Links when no one gets them', async () => {
+  const ayesha = await personWithLinks();
+  const bilal = await personWithLinks();
+  // Nobody has joined this one.
+  const withoutBuddies = await postAsk(ayesha, { shares_links: true });
+  const cancelled = await postAsk(ayesha, { shares_links: true });
+  await accept(ayesha, await askToJoinSharingLinks(bilal, cancelled)).throwOnError();
+  await cancelAsk(ayesha, cancelled).throwOnError();
+  // Neither has a link any more.
+  const kept = await postAsk(ayesha, { shares_links: true });
+  await accept(ayesha, await askToJoinSharingLinks(bilal, kept)).throwOnError();
+  for (const person of [ayesha, bilal]) await saveLinks(person, {});
+
+  for (const askId of [withoutBuddies, cancelled, kept]) {
+    expect(await underMyAsks(ayesha, askId)).toMatchObject({ is_sharing_links: false });
+  }
+  expect((await sentBy(bilal)).map((request) => request.is_sharing_links)).toEqual([false, false]);
 });

@@ -12,6 +12,7 @@ import {
   cancelAsk,
   closeAsk,
   renewAsk,
+  stopSharingLinksWithBuddies,
   type MyAsk,
   type ReceivedRequest as Request,
 } from '@/server/operations';
@@ -104,6 +105,14 @@ export function MyAskCard({ ask, requests, changesTo }: MyAskCardProps) {
           ))}
           {error && <ErrorText>{error}</ErrorText>}
           {changes}
+          {ask.is_sharing_links && (
+            <Button
+              label="Stop sharing my Social Links with my Buddies in this Ask"
+              kind="outline"
+              disabled={busy}
+              onPress={() => onChange(stopSharingLinksWithBuddies)}
+            />
+          )}
           {canCancel && (
             <Button label="Cancel Ask" kind="outline" disabled={busy} onPress={confirmCancel} />
           )}
