@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import { useChanges } from '@/asks/use-changes';
+import { useChanges } from '@/use-changes';
 import { WithBlueCheck } from '@/components/blue-check';
 import { Button } from '@/components/button';
 import { FormScreen } from '@/components/form-screen';
@@ -20,7 +20,8 @@ export default function BlockedPeople() {
     <FormScreen title="Blocked people">
       <LoadStatus loaded={loaded} />
       {people?.length === 0 && (
-        <Note>You haven’t blocked anyone. You can block someone from their profile or Ask.</Note>
+        <Note>You haven’t blocked anyone. You can block someone from their profile or Ask. In a chat,
+          tap their name.</Note>
       )}
       {people && people.length > 0 && (
         <Note>

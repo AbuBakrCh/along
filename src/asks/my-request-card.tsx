@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { AskCard } from '@/asks/ask-card';
 import { describeCancelled, describeSpots, isBuddy, joinRequestStatuses } from '@/asks/describe-ask';
-import type { ChangeProps } from '@/asks/use-changes';
+import type { ChangeProps } from '@/use-changes';
 import { Button } from '@/components/button';
 import { Body, ErrorText, Note } from '@/components/text';
 import { confirm } from '@/confirm';

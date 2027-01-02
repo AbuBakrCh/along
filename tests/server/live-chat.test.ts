@@ -1,14 +1,12 @@
 import { expect, test, vi } from 'vitest';
 import { cancelAsk, postAsk } from './support/asks';
-import { hearChanges, hears, say } from './support/chats';
+import { aMoment, hearChanges, hears, say } from './support/chats';
 import { becomeBuddy, leave, remove } from './support/join-requests';
 import { signedInPerson, signedOutPerson } from './support/people';
 import { personWithPicture } from './support/pictures';
 
 // Everyone here needs a picture, and the first one the server makes is slow.
 vi.setConfig({ testTimeout: 60_000 });
-
-const aMoment = () => new Promise((resolve) => setTimeout(resolve, 1000));
 
 test('everyone in a chat hears at once that it has changed, and former Buddies don’t', async () => {
   const ayesha = await personWithPicture();

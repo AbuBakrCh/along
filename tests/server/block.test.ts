@@ -2,11 +2,8 @@ import { expect, test, vi } from 'vitest';
 import { block, blockedBy, profileFor, unblock } from './support/blocks';
 import { personWithProfile, signedInPerson, signedOutPerson } from './support/people';
 import { confirmNumber } from './support/phones';
-import { setClock } from './support/stand-ins';
 
 vi.setConfig({ testTimeout: 60_000 });
-
-const noProfile = 'This profile isn’t available.';
 
 test('blocking someone hides each person’s profile from the other, until they’re unblocked', async () => {
   const ayesha = await personWithProfile();
@@ -34,9 +31,7 @@ test('someone sees whom they have blocked, latest first, and nobody sees who blo
   const bilal = await personWithProfile({ first_name: 'Bilal' });
   const hina = await personWithProfile({ first_name: 'Hina' });
   await confirmNumber(hina);
-  await setClock('2027-03-01T12:00:00Z');
   await block(ayesha, bilal).throwOnError();
-  await setClock('2027-03-02T12:00:00Z');
   await block(ayesha, hina).throwOnError();
 
   expect(await blockedBy(ayesha)).toEqual([
@@ -69,22 +64,49 @@ test('someone blocked can’t undo it, or learn of it by blocking back', async (
 
   // Just as for someone who isn't on Along.
   for (const id of [ayesha.id, crypto.randomUUID()]) {
-    expect((await block(bilal, { id })).error?.message).toBe(noProfile);
-    expect((await unblock(bilal, { id })).error).toBeNull();
+    await unblock(bilal, { id }).throwOnError();
+    await block(bilal, { id }).throwOnError();
+    expect(await blockedBy(bilal)).toEqual([]);
+    expect(await profileFor(bilal, { id })).toBeNull();
   }
-
-  expect(await blockedBy(bilal)).toEqual([]);
-  expect(await profileFor(bilal, ayesha)).toBeNull();
 });
 
-test('only one of two people who block each other at the same moment does', async () => {
+test('blocking back counts once the first block is undone', async () => {
+  const ayesha = await personWithProfile();
+  const bilal = await personWithProfile();
+  await block(ayesha, bilal).throwOnError();
+  await block(bilal, ayesha).throwOnError();
+  // She isn't told either, and can still undo hers.
+  expect(await blockedBy(ayesha)).toMatchObject([{ person_id: bilal.id }]);
+
+  await unblock(ayesha, bilal).throwOnError();
+
+  expect(await blockedBy(bilal)).toMatchObject([{ person_id: ayesha.id }]);
+  for (const [viewer, person] of [[ayesha, bilal], [bilal, ayesha]]) {
+    expect(await profileFor(viewer, person)).toBeNull();
+  }
+
+  await unblock(bilal, ayesha).throwOnError();
+  expect(await profileFor(ayesha, bilal)).not.toBeNull();
+});
+
+test('if two people block each other at the same moment, each can undo theirs in turn', async () => {
   const ayesha = await personWithProfile();
   const bilal = await personWithProfile();
 
-  const answers = await Promise.all([block(ayesha, bilal), block(bilal, ayesha)]);
+  await Promise.all([
+    block(ayesha, bilal).throwOnError(),
+    block(bilal, ayesha).throwOnError(),
+  ]);
 
-  expect(answers.map(({ error }) => error?.message).filter(Boolean)).toEqual([noProfile]);
-  expect([...(await blockedBy(ayesha)), ...(await blockedBy(bilal))]).toHaveLength(1);
+  const [first, second] = (await blockedBy(ayesha)).length ? [ayesha, bilal] : [bilal, ayesha];
+  expect(await blockedBy(first)).toHaveLength(1);
+  expect(await blockedBy(second)).toEqual([]);
+  await unblock(first, second).throwOnError();
+  expect(await profileFor(first, second)).toBeNull();
+  expect(await blockedBy(second)).toHaveLength(1);
+  await unblock(second, first).throwOnError();
+  expect(await profileFor(first, second)).not.toBeNull();
 });
 
 test('blocking needs a profile, and nobody can block themselves', async () => {
@@ -93,7 +115,8 @@ test('blocking needs a profile, and nobody can block themselves', async () => {
 
   expect((await block(ayesha, ayesha)).error?.message).toBe('You can’t block yourself.');
   expect((await block(withoutProfile, ayesha)).error?.message).toBe('Create your profile first.');
-  expect((await block(ayesha, withoutProfile)).error?.message).toBe(noProfile);
+  await block(ayesha, withoutProfile).throwOnError();
+  expect(await blockedBy(ayesha)).toEqual([]);
   for (const call of [block, unblock]) {
     expect((await call(signedOutPerson(), ayesha)).error?.message).toMatch(/permission denied/);
   }

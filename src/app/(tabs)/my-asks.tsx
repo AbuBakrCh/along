@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { MyAskCard } from '@/asks/my-ask-card';
 import { MyRequestCard } from '@/asks/my-request-card';
 import { PostAskButton } from '@/asks/post-ask-button';
-import { useChanges } from '@/asks/use-changes';
+import { useChanges } from '@/use-changes';
 import { Chips } from '@/components/fields';
 import { LoadStatus } from '@/components/load-status';
 import { TabScreen } from '@/components/tab-screen';

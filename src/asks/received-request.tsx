@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import type { ChangeProps } from '@/asks/use-changes';
+import type { ChangeProps } from '@/use-changes';
 import { Button } from '@/components/button';
 import { PersonRow } from '@/components/person-row';
 import { ErrorText, Note } from '@/components/text';

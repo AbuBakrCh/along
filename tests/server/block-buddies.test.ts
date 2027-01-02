@@ -1,15 +1,16 @@
 import { expect, test, vi } from 'vitest';
 import { cancelAsk, inFeed, meetingPointFor, postAsk } from './support/asks';
-import { block, unblock } from './support/blocks';
+import { block, blockBetween, eitherWay, profileFor, unblock } from './support/blocks';
 import {
+  aMoment,
   chatFor,
   chatsOf,
   hearChanges,
   hears,
-  messagesFor,
   peopleIn,
   readChat,
   say,
+  textsFor,
 } from './support/chats';
 import { accept, askToJoin, becomeBuddy, leave, sentBy } from './support/join-requests';
 import { copyOf, myPictureId, personWithPicture } from './support/pictures';
@@ -19,10 +20,6 @@ import type { Person } from './support/people';
 // Everyone here needs a picture, and the first one the server makes is slow.
 vi.setConfig({ testTimeout: 60_000 });
 
-const aMoment = () => new Promise((resolve) => setTimeout(resolve, 1000));
-
-const texts = async (person: Person, askId: string) =>
-  (await messagesFor(person, askId)).map(({ text }) => text);
 const idsIn = async (person: Person, askId: string) =>
   (await peopleIn(person, askId)).map((one) => one.person_id).sort();
 
@@ -47,9 +44,9 @@ test('two Buddies who are blocked both stay, but don’t see each other or each 
   await say(hina, askId, 'Later, from Hina');
   await say(bilal, askId, 'Later, from Bilal');
 
-  expect(await texts(bilal, askId)).toEqual(['Later, from Bilal', 'From Bilal', 'Hello']);
-  expect(await texts(hina, askId)).toEqual(['Later, from Hina', 'From Hina', 'Hello']);
-  expect(await texts(ayesha, askId)).toHaveLength(5);
+  expect(await textsFor(bilal, askId)).toEqual(['Later, from Bilal', 'From Bilal', 'Hello']);
+  expect(await textsFor(hina, askId)).toEqual(['Later, from Hina', 'From Hina', 'Hello']);
+  expect(await textsFor(ayesha, askId)).toHaveLength(5);
   expect(await idsIn(bilal, askId)).toEqual([ayesha.id, bilal.id].sort());
   expect(await idsIn(hina, askId)).toEqual([ayesha.id, hina.id].sort());
   expect(await idsIn(ayesha, askId)).toHaveLength(3);
@@ -61,7 +58,7 @@ test('two Buddies who are blocked both stay, but don’t see each other or each 
 
   await unblock(bilal, hina).throwOnError();
 
-  expect(await texts(bilal, askId)).toHaveLength(5);
+  expect(await textsFor(bilal, askId)).toHaveLength(5);
   expect(await idsIn(hina, askId)).toHaveLength(3);
 });
 
@@ -123,7 +120,7 @@ test('a cancelled Ask’s chat keeps blocked people apart too', async () => {
 
   await block(bilal, hina).throwOnError();
 
-  expect(await texts(bilal, askId)).toEqual([]);
+  expect(await textsFor(bilal, askId)).toEqual([]);
   expect(await idsIn(hina, askId)).toEqual([ayesha.id, hina.id].sort());
 });
 
@@ -148,6 +145,17 @@ test('the places an Ask has left don’t give away a Buddy who is blocked', asyn
   expect(await spotsFor(bilal)).toEqual([2, 2, 2]);
 });
 
+test('an Ask that is full only because of a blocked Buddy stays in the other Buddy’s Feed', async () => {
+  const { bilal, hina, askId } = await askWithTwoBuddies();
+  expect(await inFeed(bilal, askId)).toBeUndefined();
+
+  await block(hina, bilal).throwOnError();
+
+  // As it would be if she had left, so that it agrees with the places he's told are left.
+  expect(await inFeed(bilal, askId)).toMatchObject({ spots_left: 1, join_request_status: 'Accepted' });
+  expect(await inFeed(await personWithPicture(), askId)).toBeUndefined();
+});
+
 test('people who are blocked get neither copy of each other’s picture, even by its address', async () => {
   const { ayesha, bilal, hina } = await askWithTwoBuddies();
   const copies = async (viewer: Person, person: Person) => {
@@ -167,7 +175,7 @@ test('people who are blocked get neither copy of each other’s picture, even by
   }
 });
 
-test.for(['the Asker', 'the other person'])(
+eitherWay(
   'Social Links shared either way stop being shared if %s blocks, and nobody is told they still are',
   async (blocker) => {
     const ayesha = await personWithLinks();
@@ -181,17 +189,14 @@ test.for(['the Asker', 'the other person'])(
     await accept(ayesha, await askToJoinSharingLinks(hina, askId)).throwOnError();
     expect(await linksOf(ayesha, bilal)).toEqual(bothLinks);
 
-    const [by, whom] = blocker === 'the Asker' ? [ayesha, bilal] : [bilal, ayesha];
-    await block(by, whom).throwOnError();
+    const undo = await blockBetween(blocker, ayesha, bilal);
 
-    for (const [person, viewer] of [[ayesha, bilal], [bilal, ayesha]]) {
-      const { data } = await viewer.rpc('get_profile', { person_id: person.id }).throwOnError();
-      expect(data).toEqual([]);
-    }
+    expect(await profileFor(bilal, ayesha)).toBeNull();
+    expect(await profileFor(ayesha, bilal)).toBeNull();
     expect(await linksOf(ayesha, hina)).toEqual(bothLinks);
     expect(await linksOf(hina, ayesha)).toEqual(bothLinks);
 
-    await unblock(by, whom).throwOnError();
+    await undo();
     // He was no longer a Buddy, so hers need sharing again.
     expect((await linksOf(ayesha, bilal)).facebook).toBeNull();
   },
@@ -241,14 +246,14 @@ test('nobody hears about anything a person they’re blocked with does in a chat
   for (const heard of [ayeshas, bilals, hinas]) await hears(heard, askId);
 });
 
-test.for(['the Asker', 'the Buddy'])(
-  'if %s blocks the other, both hear at once that the chat has changed, and then only the Asker does',
+eitherWay(
+  'if %s blocks, both hear at once that the chat has changed, and then only the Asker does',
   async (blocker) => {
     const { ayesha, bilal, askId } = await askWithTwoBuddies();
     const ayeshas = await hearChanges(ayesha, ayesha.id);
     const bilals = await hearChanges(bilal, bilal.id);
 
-    await (blocker === 'the Asker' ? block(ayesha, bilal) : block(bilal, ayesha)).throwOnError();
+    await blockBetween(blocker, ayesha, bilal);
     for (const heard of [ayeshas, bilals]) await hears(heard, askId);
 
     await say(ayesha, askId);

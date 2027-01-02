@@ -27,6 +27,10 @@ export async function messagesFor(person: Person, askId: string) {
   return data;
 }
 
+/** What `messagesFor` gives, but only what was said. */
+export const textsFor = async (person: Person, askId: string) =>
+  (await messagesFor(person, askId)).map(({ text }) => text);
+
 /** Everyone in an Ask's chat, as someone in it sees them. */
 export async function peopleIn(person: Person, askId: string) {
   const { data } = await person.rpc('get_chat_people', { ask_id: askId }).throwOnError();
@@ -80,3 +84,6 @@ export async function hears(heard: string[] | null, askId: string) {
   await vi.waitUntil(() => heard!.includes(askId), { timeout: 10_000 });
   heard!.length = 0;
 }
+
+/** Long enough for any change so far to have been heard. */
+export const aMoment = () => new Promise((resolve) => setTimeout(resolve, 1000));

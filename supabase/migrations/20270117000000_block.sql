@@ -5,7 +5,8 @@
 create table public.blocks (
   blocker_id uuid not null references public.profiles (person_id) on delete cascade,
   blocked_id uuid not null references public.profiles (person_id) on delete cascade,
-  blocked_at timestamptz not null default outside.now(),
+  -- The order people were blocked in.
+  position bigint generated always as identity,
   primary key (blocker_id, blocked_id)
 );
 alter table public.blocks enable row level security;
@@ -45,7 +46,8 @@ as $$
 $$;
 
 -- Blocks someone, given their id. Any place either has in the other's Asks ends, for good. Blocking
--- them again changes nothing. The app shows these messages to people as they are.
+-- them again changes nothing. The app shows these messages to people as they are. Nothing says so if they
+-- aren't on Along, as someone who has blocked this person has to look the same.
 create function public.block_person(person_id uuid)
 returns void
 language plpgsql security definer set search_path = ''
@@ -64,26 +66,20 @@ begin
   -- end up with a place that this doesn't end. In the order other operations lock them: Asks first.
   perform from public.asks a where a.asker_id in (me, other)
   order by a.ask_id for no key update;
-  -- One at a time for each person, or two could block each other at once.
+  -- One at a time for each person, so that if two block each other, it's clear which was first.
   perform from public.profiles p where p.person_id in (me, other)
   order by p.person_id for no key update;
 
-  if exists (select from public.blocks b where b.blocker_id = me and b.blocked_id = other) then
-    return;
-  -- The same for someone who has blocked them as for nobody, so they don't learn of it.
-  elsif rules.are_blocked(me, other)
-    or not exists (select from public.profiles p where p.person_id = other) then
-    raise exception 'This profile isn’t available.';
-  end if;
+  if not exists (select from public.profiles p where p.person_id = other) then return; end if;
 
   -- As if they had left, or been removed by the Asker, whichever of the two did this. Before the block
-  -- itself, so that both hear that the chat has changed. Those in a cancelled Ask end too, as they
-  -- still give its chat.
+  -- itself, so that both hear that the chat has changed. A cancelled Ask has no places to end: changing
+  -- it would give this away once they're unblocked, so rules.chat_members leaves them out meanwhile.
   update public.join_requests r set
     status = case when r.requester_id = me then 'Left' else 'Removed' end::public.join_request_status,
     ended_at = outside.now()
   from public.asks a
-  where a.ask_id = r.ask_id and r.status = 'Accepted'
+  where a.ask_id = r.ask_id and r.status = 'Accepted' and a.cancelled_at is null
     and (r.requester_id, a.asker_id) in ((me, other), (other, me));
   -- One the other person sent stays as it is, out of sight, or they could tell once they're unblocked.
   update public.join_requests r set status = 'Withdrawn'
@@ -91,20 +87,21 @@ begin
   where a.ask_id = r.ask_id and r.status = 'Waiting'
     and r.requester_id = me and a.asker_id = other;
 
-  insert into public.blocks (blocker_id, blocked_id) values (me, other);
-
-  -- Any chat both are still in is someone else's Ask's, so neither goes on seeing the other there.
+  -- Any chat both are still in is a cancelled or someone else's Ask's. Neither may go on seeing the other
+  -- there, in case they have it open.
   perform rules.tell_chat_changed(mine.ask_id, p.person_id)
   from rules.chat_members mine
   join rules.chat_members theirs on theirs.ask_id = mine.ask_id and theirs.person_id = other
   cross join unnest(array[me, other]) p (person_id)
   where mine.person_id = me;
+
+  insert into public.blocks (blocker_id, blocked_id) values (me, other) on conflict do nothing;
 end
 $$;
 grant execute on function public.block_person to authenticated;
 
--- Undoes the signed-in person's own block. If there was none, nothing says so, as the other person
--- may be the one who blocked them.
+-- Undoes the signed-in person's own block. If there was none, nothing says so. If the other person has
+-- blocked them too, they still don't see each other.
 create function public.unblock_person(person_id uuid)
 returns void
 language sql security definer set search_path = ''
@@ -115,7 +112,9 @@ $$;
 grant execute on function public.unblock_person to authenticated;
 
 -- Whom the signed-in person has blocked, latest first, so that they can unblock them. The one place
--- that still names them, so it gives no more than that and the blue check that goes with a name.
+-- that still names them, so it gives no more than that and the blue check that goes with a name. Leaves
+-- out anyone who had already blocked them, until that's undone, or they'd learn of it. Whoever was first
+-- is always told, so that one of the two can undo theirs.
 create function public.get_blocked_people()
 returns table (person_id uuid, first_name text, is_verified boolean)
 language sql stable security definer set search_path = ''
@@ -123,8 +122,12 @@ as $$
   select p.person_id, p.first_name, rules.is_verified(p.person_id)
   from public.blocks b
   join public.profiles p on p.person_id = b.blocked_id
-  where b.blocker_id = (select auth.uid())
-  order by b.blocked_at desc, p.person_id;
+  where b.blocker_id = (select auth.uid()) and not exists (
+    select from public.blocks theirs
+    where theirs.blocker_id = b.blocked_id and theirs.blocked_id = b.blocker_id
+      and theirs.position < b.position
+  )
+  order by b.position desc;
 $$;
 grant execute on function public.get_blocked_people to authenticated;
 
@@ -160,7 +163,7 @@ $$;
 
 -- How many more Buddies an Ask needs, as the signed-in person is told. To a Buddy, who can see who else
 -- is in its chat, any Buddy they're blocked with counts as a place left, or the numbers would give away
--- that someone is there. Only for showing: rules.spots_left says whether there really is a place.
+-- that someone is there. Only for what they're told: rules.spots_left says whether there really is a place.
 create function rules.spots_left_to_show(ask public.asks)
 returns integer
 language sql stable set search_path = ''
@@ -343,7 +346,8 @@ end
 $$;
 
 -- The Asks the signed-in person could join, a part at a time. rules.may_receive leaves out those of
--- anyone blocked.
+-- anyone blocked. One with no place left stays if they're told that there is one, as it's their own place
+-- it's listed for.
 create or replace function public.get_feed(
   only_category public.category default null,
   -- Lets every Online Ask through.
@@ -414,7 +418,7 @@ as $$
   where a.asker_id <> me.person_id
     and rules.may_receive(a, me)
     and rules.ask_status(a) = 'Active'
-    and rules.spots_left(a) > 0
+    and rules.spots_left_to_show(a) > 0
     and (only_category is null or a.category = only_category)
     and (within_km is null or a.online or d.km <= within_km)
     and case dates
@@ -582,6 +586,17 @@ as $$
       end
   );
 $$;
+
+-- Everyone in an Ask's chat: its Asker once it has opened, and its current Buddies. In a cancelled
+-- Ask, whoever was a Buddy when it was cancelled, unless they're blocked with its Asker. The one place
+-- that says so, for everything about chats.
+create or replace view rules.chat_members as
+select a.ask_id, a.asker_id as person_id from public.asks a where a.chat_opened_at is not null
+union all
+select r.ask_id, r.requester_id
+from public.join_requests r
+join public.asks a on a.ask_id = r.ask_id
+where r.status = 'Accepted' and not rules.are_blocked(r.requester_id, a.asker_id);
 
 -- Everyone who may have someone else's Social Links now, and where they were shared: in a Join Request,
 -- while it's waiting or they're a Buddy, or with an Ask's Buddies. Leaves out anyone without a link.

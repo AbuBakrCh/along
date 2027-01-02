@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { cancelAsk, editAsk, inFeed, meetingPointFor, postAsk, underMyAsks } from './support/asks';
-import { block, unblock } from './support/blocks';
-import { chatFor, chatsOf, messagesFor, peopleIn, say, trySend } from './support/chats';
+import { block, blockBetween, eitherWay, unblock } from './support/blocks';
+import { chatFor, chatsOf, peopleIn, say, textsFor, trySend } from './support/chats';
 import {
   accept,
   askToJoin,
@@ -21,16 +21,6 @@ import type { Person } from './support/people';
 
 // Everyone here needs a picture, and the first one the server makes is slow.
 vi.setConfig({ testTimeout: 60_000 });
-
-/** Each rule is tested both ways round: with the Asker as the one who blocks, and the other person. */
-const eitherWay = test.for(['the Asker', 'the other person'] as const);
-
-/** Blocks one of an Asker and another person for the other, and gives a way to undo it. */
-async function blockBetween(blocker: string, asker: Person, other: Person) {
-  const [by, whom] = blocker === 'the Asker' ? [asker, other] : [other, asker];
-  await block(by, whom).throwOnError();
-  return () => unblock(by, whom).throwOnError();
-}
 
 const askPage = async (person: Person, askId: string) =>
   (await person.rpc('get_ask', { ask_id: askId }).maybeSingle().throwOnError()).data;
@@ -165,8 +155,8 @@ eitherWay('if %s blocks a Buddy or their Asker, the place ends at once', async (
     hina.id,
   ]);
   // His messages stay for her, but not for the Asker.
-  expect((await messagesFor(hina, askId)).map(({ text }) => text)).toEqual(['Hi!', 'Hello']);
-  expect((await messagesFor(ayesha, askId)).map(({ text }) => text)).toEqual(['Hi!']);
+  expect(await textsFor(hina, askId)).toEqual(['Hi!', 'Hello']);
+  expect(await textsFor(ayesha, askId)).toEqual(['Hi!']);
 
   await undo();
 
@@ -195,31 +185,58 @@ test('after unblocking, a Buddy the Asker blocked counts as removed, and one who
   await becomeBuddy(hina, askId, ayesha);
 });
 
-test('places end in every Ask between the two, in either’s, even if closed, started or cancelled', async () => {
+test('places end in every Ask between the two, in either’s, even if it’s closed or has started', async () => {
   await setClock('2027-03-01T12:00:00Z');
   const ayesha = await personWithPicture();
   const bilal = await personWithPicture();
   const closed = await postAsk(ayesha);
   const started = await postAsk(ayesha, { kind: 'One-off', starts_at: '2027-03-01T15:00:00Z' });
-  const cancelled = await postAsk(ayesha);
   const bilals = await postAsk(bilal);
-  for (const askId of [closed, started, cancelled]) await becomeBuddy(bilal, askId, ayesha);
+  for (const askId of [closed, started]) await becomeBuddy(bilal, askId, ayesha);
   await becomeBuddy(ayesha, bilals, bilal);
   await ayesha.rpc('close_ask', { ask_id: closed }).throwOnError();
-  await cancelAsk(ayesha, cancelled).throwOnError();
   await setClock('2027-03-01T15:00:00Z');
 
   await block(bilal, ayesha).throwOnError();
 
   expect((await chatsOf(bilal)).map((chat) => chat.ask_id)).toEqual([bilals]);
   const ids = (await chatsOf(ayesha)).map((chat) => chat.ask_id);
-  expect(ids.sort()).toEqual([closed, started, cancelled].sort());
-  for (const askId of [closed, started, cancelled]) {
+  expect(ids.sort()).toEqual([closed, started].sort());
+  for (const askId of [closed, started]) {
     expect(await peopleIn(ayesha, askId)).toMatchObject([{ person_id: ayesha.id }]);
   }
   await unblock(bilal, ayesha).throwOnError();
   expect(await chatsOf(bilal)).toHaveLength(1);
 });
+
+eitherWay(
+  'a cancelled Ask is gone while %s blocks the other, and afterwards is as it was',
+  async (blocker) => {
+    const ayesha = await personWithPicture();
+    const bilal = await personWithPicture();
+    const askId = await postAsk(ayesha);
+    await becomeBuddy(bilal, askId, ayesha);
+    await say(ayesha, askId, 'Hello');
+    await say(bilal, askId, 'Hi!');
+    await cancelAsk(ayesha, askId).throwOnError();
+    const sent = await sentBy(bilal);
+    const received = await receivedBy(ayesha);
+
+    const undo = await blockBetween(blocker, ayesha, bilal);
+
+    expect(await triesOn(bilal, askId)).toEqual(await triesOn(bilal, crypto.randomUUID()));
+    expect(await chatsOf(bilal)).toEqual([]);
+    expect(await peopleIn(ayesha, askId)).toMatchObject([{ person_id: ayesha.id }]);
+    expect(await textsFor(ayesha, askId)).toEqual(['Hello']);
+
+    await undo();
+
+    // Nobody can leave or be removed from a cancelled Ask, so either would give the block away.
+    expect(await sentBy(bilal)).toEqual(sent);
+    expect(await receivedBy(ayesha)).toEqual(received);
+    expect(await textsFor(bilal, askId)).toEqual(['Hi!', 'Hello']);
+  },
+);
 
 test('a waiting Join Request is withdrawn if the person who sent it blocks the Asker', async () => {
   const ayesha = await personWithPicture();

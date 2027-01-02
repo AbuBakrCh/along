@@ -59,7 +59,10 @@ export async function unblockPerson(personId: string) {
   await server.rpc('unblock_person', { person_id: personId }).throwOnError();
 }
 
-/** Whom the person has blocked, latest first. */
+/**
+ * Whom the person has blocked, latest first. Leaves out anyone who had already blocked them, until
+ * that's undone.
+ */
 export async function getBlockedPeople() {
   const { data } = await server.rpc('get_blocked_people').throwOnError();
   return data;

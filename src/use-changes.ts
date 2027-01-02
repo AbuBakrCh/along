@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAction } from '@/use-action';
 
-/** What a card needs to change the Ask, Join Request or blocked person it shows. */
+/** What's needed to change one of the things a screen lists, such as an Ask. */
 export type ChangeProps = {
   /** Whether any of them is being changed. */
   busy: boolean;
@@ -12,8 +12,8 @@ export type ChangeProps = {
 };
 
 /**
- * Changes one Ask, Join Request or blocked person at a time, then looks them all up again. One for
- * all of them, so that closing an Ask clears another's message that there are too many.
+ * Changes one of the things a screen lists at a time, then looks them all up again. One for all of
+ * them, so that closing an Ask clears another's message that there are too many.
  */
 export function useChanges(reload: () => Promise<void>) {
   const { busy, error, run } = useAction();

@@ -9,7 +9,7 @@ import {
   isFull,
 } from '@/asks/describe-ask';
 import { ReceivedRequest } from '@/asks/received-request';
-import type { ChangeProps } from '@/asks/use-changes';
+import type { ChangeProps } from '@/use-changes';
 import { Button } from '@/components/button';
 import { ErrorText, Note } from '@/components/text';
 import { confirm } from '@/confirm';

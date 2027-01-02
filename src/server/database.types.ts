@@ -71,14 +71,14 @@ isOneToOne: false
                   ]
                 },"blocks": {
                   Row: {
-                    "blocked_at": string,"blocked_id": string,"blocker_id": string
+                    "blocked_id": string,"blocker_id": string,"position": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "blocked_at"?: string,"blocked_id": string,"blocker_id": string
+                    "blocked_id": string,"blocker_id": string,"position"?: never
                   }
                   Update: {
-                    "blocked_at"?: string,"blocked_id"?: string,"blocker_id"?: string
+                    "blocked_id"?: string,"blocker_id"?: string,"position"?: never
                   }
                   Relationships: [
                     {
