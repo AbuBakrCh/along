@@ -106,9 +106,14 @@ export const describeJoinRequestOrSpots = (
     ? describeBuddies(ask)
     : joinRequestStatuses[ask.join_request_status];
 
-/** How long an Ongoing Ask that isn't closed has left in the Feed, or its chat if it's full. */
+/** How long an Ongoing Ask has left in the Feed, or its chat if it's full or closed. */
 export function describeExpiry(ask: MyAsk) {
   const expiry = describeMoment(new Date(ask.expires_at));
+  if (ask.status === 'Closed') {
+    return new Date(ask.expires_at) > new Date()
+      ? `Its chat is open until ${expiry}.`
+      : 'Its chat is read-only.';
+  }
   if (ask.status === 'Expired') {
     return isFull(ask) ? 'Renew it to open its chat again' : 'Renew it to put it back in the Feed';
   }
@@ -116,6 +121,12 @@ export function describeExpiry(ask: MyAsk) {
     ? `Not in the Feed while it’s full. Its chat is open until ${expiry}.`
     : `In the Feed until ${expiry}`;
 }
+
+/** What becomes of an Ongoing Ask's chat if its Asker closes it now. */
+export const describeChatOnceClosed = (ask: MyAsk) =>
+  ask.status === 'Expired'
+    ? 'The chat stays read-only, as you can’t renew a closed Ask.'
+    : `The chat stays open until ${describeMoment(new Date(ask.expires_at))}.`;
 
 /** Said of a Verified-only Ask wherever it's listed for people who could join it. */
 export const blueCheckNeeded = 'Blue check needed to join';

@@ -7,7 +7,9 @@ export function describeReadOnly(chat: Chat, amAsker: boolean) {
     return `${amAsker ? 'You cancelled this Ask' : describeCancelled(chat.asker_first_name)}, so its chat is read-only.`;
   }
   if (chat.kind === 'One-off') return 'This chat became read-only 7 days after the Ask started.';
-  if (chat.status === 'Closed') return 'This Ask is closed, so its chat is read-only.';
+  if (chat.status === 'Closed') {
+    return 'This chat became read-only 14 days after the Ask was posted or last renewed.';
+  }
   return amAsker
     ? 'This Ask has expired, so its chat is read-only. Renew it under My Asks to write here again.'
     : `This Ask has expired, so its chat is read-only until ${chat.asker_first_name} renews it.`;

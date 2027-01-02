@@ -1,7 +1,13 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { AskCard } from '@/asks/ask-card';
-import { describeExpiry, describeSpots, hasStarted, isFull } from '@/asks/describe-ask';
+import {
+  describeChatOnceClosed,
+  describeExpiry,
+  describeSpots,
+  hasStarted,
+  isFull,
+} from '@/asks/describe-ask';
 import { ReceivedRequest } from '@/asks/received-request';
 import type { ChangeProps } from '@/asks/use-changes';
 import { Button } from '@/components/button';
@@ -31,6 +37,9 @@ export function MyAskCard({ ask, requests, changesTo }: MyAskCardProps) {
   const withPicture = useWithPicture();
   const canChange = ask.status === 'Active' || ask.status === 'Expired';
 
+  const showsExpiry =
+    ask.kind === 'Ongoing' && (canChange || (ask.status === 'Closed' && ask.has_chat));
+
   const hasBuddies = requests.some((request) => request.status === 'Accepted');
   const canCancel = hasBuddies && ask.status !== 'Cancelled' && !hasStarted(ask);
 
@@ -38,7 +47,7 @@ export function MyAskCard({ ask, requests, changesTo }: MyAskCardProps) {
     confirm(
       {
         title: 'Close this Ask?',
-        message: `It leaves the Feed for good. You can’t open it again.${hasBuddies ? ' Your Buddies keep their places.' : ''}${ask.has_chat && ask.kind === 'Ongoing' ? ' The chat becomes read-only.' : ''}`,
+        message: `It leaves the Feed for good. You can’t open it again.${hasBuddies ? ' Your Buddies keep their places.' : ''}${ask.has_chat && ask.kind === 'Ongoing' ? ` ${describeChatOnceClosed(ask)}` : ''}`,
         keepLabel: 'Keep it',
         label: 'Close Ask',
       },
@@ -59,15 +68,12 @@ export function MyAskCard({ ask, requests, changesTo }: MyAskCardProps) {
   const changes = canChange && (
     <>
       {ask.kind === 'Ongoing' && (
-        <>
-          <Note>{describeExpiry(ask)}</Note>
-          <Button
-            label="Renew for 14 days"
-            kind={ask.status === 'Expired' ? 'sun' : 'outline'}
-            disabled={busy}
-            onPress={() => withPicture({ next: 'my-asks' }, () => onChange(renewAsk))}
-          />
-        </>
+        <Button
+          label="Renew for 14 days"
+          kind={ask.status === 'Expired' ? 'sun' : 'outline'}
+          disabled={busy}
+          onPress={() => withPicture({ next: 'my-asks' }, () => onChange(renewAsk))}
+        />
       )}
       <View style={styles.pair}>
         <View style={styles.half}>
@@ -104,6 +110,7 @@ export function MyAskCard({ ask, requests, changesTo }: MyAskCardProps) {
             />
           ))}
           {error && <ErrorText>{error}</ErrorText>}
+          {showsExpiry && <Note>{describeExpiry(ask)}</Note>}
           {changes}
           {ask.is_sharing_links && (
             <Button

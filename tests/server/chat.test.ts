@@ -142,19 +142,49 @@ test('a One-off Ask’s chat becomes read-only 7 days after its start, even if i
   }
 });
 
-test('an Ongoing Ask’s chat becomes read-only when it’s closed', async () => {
+test.for([
+  { since: 'posted', renewed: false, lastMoment: '2027-03-15T11:59:59Z', end: '2027-03-15T12:00:00Z' },
+  { since: 'renewed', renewed: true, lastMoment: '2027-03-24T11:59:59Z', end: '2027-03-24T12:00:00Z' },
+])(
+  'a closed Ongoing Ask’s chat stays open until 14 days after it was $since',
+  async ({ renewed, lastMoment, end }) => {
+    await setClock('2027-03-01T12:00:00Z');
+    const ayesha = await personWithPicture();
+    const bilal = await personWithPicture();
+    const askId = await postAsk(ayesha);
+    await becomeBuddy(bilal, askId, ayesha);
+    await setClock('2027-03-10T12:00:00Z');
+    if (renewed) await ayesha.rpc('renew_ask', { ask_id: askId }).throwOnError();
+
+    await ayesha.rpc('close_ask', { ask_id: askId }).throwOnError();
+
+    await setClock(lastMoment);
+    for (const person of [ayesha, bilal]) {
+      await say(person, askId);
+      expect(await chatFor(person, askId)).toMatchObject({ is_read_only: false, status: 'Closed' });
+    }
+    await setClock(end);
+    for (const person of [ayesha, bilal]) {
+      expect((await trySend(person, askId)).error?.message).toBe(readOnly);
+      expect(await chatFor(person, askId)).toMatchObject({ is_read_only: true, status: 'Closed' });
+      expect(await messagesFor(person, askId)).toHaveLength(2);
+    }
+  },
+);
+
+test('a closed Ongoing Ask’s chat becomes read-only when it’s cancelled', async () => {
   const ayesha = await personWithPicture();
   const bilal = await personWithPicture();
   const askId = await postAsk(ayesha);
   await becomeBuddy(bilal, askId, ayesha);
+  await ayesha.rpc('close_ask', { ask_id: askId }).throwOnError();
   await say(bilal, askId);
 
-  await ayesha.rpc('close_ask', { ask_id: askId }).throwOnError();
+  await cancelAsk(ayesha, askId).throwOnError();
 
   for (const person of [ayesha, bilal]) {
     expect((await trySend(person, askId)).error?.message).toBe(readOnly);
-    expect(await chatFor(person, askId)).toMatchObject({ is_read_only: true, status: 'Closed' });
-    expect(await messagesFor(person, askId)).toHaveLength(1);
+    expect(await chatFor(person, askId)).toMatchObject({ is_read_only: true });
   }
 });
 
