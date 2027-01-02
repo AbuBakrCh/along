@@ -20,13 +20,18 @@ export function testControls() {
   return createClient<Database>(inject('serverUrl'), inject('secretKey'), withoutSavedSession);
 }
 
+/**
+ * A hash of a password that nobody uses. Without one, Auth makes up a password and hashes it, which
+ * is slow on purpose, and so is signing in with a password.
+ */
+const unusedPasswordHash = '$2a$04$c2tg9qaxC.CtTZ.DzDPoYOlJWhyKKSgepCGgC9IA4GSZ7Cg.h4JGi';
+
 /** A new person, signed in with exactly the access the app has. Gone after the test. */
 export async function signedInPerson() {
   const email = `${randomUUID()}@along.test`;
-  const password = randomUUID();
   const created = await testControls().auth.admin.createUser({
     email,
-    password,
+    password_hash: unusedPasswordHash,
     email_confirm: true,
   });
   if (created.error) throw created.error;
@@ -38,8 +43,13 @@ export async function signedInPerson() {
     await testControls().rpc('stand_in_forget_reports', { person_id: id }).throwOnError();
   });
 
+  const link = await testControls().auth.admin.generateLink({ type: 'magiclink', email });
+  if (link.error) throw link.error;
   const client = signedOutPerson();
-  const signedIn = await client.auth.signInWithPassword({ email, password });
+  const signedIn = await client.auth.verifyOtp({
+    type: 'magiclink',
+    token_hash: link.data.properties.hashed_token,
+  });
   if (signedIn.error) throw signedIn.error;
   return Object.assign(client, { id, email });
 }

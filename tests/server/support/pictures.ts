@@ -26,6 +26,13 @@ export async function photoFromPhone() {
     .toBuffer();
 }
 
+/**
+ * For people who only need to have a picture. A whole photo takes the server much longer, and after
+ * every few it has to start the my-picture function afresh.
+ */
+const smallPhoto = () =>
+  sharp({ create: { width: 160, height: 160, channels: 3, background: 'red' } }).jpeg().toBuffer();
+
 /** Adds or changes someone's picture, the way the app does. */
 export async function addPicture(person: Pick<Person, 'functions'>, photo?: Buffer) {
   const { error } = await person.functions.invoke('my-picture', {
@@ -84,7 +91,7 @@ export async function isStored(pictureId: string | null) {
 /** A new person, signed in, who has a profile and a picture, so they may post Asks. */
 export async function personWithPicture(details: Parameters<typeof personWithProfile>[0] = {}) {
   const person = await personWithProfile(details);
-  const refusal = await addPicture(person);
+  const refusal = await addPicture(person, await smallPhoto());
   if (refusal) throw new Error(refusal);
   return person;
 }
