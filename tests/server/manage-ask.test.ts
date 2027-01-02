@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { askDetails, editAsk, inFeed, postAsk, underMyAsks } from './support/asks';
 import { personWithProfile, signedOutPerson, type Person } from './support/people';
-import { personWithPicture, removePicture } from './support/pictures';
+import { personWithPicture, takePictureFrom } from './support/pictures';
 import { setClock } from './support/stand-ins';
 
 // Askers need a picture, and the first one the server makes is slow.
@@ -138,7 +138,7 @@ test('an Ask that is closed or has started can’t be edited or closed', async (
 test('someone who has removed their picture can close an Ask but not edit it', async () => {
   const ayesha = await personWithPicture();
   const askId = await postAsk(ayesha);
-  await removePicture(ayesha);
+  await takePictureFrom(ayesha);
 
   const edited = await ayesha.rpc('edit_ask', { ask_id: askId, ...askDetails() });
   expect(edited.error?.message).toBe('Add a picture before you edit an Ask.');
@@ -224,7 +224,7 @@ test('only the Asker, with a picture, can renew an Ask, and only an Ongoing one 
   expect((await renew(ayesha, oneOff)).error?.message).toBe('Only an Ongoing Ask can be renewed.');
   expect((await renew(ayesha, closed)).error?.message).toBe('This Ask is closed.');
 
-  await removePicture(ayesha);
+  await takePictureFrom(ayesha);
   expect((await renew(ayesha, ongoing)).error?.message).toBe(
     'Add a picture before you renew an Ask.',
   );

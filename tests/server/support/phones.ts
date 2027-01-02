@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import type { CodeChannel } from '@/server/operations';
-import { messageIn } from './functions';
+import { functionsFor, messageIn } from './functions';
 import { personWithProfile, testControls, type Person } from './people';
 
 /** The code that a local server takes for every number. It sends nothing. */
@@ -16,7 +16,7 @@ export async function askForCode(
   number: string,
   by: CodeChannel = 'WhatsApp',
 ) {
-  const { error } = await person.functions.invoke('my-phone', { body: { number, by } });
+  const { error } = await functionsFor(person).invoke('my-phone', { body: { number, by } });
   return error ? messageIn(error) : null;
 }
 
@@ -32,7 +32,7 @@ export async function askForCodeThatFails(person: Person, number: string) {
 
 /** Enters a code the way the app does. Gives the refusal, or null if the number is confirmed. */
 export async function enterCode(person: Pick<Person, 'functions'>, code = fixedCode) {
-  const { error } = await person.functions.invoke('my-phone', { method: 'PUT', body: { code } });
+  const { error } = await functionsFor(person).invoke('my-phone', { method: 'PUT', body: { code } });
   return error ? messageIn(error) : null;
 }
 

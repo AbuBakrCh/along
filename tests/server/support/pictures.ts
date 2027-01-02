@@ -1,5 +1,6 @@
 import sharp from 'sharp';
-import { messageIn } from './functions';
+import { onTestFinished } from 'vitest';
+import { functionsFor, messageIn } from './functions';
 import { personWithProfile, testControls, type Person } from './people';
 
 /**
@@ -26,23 +27,16 @@ export async function photoFromPhone() {
     .toBuffer();
 }
 
-/**
- * For people who only need to have a picture. A whole photo takes the server much longer, and after
- * every few it has to start the my-picture function afresh.
- */
-const smallPhoto = () =>
-  sharp({ create: { width: 160, height: 160, channels: 3, background: 'red' } }).jpeg().toBuffer();
-
 /** Adds or changes someone's picture, the way the app does. */
 export async function addPicture(person: Pick<Person, 'functions'>, photo?: Buffer) {
-  const { error } = await person.functions.invoke('my-picture', {
+  const { error } = await functionsFor(person).invoke('my-picture', {
     body: new Uint8Array(photo ?? (await photoFromPhone())).buffer,
   });
   return error ? messageIn(error) : null;
 }
 
 export async function removePicture(person: Person) {
-  const { error } = await person.functions.invoke('my-picture', { method: 'DELETE' });
+  const { error } = await functionsFor(person).invoke('my-picture', { method: 'DELETE' });
   return error ? messageIn(error) : null;
 }
 
@@ -88,10 +82,41 @@ export async function isStored(pictureId: string | null) {
   return { small: await stored('small'), full: await stored('full') };
 }
 
+const plainPicture = sharp({ create: { width: 160, height: 160, channels: 3, background: 'red' } })
+  .jpeg()
+  .toBuffer();
+
+/**
+ * Gives someone a picture, or a different one, without the my-picture function. Files that run
+ * beside others can't use that (see `functionsFor`), and it takes longer.
+ */
+export async function givePicture({ id: person_id }: Pick<Person, 'id'>) {
+  const controls = testControls();
+  const pictures = controls.storage.from('pictures');
+  const { data: picture_id } = await controls.rpc('start_picture', { person_id }).throwOnError();
+  const files = [`small/${picture_id}.jpg`, `full/${picture_id}.jpg`];
+  onTestFinished(async () => {
+    // Refused if their account is gone, and then they have no picture anyway.
+    await controls.rpc('set_picture', { person_id });
+    const { error } = await pictures.remove(files);
+    if (error) throw error;
+    await controls.rpc('forget_deleted_pictures', { picture_ids: [picture_id] }).throwOnError();
+  });
+  for (const file of files) {
+    const { error } = await pictures.upload(file, await plainPicture, { contentType: 'image/jpeg' });
+    if (error) throw error;
+  }
+  await controls.rpc('set_picture', { person_id, picture_id }).throwOnError();
+}
+
+/** Leaves someone without a picture, as if they had removed it. */
+export async function takePictureFrom({ id }: Pick<Person, 'id'>) {
+  await testControls().rpc('set_picture', { person_id: id }).throwOnError();
+}
+
 /** A new person, signed in, who has a profile and a picture, so they may post Asks. */
 export async function personWithPicture(details: Parameters<typeof personWithProfile>[0] = {}) {
   const person = await personWithProfile(details);
-  const refusal = await addPicture(person, await smallPhoto());
-  if (refusal) throw new Error(refusal);
+  await givePicture(person);
   return person;
 }

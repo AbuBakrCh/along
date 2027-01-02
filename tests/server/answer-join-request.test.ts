@@ -11,7 +11,7 @@ import {
   withdraw,
 } from './support/join-requests';
 import { signedOutPerson, type Person } from './support/people';
-import { personWithPicture, removePicture } from './support/pictures';
+import { personWithPicture, takePictureFrom } from './support/pictures';
 import { setClock } from './support/stand-ins';
 
 // Everyone here needs a picture, and the first one the server makes is slow.
@@ -159,7 +159,7 @@ test('an Asker who has removed their picture can decline people but not accept t
   const ayesha = await personWithPicture();
   const askId = await postAsk(ayesha);
   const joinRequestId = await askToJoin(await personWithPicture(), askId);
-  await removePicture(ayesha);
+  await takePictureFrom(ayesha);
 
   expect((await accept(ayesha, joinRequestId)).error?.message).toBe(
     'Add a picture before you accept a Join Request.',

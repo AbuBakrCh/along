@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { askDetails, inFeed, postAsk, wholeFeed } from './support/asks';
 import { personWithProfile, signedInPerson, signedOutPerson } from './support/people';
-import { addPicture, myPictureId, personWithPicture } from './support/pictures';
+import { givePicture, myPictureId, personWithPicture } from './support/pictures';
 import { setClock } from './support/stand-ins';
 
 // Askers need a picture, and the first one the server makes is slow.
@@ -148,7 +148,7 @@ test('the Asker’s picture comes with their Ask only for people who have one to
   ];
 
   expect(await seenByBilal()).toEqual([null, null]);
-  await addPicture(bilal);
+  await givePicture(bilal);
   expect(await seenByBilal()).toEqual([pictureId, pictureId]);
 });
 

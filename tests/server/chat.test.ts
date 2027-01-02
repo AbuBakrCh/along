@@ -11,7 +11,7 @@ import {
   withdraw,
 } from './support/join-requests';
 import { personWithProfile, signedInPerson, signedOutPerson } from './support/people';
-import { personWithPicture, removePicture } from './support/pictures';
+import { personWithPicture, takePictureFrom } from './support/pictures';
 import { setClock } from './support/stand-ins';
 
 // Everyone here needs a picture, and the first one the server makes is slow.
@@ -243,7 +243,7 @@ test('sending needs a picture, but reading doesn’t', async () => {
   const askId = await postAsk(ayesha);
   await becomeBuddy(bilal, askId, ayesha);
   await say(ayesha, askId);
-  await removePicture(bilal);
+  await takePictureFrom(bilal);
 
   expect((await trySend(bilal, askId)).error?.message).toBe('Add a picture before you send a message.');
   expect(await messagesFor(bilal, askId)).toHaveLength(1);

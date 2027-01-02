@@ -20,7 +20,7 @@ import {
   withdraw,
 } from './support/join-requests';
 import { personWithProfile, signedOutPerson } from './support/people';
-import { cannotOpen, getsFullPicture, personWithPicture, removePicture } from './support/pictures';
+import { cannotOpen, getsFullPicture, personWithPicture, takePictureFrom } from './support/pictures';
 import { setClock } from './support/stand-ins';
 
 // Everyone here needs a picture, and the first one the server makes is slow.
@@ -151,7 +151,7 @@ test('cancelling an Ask makes room for another active one', async () => {
 test('someone who has removed their picture can still cancel an Ask', async () => {
   const ayesha = await personWithPicture();
   const askId = await postAsk(ayesha);
-  await removePicture(ayesha);
+  await takePictureFrom(ayesha);
 
   await cancelAsk(ayesha, askId).throwOnError();
 

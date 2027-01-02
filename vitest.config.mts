@@ -7,13 +7,14 @@ import { defineConfig } from 'vitest/config';
 const alone = [
   // Look through everything in the Feed.
   'tests/server/feed.test.ts',
-  // Move the clock for the my-phone function, which only goes by the server's shared one.
+  // Call the server's functions: see `functionsFor` in tests/server/support/functions.ts.
+  'tests/server/block.test.ts',
+  'tests/server/blue-check.test.ts',
   'tests/server/phone.test.ts',
   'tests/server/phone-limits.test.ts',
-  // Check that files are gone after a change of picture, which may find someone else's change only
-  // halfway through deleting them.
   'tests/server/picture.test.ts',
   'tests/server/report.test.ts',
+  'tests/server/verified-only.test.ts',
 ];
 
 export default defineConfig({

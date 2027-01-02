@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { askDetails, postAsk } from './support/asks';
 import { personWithProfile, signedInPerson } from './support/people';
-import { personWithPicture, removePicture } from './support/pictures';
+import { personWithPicture, takePictureFrom } from './support/pictures';
 import { setClock } from './support/stand-ins';
 
 // Askers need a picture, and the first one the server makes is slow.
@@ -11,7 +11,7 @@ test('posting without a picture is refused', async () => {
   const withoutProfile = await signedInPerson();
   const withoutPicture = await personWithProfile();
   const removedTheirs = await personWithPicture();
-  await removePicture(removedTheirs);
+  await takePictureFrom(removedTheirs);
 
   expect((await withoutProfile.rpc('post_ask', askDetails())).error?.message).toBe(
     'Create your profile first.',

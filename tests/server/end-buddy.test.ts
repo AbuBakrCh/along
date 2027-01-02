@@ -18,7 +18,7 @@ import {
   getsFullPicture,
   opens,
   personWithPicture,
-  removePicture,
+  takePictureFrom,
 } from './support/pictures';
 import { setClock } from './support/stand-ins';
 
@@ -248,7 +248,7 @@ test('an Asker can remove a Buddy once an Ask is closed or has started, and with
   const toClosed = await becomeBuddy(bilal, closed, ayesha);
   const toStarted = await becomeBuddy(bilal, started, ayesha);
   await ayesha.rpc('close_ask', { ask_id: closed }).throwOnError();
-  await removePicture(ayesha);
+  await takePictureFrom(ayesha);
   await setClock('2027-03-01T15:00:00Z');
 
   await remove(ayesha, toClosed).throwOnError();

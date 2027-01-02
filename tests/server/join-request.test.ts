@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest';
 import { editAsk, inFeed, postAsk } from './support/asks';
 import { askToJoin, receivedBy, sentBy, tryToJoin, withdraw } from './support/join-requests';
 import { personWithProfile, signedInPerson, signedOutPerson, type Person } from './support/people';
-import { myPictureId, personWithPicture, removePicture } from './support/pictures';
+import { myPictureId, personWithPicture, takePictureFrom } from './support/pictures';
 import { setClock } from './support/stand-ins';
 
 // Everyone here needs a picture, and the first one the server makes is slow.
@@ -67,7 +67,7 @@ test('sending a Join Request without a picture is refused', async () => {
   const withoutProfile = await signedInPerson();
   const withoutPicture = await personWithProfile();
   const removedTheirs = await personWithPicture();
-  await removePicture(removedTheirs);
+  await takePictureFrom(removedTheirs);
 
   expect((await tryToJoin(withoutProfile, askId)).error?.message).toBe('Create your profile first.');
   for (const person of [withoutPicture, removedTheirs]) {
@@ -202,7 +202,7 @@ test('a waiting Join Request can be withdrawn after its Ask closes, and without 
   const askId = await postAsk(ayesha);
   const joinRequestId = await askToJoin(bilal, askId);
   await ayesha.rpc('close_ask', { ask_id: askId }).throwOnError();
-  await removePicture(bilal);
+  await takePictureFrom(bilal);
   expect(await sentBy(bilal)).toMatchObject([{ status: 'Waiting', ask_status: 'Closed' }]);
 
   await withdraw(bilal, joinRequestId).throwOnError();
@@ -260,7 +260,7 @@ test('an Asker without a picture still sees Join Requests, but no pictures', asy
   const ayesha = await personWithPicture();
   const bilal = await personWithPicture({ first_name: 'Bilal' });
   await askToJoin(bilal, await postAsk(ayesha));
-  await removePicture(ayesha);
+  await takePictureFrom(ayesha);
 
   expect(await receivedBy(ayesha)).toMatchObject([
     { requester_first_name: 'Bilal', requester_picture_id: null },

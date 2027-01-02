@@ -3,14 +3,14 @@ import { editAsk, inFeed, meetingPointFor, postAsk, wholeFeed } from './support/
 import { askToJoin, becomeBuddy, decline, sentBy, withdraw } from './support/join-requests';
 import { personWithProfile, signedInPerson, signedOutPerson, type Person } from './support/people';
 import {
-  addPicture,
+  givePicture,
   cannotOpen,
   copyOf,
   getsFullPicture,
   myPictureId,
   opens,
   personWithPicture,
-  removePicture,
+  takePictureFrom,
 } from './support/pictures';
 import { setClock } from './support/stand-ins';
 
@@ -167,14 +167,14 @@ test('Buddies get full-size pictures only while they have a picture of their own
   await becomeBuddy(bilal, await postAsk(ayesha), ayesha);
 
   const removed = await myPictureId(bilal);
-  await removePicture(bilal);
+  await takePictureFrom(bilal);
   expect(await getsFullPicture(bilal, ayesha)).toEqual(cannotOpen);
   // There is none to give.
   const his = await ayesha.rpc('get_profile', { person_id: bilal.id }).single().throwOnError();
   expect(his.data).toMatchObject({ picture_id: null, can_open_picture: false });
   expect(await copyOf('full', removed, ayesha)).toBeNull();
 
-  await addPicture(bilal);
+  await givePicture(bilal);
   expect(await getsFullPicture(bilal, ayesha)).toEqual(opens);
   expect(await getsFullPicture(ayesha, bilal)).toEqual(opens);
 });
