@@ -12,7 +12,7 @@ import {
   say,
   textsFor,
 } from './support/chats';
-import { accept, askToJoin, becomeBuddy, leave, remove, sentBy } from './support/join-requests';
+import { accept, askToJoin, becomeBuddy, leave, receivedBy, remove, sentBy } from './support/join-requests';
 import { copyOf, myPictureId, personWithPicture } from './support/pictures';
 import { askToJoinSharingLinks, bothLinks, linksOf, personWithLinks } from './support/social-links';
 import type { Person } from './support/people';
@@ -351,8 +351,7 @@ test('the warning goes once the other Buddy is removed or unblocked', async () =
 
   await block(bilal, hina).throwOnError();
   expect(await warningsFor(bilal, askId)).toEqual(warned);
-  const received = await ayesha.rpc('get_requests_to_my_asks').throwOnError();
-  const hinas = received.data.find((request) => request.requester_id === hina.id)!;
+  const hinas = (await receivedBy(ayesha)).find((request) => request.requester_id === hina.id)!;
   await remove(ayesha, hinas.join_request_id).throwOnError();
   expect(await warningsFor(bilal, askId)).toEqual(notWarned);
 });

@@ -2,8 +2,8 @@
 -- without having seen each other in the app. Whoever is blocked isn't told.
 
 -- Whether to warn the signed-in person about an Ask: while they and someone they've blocked are both
--- current Buddies in it. Goes only by their own blocks, so that nobody learns that they're blocked. It
--- mustn't say who it is.
+-- current Buddies in it. An exception to rules.are_blocked, as it gives something about someone blocked, so
+-- it mustn't say who. Goes only by their own blocks, so that whoever they've blocked gets nothing.
 create function rules.has_blocked_buddy(ask_id uuid)
 returns boolean
 language sql stable set search_path = ''
