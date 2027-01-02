@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { askDetails, inFeed, postAsk } from './support/asks';
+import { askDetails, inFeed, postAsk, wholeFeed } from './support/asks';
 import { personWithProfile, signedInPerson, signedOutPerson } from './support/people';
 import { addPicture, myPictureId, personWithPicture } from './support/pictures';
 import { setClock } from './support/stand-ins';
@@ -162,7 +162,7 @@ test('people who aren’t in an Ask don’t get its meeting point, but its Asker
   for (const person of [bilal, await personWithProfile(), await signedInPerson()]) {
     expect((await person.rpc('get_meeting_point', { ask_id: askId })).data).toBeNull();
     const everythingElse = [
-      await person.rpc('get_feed'),
+      await wholeFeed(person),
       await person.rpc('get_ask', { ask_id: askId }),
       await person.rpc('get_my_asks'),
     ];

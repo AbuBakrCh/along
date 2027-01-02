@@ -6,14 +6,14 @@ import type { Database } from '@/server/database.types';
 type ProfileDetails = Database['public']['Functions']['create_my_profile']['Args'];
 
 /** What everything a test file sends the server has in common, including which clock it goes by. */
-const options = {
+const clientOptions = {
   auth: { persistSession: false, autoRefreshToken: false },
   global: { headers: inject('runsAlone') ? undefined : { 'x-stand-in-clock': randomUUID() } },
 };
 
 /** Someone using Along with exactly the access the app has before signing in. */
 export function signedOutPerson() {
-  return createClient<Database>(inject('serverUrl'), inject('publishableKey'), options);
+  return createClient<Database>(inject('serverUrl'), inject('publishableKey'), clientOptions);
 }
 
 /**
@@ -21,12 +21,12 @@ export function signedOutPerson() {
  * stand-ins. Don't use it to check results; check what a person can see.
  */
 export function testControls() {
-  return createClient<Database>(inject('serverUrl'), inject('secretKey'), options);
+  return createClient<Database>(inject('serverUrl'), inject('secretKey'), clientOptions);
 }
 
 /**
  * A hash of a password that nobody uses. Without one, Auth makes up a password and hashes it, which
- * is slow on purpose, and so is signing in with a password.
+ * is slow on purpose. Signing in with a password is as slow, so people sign in with a link instead.
  */
 const unusedPasswordHash = '$2a$04$c2tg9qaxC.CtTZ.DzDPoYOlJWhyKKSgepCGgC9IA4GSZ7Cg.h4JGi';
 

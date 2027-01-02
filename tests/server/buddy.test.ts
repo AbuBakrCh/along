@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { editAsk, inFeed, meetingPointFor, postAsk } from './support/asks';
+import { editAsk, inFeed, meetingPointFor, postAsk, wholeFeed } from './support/asks';
 import { askToJoin, becomeBuddy, decline, sentBy, withdraw } from './support/join-requests';
 import { personWithProfile, signedInPerson, signedOutPerson, type Person } from './support/people';
 import {
@@ -118,7 +118,7 @@ test('only the Asker and current Buddies get the meeting point', async () => {
   // Nor does any other operation give it away, even to a Buddy.
   for (const person of [buddy, waiting]) {
     const everythingElse = await Promise.all([
-      person.rpc('get_feed').throwOnError(),
+      wholeFeed(person).then((data) => ({ data })),
       person.rpc('get_ask', { ask_id: askId }).throwOnError(),
       person.rpc('get_my_join_requests').throwOnError(),
     ]);

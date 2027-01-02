@@ -10,14 +10,16 @@ const alone = [
   // Move the clock for the my-phone function, which only goes by the server's shared one.
   'tests/server/phone.test.ts',
   'tests/server/phone-limits.test.ts',
-  // Checks when files are deleted, which anyone's change of picture can do.
+  // Check that files are gone after a change of picture, which may find someone else's change only
+  // halfway through deleting them.
   'tests/server/picture.test.ts',
+  'tests/server/report.test.ts',
 ];
 
 export default defineConfig({
   test: {
     globalSetup: './tests/server/support/local-server.ts',
-    // More gains little, and leaves less of the computer for anything else.
+    // As many as GitHub's computers have processors. More gains little, and slows everything else.
     maxWorkers: 4,
     projects: [
       {

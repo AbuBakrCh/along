@@ -1,13 +1,13 @@
 import { onTestFinished } from 'vitest';
 import { testControls } from './people';
 
-/** Stops the server's clock at a moment, until the end of the current test. */
+/** Stops the clock this test file goes by at a moment, until the end of the current test. */
 export async function setClock(moment: string) {
   onTestFinished(restartClock);
   await testControls().rpc('stand_in_set_clock', { moment }).throwOnError();
 }
 
-/** Lets the server's clock run normally again. */
+/** Lets that clock run normally again. */
 export async function restartClock() {
   await testControls().rpc('stand_in_set_clock').throwOnError();
 }

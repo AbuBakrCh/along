@@ -64,7 +64,7 @@ const account = await ayesha.rpc('get_my_account').single();
 
 `testControls()` sets up a test (accounts, the clock). Don't use it to check results, except whether a picture's files are gone from storage, which no person could see.
 
-Test files run four at a time, so a test must check only the people and Asks it made: others come and go in the Feed and the admin's lists. Each file has its own clock, which its requests name in a header. The `my-picture` and `my-phone` functions don't pass that on, so for them the time is always the real one. A file that needs to move the clock for a function, or depends on something the whole server shares, must be added to `alone` in `vitest.config.mts`. Those run one at a time, after the others.
+Test files run four at a time, so a test must check only the people and Asks it made: others come and go in the Feed and the admin's lists. Each of these files has its own clock, which its requests name in a header. The `my-picture` and `my-phone` functions don't pass that on, so they go by the real time, and so does deleting an account. A file that needs to move the clock for a function, or depends on something the whole server shares, must be added to `alone` in `vitest.config.mts`. Those run one at a time, after the others, and share one clock with the functions.
 
 To run every file one at a time, for example to see whether a failure comes from sharing the server: `npm run test:server -- --maxWorkers=1`.
 
