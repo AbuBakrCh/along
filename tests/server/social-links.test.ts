@@ -341,7 +341,7 @@ test.for(['closed', 'started', 'expired'] as const)(
   },
 );
 
-test('only the person sharing their Social Links can stop it, and stopping again changes nothing', async () => {
+test('only the person sharing their Social Links can stop it', async () => {
   const ayesha = await personWithLinks();
   const bilal = await personWithLinks();
   const askId = await postAsk(ayesha, { shares_links: true });
@@ -364,6 +364,14 @@ test('only the person sharing their Social Links can stop it, and stopping again
   }
   expect(await linksOf(ayesha, bilal)).toEqual(bothLinks);
   expect(await linksOf(bilal, ayesha)).toEqual(bothLinks);
+});
+
+test('stopping sharing Social Links again changes nothing', async () => {
+  const ayesha = await personWithLinks();
+  const bilal = await personWithLinks();
+  const askId = await postAsk(ayesha, { shares_links: true });
+  const joinRequestId = await askToJoinSharingLinks(bilal, askId);
+  await accept(ayesha, joinRequestId).throwOnError();
 
   for (let times = 0; times < 2; times++) {
     await stopSharingWithBuddies(ayesha, askId).throwOnError();

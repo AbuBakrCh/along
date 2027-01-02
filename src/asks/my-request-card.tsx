@@ -15,7 +15,10 @@ import { colors } from '@/theme';
 
 type MyRequestCardProps = ChangeProps & { request: MyJoinRequest };
 
-/** A Join Request the person sent: its Ask, what became of it, and ways to withdraw it, leave or stop sharing. */
+/**
+ * A Join Request the person sent: its Ask, what became of it, and ways to withdraw it, leave or
+ * stop sharing their Social Links with its Asker.
+ */
 export function MyRequestCard({ request, busy, error, onChange }: MyRequestCardProps) {
   const amBuddy = isBuddy(request.status, request.ask_status);
   // Anyone who was still counting on it, rather than those already out of it.

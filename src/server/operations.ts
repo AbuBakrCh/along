@@ -230,14 +230,17 @@ export async function removeBuddy(joinRequestId: string) {
   await server.rpc('remove_buddy', { join_request_id: joinRequestId }).throwOnError();
 }
 
-/** Stops the Buddies of one of the person's Asks seeing their Social Links. */
+/**
+ * Stops the Buddies of one of the person's Asks seeing their Social Links because of it. Links
+ * shared with them anywhere else stay shared.
+ */
 export async function stopSharingLinksWithBuddies(askId: string) {
   await server.rpc('stop_sharing_links_with_buddies', { ask_id: askId }).throwOnError();
 }
 
 /**
- * Stops the Asker seeing the Social Links the person shared in a Join Request. They can't be
- * shared in it again.
+ * Stops the Asker seeing the person's Social Links because of a Join Request. They can't be shared
+ * in it again. Links shared with them anywhere else stay shared.
  */
 export async function stopSharingLinksWithAsker(joinRequestId: string) {
   await server

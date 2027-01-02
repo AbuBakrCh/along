@@ -33,8 +33,9 @@ as $$
     );
 $$;
 
--- Stops the Buddies of one of the signed-in person's own Asks seeing their Social Links, whatever has
--- become of the Ask. Doing it again changes nothing. Only editing the Ask can share them again.
+-- Stops the Buddies of one of the signed-in person's own Asks seeing their Social Links because of it,
+-- whatever has become of the Ask. Links shared with them anywhere else stay shared. Doing it again
+-- changes nothing. Only editing the Ask can share them again.
 create function public.stop_sharing_links_with_buddies(ask_id uuid)
 returns void
 language plpgsql security definer set search_path = ''
@@ -68,6 +69,7 @@ returns table (
   -- Null for a One-off Ask.
   expires_at timestamptz,
   has_chat boolean,
+  -- Whether anyone gets them now. The Asker's choice, shares_links in get_ask, can be yes before then.
   is_sharing_links boolean
 )
 language sql stable security definer set search_path = ''
@@ -84,9 +86,9 @@ as $$
 $$;
 grant execute on function public.get_my_asks to authenticated;
 
--- Stops the Asker seeing the Social Links the signed-in person shared in one of their own Join
--- Requests, whatever has become of it or its Ask. Doing it again changes nothing. There is no way to
--- share them again in the same Join Request.
+-- Stops the Asker seeing the signed-in person's Social Links because of one of their own Join Requests,
+-- whatever has become of it or its Ask. Links shared with them anywhere else stay shared. Doing it
+-- again changes nothing. There is no way to share them again in the same Join Request.
 create function public.stop_sharing_links_with_asker(join_request_id uuid)
 returns void
 language plpgsql security definer set search_path = ''
