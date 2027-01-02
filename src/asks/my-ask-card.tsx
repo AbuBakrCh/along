@@ -37,8 +37,9 @@ export function MyAskCard({ ask, requests, changesTo }: MyAskCardProps) {
   const withPicture = useWithPicture();
   const canChange = ask.status === 'Active' || ask.status === 'Expired';
 
+  const hasOngoingChat = ask.kind === 'Ongoing' && ask.has_chat;
   const showsExpiry =
-    ask.kind === 'Ongoing' && (canChange || (ask.status === 'Closed' && ask.has_chat));
+    (ask.kind === 'Ongoing' && canChange) || (hasOngoingChat && ask.status === 'Closed');
 
   const hasBuddies = requests.some((request) => request.status === 'Accepted');
   const canCancel = hasBuddies && ask.status !== 'Cancelled' && !hasStarted(ask);
@@ -47,7 +48,11 @@ export function MyAskCard({ ask, requests, changesTo }: MyAskCardProps) {
     confirm(
       {
         title: 'Close this Ask?',
-        message: `It leaves the Feed for good. You can’t open it again.${hasBuddies ? ' Your Buddies keep their places.' : ''}${ask.has_chat && ask.kind === 'Ongoing' ? ` ${describeChatOnceClosed(ask)}` : ''}`,
+        message: [
+          'It leaves the Feed for good. You can’t open it again.',
+          ...(hasBuddies ? ['Your Buddies keep their places.'] : []),
+          ...(hasOngoingChat ? [describeChatOnceClosed(ask)] : []),
+        ].join(' '),
         keepLabel: 'Keep it',
         label: 'Close Ask',
       },

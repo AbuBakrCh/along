@@ -143,18 +143,18 @@ test('a One-off Ask’s chat becomes read-only 7 days after its start, even if i
 });
 
 test.for([
-  { since: 'posted', renewed: false, lastMoment: '2027-03-15T11:59:59Z', end: '2027-03-15T12:00:00Z' },
-  { since: 'renewed', renewed: true, lastMoment: '2027-03-24T11:59:59Z', end: '2027-03-24T12:00:00Z' },
+  { since: 'posted', lastMoment: '2027-03-15T11:59:59Z', end: '2027-03-15T12:00:00Z' },
+  { since: 'renewed', lastMoment: '2027-03-24T11:59:59Z', end: '2027-03-24T12:00:00Z' },
 ])(
   'a closed Ongoing Ask’s chat stays open until 14 days after it was $since',
-  async ({ renewed, lastMoment, end }) => {
+  async ({ since, lastMoment, end }) => {
     await setClock('2027-03-01T12:00:00Z');
     const ayesha = await personWithPicture();
     const bilal = await personWithPicture();
     const askId = await postAsk(ayesha);
     await becomeBuddy(bilal, askId, ayesha);
     await setClock('2027-03-10T12:00:00Z');
-    if (renewed) await ayesha.rpc('renew_ask', { ask_id: askId }).throwOnError();
+    if (since === 'renewed') await ayesha.rpc('renew_ask', { ask_id: askId }).throwOnError();
 
     await ayesha.rpc('close_ask', { ask_id: askId }).throwOnError();
 
