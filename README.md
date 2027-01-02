@@ -49,7 +49,7 @@ npm run test:server    # needs the local server
 npm run test:app       # needs the local server and a running Android emulator
 ```
 
-The first three run on every push (`.github/workflows/checks.yml`). The app test is slower, so it runs only when a push could affect the app (`.github/workflows/app-test.yml`), or when started from the Actions tab.
+The first three run on every push (`.github/workflows/checks.yml`), which also checks that the admin page builds. The app test is slower, so it runs only when a push could affect the app (`.github/workflows/app-test.yml`), or when started from the Actions tab.
 
 `test:app` builds the real app and taps through it, so it also needs the Android SDK with `adb` on your path, JDK 17 and [Maestro](https://docs.maestro.dev/getting-started/installing-maestro). The first build takes several minutes.
 
@@ -92,7 +92,7 @@ Functions are sent separately: `npx supabase functions deploy my-picture my-phon
 | `src/asks` | How Asks and Join Requests are shown, loading and filtering the Feed, and the form for posting or editing an Ask |
 | `src/chats` | How chats are shown, hearing at once when one changes, and messages on their way |
 | `src/profile` | Whether someone has a profile, which decides the screens they can reach, the fields for filling one in, choosing a picture, asking for one where it's needed, opening Social Links, and blocking someone |
-| `src/reports` | The button that reports a profile or an Ask |
+| `src/reports` | Ways to report a profile, an Ask or a message |
 | `src/theme.ts` | The palette and fonts |
 | `supabase/migrations` | The server's tables and operations, and who may get which files |
 | `supabase/functions` | What the database can't do itself: `my-picture` makes the two copies of a profile picture and deletes old ones, and `my-phone` sends and checks phone codes |

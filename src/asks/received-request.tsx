@@ -19,7 +19,7 @@ type ReceivedRequestProps = ChangeProps & {
   canAnswer: boolean;
   /** Whether its Ask's Buddies can still be removed. */
   canRemove: boolean;
-  /** Whether its Ask has room for another Buddy now. */
+  /** Whether its Ask can take another Buddy now: it isn't full or hidden. */
   canAccept: boolean;
 };
 

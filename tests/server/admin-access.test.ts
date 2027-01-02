@@ -2,10 +2,10 @@ import { expect, test, vi } from 'vitest';
 import type { Database } from '@/server/database.types';
 import { postAsk, underMyAsks } from './support/asks';
 import {
+  deleteAccount,
   personWithProfile,
   signedInPerson,
   signedOutPerson,
-  testControls,
   type Person,
 } from './support/people';
 import { copyOf, myPictureId, personWithPicture } from './support/pictures';
@@ -128,8 +128,7 @@ test('an admin gets no pictures but those in open reports, and can’t list or c
 
 test('an admin whose account is deleted is no longer one', async () => {
   const founder = await admin();
-  const { error } = await testControls().auth.admin.deleteUser(founder.id);
-  expect(error).toBeNull();
+  await deleteAccount(founder);
 
   // Their sign-in hasn't run out yet.
   expect((await founder.rpc('admin_get_open_reports')).error?.message).toBe(

@@ -78,7 +78,7 @@ export async function reportProfile(personId: string, reason: ReportReason, deta
   await server.rpc('report_profile', { person_id: personId, reason, details }).throwOnError();
 }
 
-/** An Ask reported by three people is hidden until an admin has reviewed it. */
+/** Enough people reporting an Ask hides it until an admin has reviewed it. */
 export async function reportAsk(askId: string, reason: ReportReason, details: string) {
   await server.rpc('report_ask', { ask_id: askId, reason, details }).throwOnError();
 }

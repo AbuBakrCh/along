@@ -291,19 +291,19 @@ isOneToOne: false
                   ]
                 },"reports": {
                   Row: {
-                    "ask": Json | null,"ask_id": string | null,"author": NonNullable<Json>,"author_id": string,"details": string,"kind": Database["public"]['Enums']["report_kind"],"message_id": string | null,"messages": Json | null,"picture_id": string | null,"reason": Database["public"]['Enums']["report_reason"],"report_id": string,"reported_at": string,"reporter_id": string,"reviewed_by": number | null
+                    "ask": Json | null,"ask_id": string | null,"author": NonNullable<Json>,"author_id": string,"details": string,"kind": Database["public"]['Enums']["report_kind"],"message_id": string | null,"messages": Json | null,"picture_id": string | null,"reason": Database["public"]['Enums']["report_reason"],"report_id": string,"reported_at": string,"reporter_id": string,"review_action_id": number | null,"shared_asks": Json | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "ask"?: Json | null,"ask_id"?: string | null,"author": NonNullable<Json>,"author_id": string,"details": string,"kind": Database["public"]['Enums']["report_kind"],"message_id"?: string | null,"messages"?: Json | null,"picture_id"?: string | null,"reason": Database["public"]['Enums']["report_reason"],"report_id"?: string,"reported_at"?: string,"reporter_id": string,"reviewed_by"?: number | null
+                    "ask"?: Json | null,"ask_id"?: string | null,"author": NonNullable<Json>,"author_id": string,"details": string,"kind": Database["public"]['Enums']["report_kind"],"message_id"?: string | null,"messages"?: Json | null,"picture_id"?: string | null,"reason": Database["public"]['Enums']["report_reason"],"report_id"?: string,"reported_at"?: string,"reporter_id": string,"review_action_id"?: number | null,"shared_asks"?: Json | null
                   }
                   Update: {
-                    "ask"?: Json | null,"ask_id"?: string | null,"author"?: NonNullable<Json>,"author_id"?: string,"details"?: string,"kind"?: Database["public"]['Enums']["report_kind"],"message_id"?: string | null,"messages"?: Json | null,"picture_id"?: string | null,"reason"?: Database["public"]['Enums']["report_reason"],"report_id"?: string,"reported_at"?: string,"reporter_id"?: string,"reviewed_by"?: number | null
+                    "ask"?: Json | null,"ask_id"?: string | null,"author"?: NonNullable<Json>,"author_id"?: string,"details"?: string,"kind"?: Database["public"]['Enums']["report_kind"],"message_id"?: string | null,"messages"?: Json | null,"picture_id"?: string | null,"reason"?: Database["public"]['Enums']["report_reason"],"report_id"?: string,"reported_at"?: string,"reporter_id"?: string,"review_action_id"?: number | null,"shared_asks"?: Json | null
                   }
                   Relationships: [
                     {
-      foreignKeyName: "reports_reviewed_by_fkey"
-      columns: ["reviewed_by"]
+      foreignKeyName: "reports_review_action_id_fkey"
+      columns: ["review_action_id"]
 isOneToOne: false
       referencedRelation: "admin_actions"
       referencedColumns: ["admin_action_id"]
@@ -323,7 +323,7 @@ isOneToOne: false
                            },
 "admin_get_open_reports":
 { Args: Record<PropertyKey, never>; Returns: {
-              "ask": Json,"ask_id": string,"ask_state": Database["public"]['Enums']["ask_moderation"],"author": Json,"author_id": string,"details": string,"edited_ask": Json,"is_overdue": boolean,"kind": Database["public"]['Enums']["report_kind"],"message_id": string,"messages": Json,"picture_id": string,"reason": Database["public"]['Enums']["report_reason"],"report_id": string,"reported_at": string,"reporter_first_name": string
+              "ask": Json,"ask_id": string,"ask_state": Database["public"]['Enums']["ask_visibility"],"author": Json,"author_id": string,"details": string,"edited_ask": Json,"is_overdue": boolean,"kind": Database["public"]['Enums']["report_kind"],"message_id": string,"messages": Json,"picture_id": string,"reason": Database["public"]['Enums']["report_reason"],"report_id": string,"reported_at": string,"reporter_first_name": string,"shared_asks": Json
             }[]
                            },
 "admin_get_removed_asks":
@@ -522,7 +522,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "admin_action": "Dismiss report"|"Remove Ask"|"Restore Ask","ask_kind": "One-off"|"Ongoing","ask_moderation": "Visible"|"Hidden"|"Removed","ask_status": "Active"|"Closed"|"Past"|"Expired"|"Cancelled"|"Removed"|"Hidden","category": "Study"|"Sports"|"Esports"|"Trips"|"Events & Screenings"|"Shopping"|"Business","feed_dates": "Today"|"Next 7 days"|"Ongoing","gender": "Woman"|"Man"|"Other","join_request_status": "Waiting"|"Accepted"|"Declined"|"Removed"|"Left"|"Withdrawn","report_kind": "Profile"|"Ask"|"Message","report_reason": "Romantic advances"|"Harassment or threats"|"Fake picture"|"False age or gender"|"No-show"|"Offensive content"|"Spam or scam"|"Something else","who_pays": "Each pays their own"|"Split"|"Free"
+            "admin_action": "Dismiss report"|"Remove Ask"|"Restore Ask","ask_kind": "One-off"|"Ongoing","ask_status": "Active"|"Closed"|"Past"|"Expired"|"Cancelled"|"Removed"|"Hidden","ask_visibility": "Visible"|"Hidden"|"Removed","category": "Study"|"Sports"|"Esports"|"Trips"|"Events & Screenings"|"Shopping"|"Business","feed_dates": "Today"|"Next 7 days"|"Ongoing","gender": "Woman"|"Man"|"Other","join_request_status": "Waiting"|"Accepted"|"Declined"|"Removed"|"Left"|"Withdrawn","report_kind": "Profile"|"Ask"|"Message","report_reason": "Romantic advances"|"Harassment or threats"|"Fake picture"|"False age or gender"|"No-show"|"Offensive content"|"Spam or scam"|"Something else","who_pays": "Each pays their own"|"Split"|"Free"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -642,7 +642,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "admin_action": ["Dismiss report", "Remove Ask", "Restore Ask"],"ask_kind": ["One-off", "Ongoing"],"ask_moderation": ["Visible", "Hidden", "Removed"],"ask_status": ["Active", "Closed", "Past", "Expired", "Cancelled", "Removed", "Hidden"],"category": ["Study", "Sports", "Esports", "Trips", "Events & Screenings", "Shopping", "Business"],"feed_dates": ["Today", "Next 7 days", "Ongoing"],"gender": ["Woman", "Man", "Other"],"join_request_status": ["Waiting", "Accepted", "Declined", "Removed", "Left", "Withdrawn"],"report_kind": ["Profile", "Ask", "Message"],"report_reason": ["Romantic advances", "Harassment or threats", "Fake picture", "False age or gender", "No-show", "Offensive content", "Spam or scam", "Something else"],"who_pays": ["Each pays their own", "Split", "Free"]
+            "admin_action": ["Dismiss report", "Remove Ask", "Restore Ask"],"ask_kind": ["One-off", "Ongoing"],"ask_status": ["Active", "Closed", "Past", "Expired", "Cancelled", "Removed", "Hidden"],"ask_visibility": ["Visible", "Hidden", "Removed"],"category": ["Study", "Sports", "Esports", "Trips", "Events & Screenings", "Shopping", "Business"],"feed_dates": ["Today", "Next 7 days", "Ongoing"],"gender": ["Woman", "Man", "Other"],"join_request_status": ["Waiting", "Accepted", "Declined", "Removed", "Left", "Withdrawn"],"report_kind": ["Profile", "Ask", "Message"],"report_reason": ["Romantic advances", "Harassment or threats", "Fake picture", "False age or gender", "No-show", "Offensive content", "Spam or scam", "Something else"],"who_pays": ["Each pays their own", "Split", "Free"]
           }
         }
 } as const

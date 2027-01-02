@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest';
 import { editAsk, postAsk } from './support/asks';
 import { block } from './support/blocks';
 import { say } from './support/chats';
-import { becomeBuddy, leave } from './support/join-requests';
+import { askToJoin, becomeBuddy, leave } from './support/join-requests';
 import { deleteAccount, personWithProfile, signedInPerson, signedOutPerson } from './support/people';
 import { copyOf, isStored, myPictureId, personWithPicture, removePicture } from './support/pictures';
 import {
@@ -118,6 +118,30 @@ test('an admin gets a reported message with its Ask and those around it, even on
     ...[3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((number) => `Bilal: Before ${number}`),
     'Ayesha: You look lovely',
     ...[1, 2, 3, 4, 5].map((number) => `Bilal: After ${number}`),
+  ]);
+});
+
+test('an admin gets the Asks that someone who reports a profile has been in with that person', async () => {
+  const ayesha = await personWithPicture();
+  const bilal = await personWithPicture();
+  const hina = await personWithPicture();
+  const founder = await admin();
+  const shared = await postAsk(ayesha, { title: 'Beginner tennis', buddies_needed: 2 });
+  await becomeBuddy(bilal, shared, ayesha);
+  await becomeBuddy(hina, shared, ayesha);
+  await leave(bilal, shared).throwOnError();
+  // He has only asked to join this one.
+  await askToJoin(bilal, await postAsk(ayesha, { title: 'Beginner squash' }));
+
+  await reportProfile(bilal, hina, { reason: 'No-show' }).throwOnError();
+  await reportProfile(bilal, ayesha, { reason: 'No-show' }).throwOnError();
+  await reportProfile(await personWithProfile(), ayesha).throwOnError();
+
+  const asks = [{ ask_id: shared, title: 'Beginner tennis' }];
+  expect(await openReportsAbout(founder, hina)).toMatchObject([{ ask: null, shared_asks: asks }]);
+  expect(await openReportsAbout(founder, ayesha)).toMatchObject([
+    { shared_asks: asks },
+    { shared_asks: [] },
   ]);
 });
 

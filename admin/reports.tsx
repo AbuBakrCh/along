@@ -60,7 +60,7 @@ export function Reports() {
               <button disabled={busy} onClick={() => change(() => dismissReport(report.report_id))}>
                 Dismiss report
               </button>
-              {report.kind === 'Ask' && report.ask_state && (
+              {report.ask_state && (
                 <>
                   {report.ask_state !== 'Visible' && (
                     <button disabled={busy} onClick={() => change(() => restoreAsk(report.ask_id))}>
@@ -143,6 +143,15 @@ function ReportCard({ report, children }: { report: Report; children: ReactNode 
         <section>
           <h3>The Ask now, as it has been edited since</h3>
           <Ask ask={report.edited_ask} />
+        </section>
+      )}
+      {report.shared_asks && (
+        <section>
+          <h3>Asks they’ve both been in</h3>
+          {report.shared_asks.length === 0 && <p>None</p>}
+          {report.shared_asks.map((shared) => (
+            <Ask key={shared.ask_id} ask={shared} />
+          ))}
         </section>
       )}
       <section>

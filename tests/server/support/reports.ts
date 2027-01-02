@@ -36,11 +36,11 @@ export async function openReportsAbout(admin: Person, author: Pick<Person, 'id'>
   return data.filter((report) => report.author_id === author.id);
 }
 
-/** Closes a report without doing anything else. */
+/** Closes a report. If it was the last one of a hidden Ask, that shows again. */
 export const dismiss = (admin: Pick<Person, 'rpc'>, reportId: string) =>
   admin.rpc('admin_dismiss_report', { report_id: reportId });
 
-/** Takes an Ask away from everyone. */
+/** Ends an Ask for everyone in it. */
 export const removeAsk = (admin: Pick<Person, 'rpc'>, askId: string) =>
   admin.rpc('admin_remove_ask', { ask_id: askId });
 

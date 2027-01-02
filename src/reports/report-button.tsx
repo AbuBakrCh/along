@@ -8,10 +8,14 @@ export type Reported = { what: 'profile' | 'ask' | 'message'; id: string; firstN
 export const openReport = (reported: Reported) =>
   router.push({ pathname: '/report', params: reported });
 
-export function ReportButton(reported: Reported) {
-  const { what, firstName } = reported;
-  const label = what === 'profile' && firstName ? `Report ${firstName}` : `Report this ${nameOf(what)}`;
-  return <Button label={label} kind="outline" onPress={() => openReport(reported)} />;
+/** What someone is about to do, such as "Report Bilal" or "Report this Ask". */
+export function describeReport({ what, firstName }: Reported) {
+  if (what === 'profile' && firstName) return `Report ${firstName}`;
+  return `Report this ${what === 'ask' ? 'Ask' : what}`;
 }
 
-export const nameOf = (what: Reported['what']) => (what === 'ask' ? 'Ask' : what);
+export function ReportButton(reported: Reported) {
+  return (
+    <Button label={describeReport(reported)} kind="outline" onPress={() => openReport(reported)} />
+  );
+}

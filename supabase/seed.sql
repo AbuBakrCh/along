@@ -96,7 +96,7 @@ as $$
   delete from public.reports r
   where stand_in_forget_reports.person_id in (
     r.reporter_id, r.author_id,
-    (select a.admin_id from public.admin_actions a where a.admin_action_id = r.reviewed_by)
+    (select a.admin_id from public.admin_actions a where a.admin_action_id = r.review_action_id)
   );
   delete from public.admin_actions a where a.admin_id = stand_in_forget_reports.person_id;
 $$;

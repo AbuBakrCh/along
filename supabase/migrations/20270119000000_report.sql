@@ -40,7 +40,6 @@ create type public.report_reason as enum (
   'Offensive content', 'Spam or scam', 'Something else'
 );
 
--- In the order they happen to a report or an Ask.
 create type public.admin_action as enum ('Dismiss report', 'Remove Ask', 'Restore Ask');
 
 -- Everything admins have done. Kept even once the admin, or what they did it to, is gone.
@@ -72,16 +71,18 @@ create table public.reports (
   -- The Ask, or the one whose chat the message is in. Null for a profile.
   ask_id uuid,
   ask jsonb,
+  -- For a profile, the latest Asks that both people have been in. Null for anything else.
+  shared_asks jsonb,
   -- Both null unless it's about a message. The second has those around it too, oldest first.
   message_id uuid,
   messages jsonb,
   -- What an admin did about it. Null while it's open.
-  reviewed_by bigint references public.admin_actions (admin_action_id)
+  review_action_id bigint references public.admin_actions (admin_action_id)
 );
 alter table public.reports enable row level security;
-create index on public.reports (reported_at) where reviewed_by is null;
+create index on public.reports (reported_at) where review_action_id is null;
 create index on public.reports (ask_id);
-create index on public.reports ((picture_id::text)) where reviewed_by is null;
+create index on public.reports ((picture_id::text)) where review_action_id is null;
 
 -- What a report keeps of a person. Their Social Links are left out, as they're only for people they were
 -- shared with.
@@ -146,6 +147,37 @@ begin
 end
 $$;
 
+alter table public.asks
+  -- When enough people had reported it. Null once an admin has reviewed them all, or shown it again.
+  add column hidden_at timestamptz,
+  -- Null unless an admin has removed it.
+  add column removed_at timestamptz;
+
+-- Whether someone is an Ask's Asker or has ever been a Buddy in it, so that they have seen its chat.
+create function rules.was_ever_in(ask public.asks, person_id uuid)
+returns boolean
+language sql stable set search_path = ''
+as $$
+  select ask.asker_id = was_ever_in.person_id or exists (
+    select from public.join_requests r
+    where r.ask_id = ask.ask_id and r.requester_id = was_ever_in.person_id
+      and r.status in ('Accepted', 'Left', 'Removed')
+  );
+$$;
+
+-- The latest 5 Asks that two people have both been in, such as one that somebody didn't turn up to.
+create function rules.asks_shared_by(person_id uuid, other_id uuid)
+returns jsonb
+language sql stable set search_path = ''
+as $$
+  select coalesce(jsonb_agg(rules.describe_ask(shared) order by shared.posted_at desc), '[]')
+  from (
+    select a.* from public.asks a
+    where rules.was_ever_in(a, asks_shared_by.person_id) and rules.was_ever_in(a, other_id)
+    order by a.posted_at desc limit 5
+  ) shared;
+$$;
+
 -- Keeps a report of someone's profile, or of their Ask or message if one is given. A message needs its Ask.
 create function rules.file_report(
   reason public.report_reason,
@@ -166,7 +198,8 @@ begin
   if not found then return; end if;
 
   insert into public.reports (
-    kind, reason, details, reporter_id, author_id, author, picture_id, ask_id, ask, message_id, messages
+    kind, reason, details, reporter_id, author_id, author, picture_id, ask_id, ask, shared_asks,
+    message_id, messages
   )
   values (
     case
@@ -177,6 +210,7 @@ begin
     file_report.reason, file_report.details, (select auth.uid()), author.person_id,
     rules.describe_person(author), author.picture_id,
     ask.ask_id, case when ask.ask_id is not null then rules.describe_ask(ask) end,
+    case when ask.ask_id is null then rules.asks_shared_by((select auth.uid()), author.person_id) end,
     message.message_id,
     case when message.message_id is not null then rules.messages_around(message) end
   );
@@ -236,21 +270,22 @@ end
 $$;
 grant execute on function public.report_profile to authenticated;
 
-alter table public.asks
-  -- When enough people had reported it. Null once an admin has reviewed them all, or shown it again.
-  add column hidden_at timestamptz,
-  -- Null unless an admin has removed it.
-  add column removed_at timestamptz;
+-- Whether two copies of an Ask say the same. Its Asker's name isn't part of it.
+create function rules.is_same_ask(copy jsonb, other jsonb)
+returns boolean
+language sql immutable set search_path = ''
+as $$ select copy - 'asker_first_name' = other - 'asker_first_name' $$;
 
 -- Reports an Ask. The third person to do so hides it until an admin has reviewed the reports. Each counts
--- once, however often they report it, and not at all once an admin has reviewed a report of it from them, so
--- that the same three people can't keep hiding an Ask that an admin has let stay.
+-- once, however often they report it, and not at all if an admin has already reviewed a report from them
+-- of the Ask as it is now, so that the same three people can't keep hiding one that an admin has let stay.
 create function public.report_ask(ask_id uuid, reason public.report_reason, details text default '')
 returns void
 language plpgsql security definer set search_path = ''
 as $$
 declare
   ask public.asks;
+  ask_now jsonb;
 begin
   details := rules.check_report(reason, details);
   -- One at a time for each Ask, or three at once could each miss the others.
@@ -260,13 +295,16 @@ begin
     raise exception 'You can’t report your own Ask.';
   end if;
   perform rules.file_report(reason, details, ask.asker_id, ask);
+  ask_now := rules.describe_ask(ask);
 
   if ask.hidden_at is null and (
     select count(*) from (
       select from public.reports r
       where r.ask_id = ask.ask_id and r.kind = 'Ask'
       group by r.reporter_id
-      having bool_and(r.reviewed_by is null)
+      having bool_or(r.review_action_id is null) and bool_and(
+        r.review_action_id is null or not rules.is_same_ask(r.ask, ask_now)
+      )
     ) people
   ) >= 3 then
     update public.asks a set hidden_at = outside.now() where a.ask_id = ask.ask_id;
@@ -296,10 +334,7 @@ begin
   select a.* into ask from public.asks a where a.ask_id = message.ask_id;
   if message.sender_id = me then
     raise exception 'You can’t report your own message.';
-  elsif ask.asker_id <> me and not exists (
-    select from public.join_requests r
-    where r.ask_id = ask.ask_id and r.requester_id = me and r.status in ('Accepted', 'Left', 'Removed')
-  ) then
+  elsif not rules.was_ever_in(ask, me) then
     return;
   end if;
   perform rules.file_report(reason, details, message.sender_id, ask, message);
@@ -308,7 +343,7 @@ $$;
 grant execute on function public.report_message to authenticated;
 
 -- What has been done about an Ask, as admins are told, whatever its Asker has done to it.
-create type public.ask_moderation as enum ('Visible', 'Hidden', 'Removed');
+create type public.ask_visibility as enum ('Visible', 'Hidden', 'Removed');
 
 -- The reports nobody has reviewed, oldest first. The only place that says who made one.
 create function public.admin_get_open_reports()
@@ -327,10 +362,11 @@ returns table (
   picture_id uuid,
   ask_id uuid,
   ask jsonb,
+  shared_asks jsonb,
   -- What the Ask says now. Null unless that has changed.
   edited_ask jsonb,
   -- Null if there's no Ask, or it has been deleted.
-  ask_state public.ask_moderation,
+  ask_state public.ask_visibility,
   message_id uuid,
   messages jsonb
 )
@@ -341,22 +377,20 @@ begin
   return query
   select r.report_id, r.kind, r.reason, r.details, r.reported_at,
     r.reported_at < outside.now() - interval '24 hours', p.first_name, r.author_id, r.author,
-    r.picture_id, r.ask_id, r.ask,
-    case
-      when now_says.ask - 'asker_first_name' <> r.ask - 'asker_first_name' then now_says.ask
-    end,
+    r.picture_id, r.ask_id, r.ask, r.shared_asks,
+    case when not rules.is_same_ask(now_says.ask, r.ask) then now_says.ask end,
     case
       when a.ask_id is null then null
       when a.removed_at is not null then 'Removed'
       when a.hidden_at is not null then 'Hidden'
       else 'Visible'
-    end::public.ask_moderation,
+    end::public.ask_visibility,
     r.message_id, r.messages
   from public.reports r
   left join public.profiles p on p.person_id = r.reporter_id
   left join public.asks a on a.ask_id = r.ask_id
   left join lateral (select rules.describe_ask(a) as ask where a.ask_id is not null) now_says on true
-  where r.reviewed_by is null
+  where r.review_action_id is null
   order by r.reported_at, r.report_id;
 end
 $$;
@@ -382,8 +416,8 @@ begin
   insert into public.admin_actions (admin_id, action, report_id)
   values ((select auth.uid()), 'Dismiss report', report.report_id)
   returning admin_action_id into action_id;
-  update public.reports r set reviewed_by = action_id
-  where r.report_id = report.report_id and r.reviewed_by is null;
+  update public.reports r set review_action_id = action_id
+  where r.report_id = report.report_id and r.review_action_id is null;
   if not found then
     raise exception 'This report has already been reviewed.';
   end if;
@@ -391,7 +425,7 @@ begin
   update public.asks a set hidden_at = null
   where a.ask_id = report.ask_id and a.hidden_at is not null and not exists (
     select from public.reports r
-    where r.ask_id = a.ask_id and r.kind = 'Ask' and r.reviewed_by is null
+    where r.ask_id = a.ask_id and r.kind = 'Ask' and r.review_action_id is null
   );
 end
 $$;
@@ -406,7 +440,6 @@ as $$
 declare
   ask public.asks;
 begin
-  perform rules.require_admin();
   select a.* into ask from public.asks a where a.ask_id = lock_ask_for_admin.ask_id for no key update;
   if not found then
     raise exception 'This Ask has been deleted.';
@@ -426,8 +459,8 @@ begin
   insert into public.admin_actions (admin_id, action, ask_id)
   values ((select auth.uid()), review_ask.action, review_ask.ask_id)
   returning admin_action_id into action_id;
-  update public.reports r set reviewed_by = action_id
-  where r.ask_id = review_ask.ask_id and r.kind = 'Ask' and r.reviewed_by is null;
+  update public.reports r set review_action_id = action_id
+  where r.ask_id = review_ask.ask_id and r.kind = 'Ask' and r.review_action_id is null;
 end
 $$;
 
@@ -437,8 +470,10 @@ returns void
 language plpgsql security definer set search_path = ''
 as $$
 declare
-  ask public.asks := rules.lock_ask_for_admin(admin_remove_ask.ask_id);
+  ask public.asks;
 begin
+  perform rules.require_admin();
+  ask := rules.lock_ask_for_admin(admin_remove_ask.ask_id);
   if ask.removed_at is not null then
     raise exception 'This Ask is already removed.';
   end if;
@@ -448,18 +483,36 @@ end
 $$;
 grant execute on function public.admin_remove_ask to authenticated;
 
--- Undoes the removing or hiding of an Ask, so that it's as it would have been by now.
+-- Undoes the removing or hiding of an Ask, so that it's as it would have been by now. So if its Asker and a
+-- Buddy are blocked, which block_person leaves for now if it's removed, that Buddy's place ends here.
 create function public.admin_restore_ask(ask_id uuid)
 returns void
 language plpgsql security definer set search_path = ''
 as $$
 declare
-  ask public.asks := rules.lock_ask_for_admin(admin_restore_ask.ask_id);
+  ask public.asks;
 begin
+  perform rules.require_admin();
+  ask := rules.lock_ask_for_admin(admin_restore_ask.ask_id);
   if ask.removed_at is null and ask.hidden_at is null then
     raise exception 'This Ask isn’t hidden or removed.';
   end if;
   update public.asks a set removed_at = null, hidden_at = null where a.ask_id = ask.ask_id;
+  -- As if they had left, if they were the first to block the other, or else been removed by the Asker.
+  update public.join_requests r set
+    status = case
+      when (
+        select b.blocker_id from public.blocks b
+        where (b.blocker_id, b.blocked_id) in (
+          (r.requester_id, ask.asker_id), (ask.asker_id, r.requester_id)
+        )
+        order by b.position limit 1
+      ) = r.requester_id then 'Left'
+      else 'Removed'
+    end::public.join_request_status,
+    ended_at = outside.now()
+  where r.ask_id = ask.ask_id and r.status = 'Accepted' and ask.cancelled_at is null
+    and rules.are_blocked(r.requester_id, ask.asker_id);
   perform rules.review_ask(ask.ask_id, 'Restore Ask');
 end
 $$;
@@ -503,13 +556,19 @@ as $$
   end::public.ask_status;
 $$;
 
+-- Whether an Ask isn't happening any more for anyone in it.
+create function rules.has_ended(ask public.asks)
+returns boolean
+language sql stable set search_path = ''
+as $$ select ask.cancelled_at is not null or ask.removed_at is not null $$;
+
 -- Everyone who is a current Buddy in an Ask: whoever's Join Request its Asker has accepted. Nobody is in
 -- a cancelled or removed one. The one place that says so, for everything that depends on who the Buddies
 -- are.
 create or replace view rules.buddies as
 select r.ask_id, r.requester_id as person_id from public.join_requests r
 join public.asks a on a.ask_id = r.ask_id
-where r.status = 'Accepted' and a.cancelled_at is null and a.removed_at is null;
+where r.status = 'Accepted' and not rules.has_ended(a);
 
 -- Whether someone may receive an Ask: its Asker, its current Buddies and anyone its limits let in,
 -- but never someone blocked. Only the Asker and Buddies while it's hidden or removed. So may whoever was a
@@ -634,7 +693,7 @@ returns boolean
 language sql stable set search_path = ''
 as $$
   select case
-    when ask.cancelled_at is not null or ask.removed_at is not null then true
+    when rules.has_ended(ask) then true
     when ask.kind = 'One-off' then ask.starts_at + interval '7 days' <= outside.now()
     else rules.ask_expires_at(ask) <= outside.now()
   end;
@@ -651,7 +710,7 @@ join public.asks a on a.ask_id = r.ask_id
 join public.profiles p on p.person_id = r.requester_id
 where r.shares_links
   and r.status in ('Waiting', 'Accepted')
-  and a.cancelled_at is null and a.removed_at is null
+  and not rules.has_ended(a)
   and not rules.are_blocked(r.requester_id, a.asker_id)
   and (p.facebook_link is not null or p.instagram_link is not null)
 union all
@@ -662,6 +721,63 @@ join public.profiles p on p.person_id = a.asker_id
 where a.shares_links
   and (p.facebook_link is not null or p.instagram_link is not null);
 
+-- Blocks someone, given their id. Any place either has in the other's Asks ends, for good. Blocking them
+-- again changes nothing. The app shows these messages to people as they are. Nothing says so if they aren't
+-- on Along, as someone who has blocked this person has to look the same. If they're already blocked, neither
+-- hears that a chat has changed, or they could tell that the other is still on Along. As before, but it
+-- leaves places in removed Asks alone too.
+create or replace function public.block_person(person_id uuid)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me uuid := (select auth.uid());
+  other uuid := block_person.person_id;
+begin
+  if not rules.has_profile() then
+    raise exception 'Create your profile first.';
+  elsif other = me then
+    raise exception 'You can’t block yourself.';
+  end if;
+
+  -- Nobody can send either of them a Join Request, or be accepted, until this is done, or someone could
+  -- end up with a place that this doesn't end. In the order other operations lock them: Asks first.
+  perform from public.asks a where a.asker_id in (me, other)
+  order by a.ask_id for no key update;
+  -- One at a time for each person, so that if two block each other, it's clear which was first.
+  perform from public.profiles p where p.person_id in (me, other)
+  order by p.person_id for no key update;
+
+  if not exists (select from public.profiles p where p.person_id = other) then return; end if;
+
+  -- As if they had left, or been removed by the Asker, whichever of the two did this. Before the block
+  -- itself, so that both hear that the chat has changed. A cancelled or removed Ask has no places to end:
+  -- changing it would give this away once they're unblocked, so rules.chat_members leaves them out
+  -- meanwhile. If a removed one is restored, admin_restore_ask ends them then.
+  update public.join_requests r set
+    status = case when r.requester_id = me then 'Left' else 'Removed' end::public.join_request_status,
+    ended_at = outside.now()
+  from public.asks a
+  where a.ask_id = r.ask_id and r.status = 'Accepted' and not rules.has_ended(a)
+    and (r.requester_id, a.asker_id) in ((me, other), (other, me));
+  -- One the other person sent stays as it is, out of sight, or they could tell once they're unblocked.
+  update public.join_requests r set status = 'Withdrawn'
+  from public.asks a
+  where a.ask_id = r.ask_id and r.status = 'Waiting'
+    and r.requester_id = me and a.asker_id = other;
+
+  -- Any chat both are still in is a cancelled or someone else's Ask's. Neither may go on seeing the other
+  -- there, in case they have it open.
+  perform rules.tell_chat_changed(mine.ask_id, p.person_id)
+  from rules.chat_members mine
+  join rules.chat_members theirs on theirs.ask_id = mine.ask_id and theirs.person_id = other
+  cross join unnest(array[me, other]) p (person_id)
+  where mine.person_id = me and not rules.are_blocked(me, other);
+
+  insert into public.blocks (blocker_id, blocked_id) values (me, other) on conflict do nothing;
+end
+$$;
+
 -- Whether a picture is kept for an open report, even once nobody has it.
 create function rules.is_picture_reported(picture_id text)
 returns boolean
@@ -669,7 +785,7 @@ language sql stable set search_path = ''
 as $$
   select exists (
     select from public.reports r
-    where r.picture_id::text = is_picture_reported.picture_id and r.reviewed_by is null
+    where r.picture_id::text = is_picture_reported.picture_id and r.review_action_id is null
   );
 $$;
 

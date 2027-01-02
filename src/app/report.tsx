@@ -4,10 +4,11 @@ import { Button } from '@/components/button';
 import { Chips, Field, TextField } from '@/components/fields';
 import { FormScreen } from '@/components/form-screen';
 import { Body, ErrorText, Note } from '@/components/text';
-import { nameOf, type Reported } from '@/reports/report-button';
+import { describeReport, type Reported } from '@/reports/report-button';
 import { reportAsk, reportMessage, reportProfile, type ReportReason } from '@/server/operations';
 import { useAction } from '@/use-action';
 
+// In the order they're shown. Typechecking fails if one is missing.
 const reasons = {
   'Romantic advances': true,
   'Harassment or threats': true,
@@ -26,7 +27,8 @@ const send = { profile: reportProfile, ask: reportAsk, message: reportMessage };
  * it, and never says so, as that could tell them that they've been blocked.
  */
 export default function Report() {
-  const { what, id, firstName } = useLocalSearchParams<Reported>();
+  const reported = useLocalSearchParams<Reported>();
+  const { what, id, firstName } = reported;
   const [reason, setReason] = useState<ReportReason>();
   const [details, setDetails] = useState('');
   const [isSent, setIsSent] = useState(false);
@@ -48,8 +50,7 @@ export default function Report() {
   }
 
   return (
-    <FormScreen
-      title={what === 'profile' && firstName ? `Report ${firstName}` : `Report this ${nameOf(what)}`}>
+    <FormScreen title={describeReport(reported)}>
       <Note>Only Along’s team sees this. {firstName ?? 'The other person'} isn’t told.</Note>
       <Field label="What’s wrong?">
         <Chips

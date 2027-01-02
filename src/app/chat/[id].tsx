@@ -14,6 +14,7 @@ import { Button } from '@/components/button';
 import { LoadStatus } from '@/components/load-status';
 import { Body, ErrorText, Heading, Note } from '@/components/text';
 import { useMyProfile } from '@/profile/my-profile';
+import { ReportButton } from '@/reports/report-button';
 import { colors, fonts } from '@/theme';
 
 /** The chat of the Ask given by its id. */
@@ -35,7 +36,16 @@ export default function ChatPage() {
           <Button label="Back" kind="outline" onPress={() => router.back()} />
         </View>
         <LoadStatus loaded={loaded} />
-        {value && !chat && <Note>This chat isn’t available.</Note>}
+        {value && !chat && (
+          <>
+            <Note>
+              This chat isn’t available. If something in it was wrong, report the Ask and tell us what
+              was said.
+            </Note>
+            {/* They may have been in it. It's here whatever the reason, so it gives nothing away. */}
+            <ReportButton what="ask" id={id} />
+          </>
+        )}
         {chat && (
           <>
             {/* Gives way while the keyboard is open, so that what they're writing stays in view. */}

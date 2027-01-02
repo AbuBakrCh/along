@@ -7,12 +7,14 @@ import {
   postAsk,
   underMyAsks,
 } from './support/asks';
+import { blockBetween, eitherWay } from './support/blocks';
 import { chatFor, say, textsFor, trySend } from './support/chats';
 import {
   accept,
   askToJoin,
   becomeBuddy,
   decline,
+  receivedBy,
   sentBy,
   tryToJoin,
   withdraw,
@@ -201,6 +203,22 @@ test('an admin can show a hidden Ask again, and the same people can’t hide it 
   expect(await underMyAsks(ayesha, askId)).toMatchObject({ status: 'Hidden' });
 });
 
+test('people who reported an Ask before it was reviewed count again once it has been edited', async () => {
+  const ayesha = await personWithPicture();
+  const askId = await postAsk(ayesha);
+  const people = await reportedBy(3, askId);
+  await restoreAsk(await admin(), askId).throwOnError();
+  await editAsk(ayesha, askId, { title: 'Romantic dinner' });
+  // It takes a new report from each of them.
+  await reportAsk(people[0], askId).throwOnError();
+  await reportAsk(people[1], askId).throwOnError();
+  expect(await underMyAsks(ayesha, askId)).toMatchObject({ status: 'Active' });
+
+  await reportAsk(people[2], askId).throwOnError();
+
+  expect(await underMyAsks(ayesha, askId)).toMatchObject({ status: 'Hidden' });
+});
+
 test('an admin can remove an Ask, which ends it for everyone in it', async () => {
   const ayesha = await personWithLinks();
   const bilal = await personWithPicture();
@@ -267,6 +285,29 @@ test('an admin can restore a removed Ask, and everyone in it has their place aga
   expect(await getsFullPicture(bilal, ayesha)).toEqual(opens);
   expect(await linksOf(ayesha, bilal)).toEqual(bothLinks);
   await say(bilal, askId, 'Good to be back');
+});
+
+eitherWay('%s blocking the other while an Ask is removed shows only once it’s restored', async (blocker) => {
+  const ayesha = await personWithPicture();
+  const bilal = await personWithPicture();
+  const founder = await admin();
+  const askId = await postAsk(ayesha, { meeting_point: 'Outside gate 4' });
+  await becomeBuddy(bilal, askId, ayesha);
+  await removeAsk(founder, askId).throwOnError();
+
+  const unblock = await blockBetween(blocker, ayesha, bilal);
+  await unblock();
+  // Neither could have ended his place meanwhile, so a change would give the block away.
+  expect(await sentBy(bilal)).toMatchObject([{ status: 'Accepted', ask_status: 'Removed' }]);
+  expect(await receivedBy(ayesha)).toMatchObject([{ status: 'Accepted' }]);
+
+  const unblockAgain = await blockBetween(blocker, ayesha, bilal);
+  await restoreAsk(founder, askId).throwOnError();
+  expect(await meetingPointFor(bilal, askId)).toBeNull();
+  await unblockAgain();
+  expect(await sentBy(bilal)).toMatchObject([
+    { status: blocker === 'the Asker' ? 'Removed' : 'Left', ask_status: 'Active' },
+  ]);
 });
 
 test('a removed Ask makes room for another, and can still be restored after that', async () => {

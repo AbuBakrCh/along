@@ -2,10 +2,9 @@ import type { Database } from '@/server/database.types';
 import type { AskDetails } from '@/server/operations';
 import { server } from './server';
 
-/**
- * Everything the admin page can ask the server to do. The server refuses each of these to anyone who
- * isn't an admin, so the page doesn't have to be kept secret.
- */
+// Everything the admin page can ask the server to do. Apart from saying whether they're an admin, the
+// server refuses it all to anyone who isn't one, so the page doesn't have to be kept secret.
+
 export async function amIAdmin() {
   const { data } = await server.rpc('am_i_admin').throwOnError();
   return data;
@@ -42,9 +41,11 @@ type ReportedMessage = {
 };
 
 /** The server's copies come without a type of their own. */
-export type Report = Omit<OpenReport, 'author' | 'ask' | 'edited_ask' | 'messages'> & {
+export type Report = Omit<OpenReport, 'author' | 'ask' | 'shared_asks' | 'edited_ask' | 'messages'> & {
   author: ReportedPerson;
   ask: DescribedAsk | null;
+  /** The latest Asks that whoever reported a profile has been in with its owner. */
+  shared_asks: DescribedAsk[] | null;
   edited_ask: DescribedAsk | null;
   messages: ReportedMessage[] | null;
 };
@@ -55,7 +56,7 @@ export async function getOpenReports() {
   return data as unknown as Report[];
 }
 
-/** Closes a report without doing anything else. */
+/** Closes a report. If it was the last one of a hidden Ask, that shows again. */
 export async function dismissReport(reportId: string) {
   await server.rpc('admin_dismiss_report', { report_id: reportId }).throwOnError();
 }
