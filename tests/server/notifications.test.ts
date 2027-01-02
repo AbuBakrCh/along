@@ -3,7 +3,7 @@ import { ban, correct, suspend } from './support/access';
 import { cancelAsk, editAsk, postAsk } from './support/asks';
 import { block, eitherWay, blockBetween } from './support/blocks';
 import { accept, askToJoin, becomeBuddy, decline, leave, remove, withdraw } from './support/join-requests';
-import { phoneOf, saidOn, toldOn } from './support/notifications';
+import { phoneOf, pushServiceSays, saidOn, toldOn } from './support/notifications';
 import { deleteAccount } from './support/people';
 import { personWithPicture } from './support/pictures';
 import { admin, removeAsk, reportAsk, restoreAsk } from './support/reports';
@@ -232,6 +232,21 @@ test('Buddies who were told an Ask was removed are told when it’s restored', a
   expect(await saidOn(bilals, bilal)).toHaveLength(2);
   await removeAsk(founder, ask).throwOnError();
   expect((await saidOn(bilals, bilal)).slice(2)).toEqual(['Along removed this Ask.']);
+});
+
+test('someone whose phone couldn’t be told that an Ask was removed isn’t told it’s restored', async () => {
+  const { bilal, ask, bilals } = await askWithBuddy();
+  const founder = await admin();
+  await pushServiceSays(bilals, 'send', { status: 503 });
+  await removeAsk(founder, ask).throwOnError();
+  // Tried once, and told to try again in a minute.
+  await saidOn(bilals, bilal);
+  await saidOn(bilals, bilal);
+  await pushServiceSays(bilals, 'send', null);
+  await restoreAsk(founder, ask).throwOnError();
+
+  await setClock('2027-03-01T12:01:00Z');
+  expect(await saidOn(bilals, bilal)).toEqual(['Along removed this Ask.']);
 });
 
 test('nobody is told that an Ask was restored once it’s off again or has started', async () => {

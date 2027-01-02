@@ -1,10 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { NotificationPermissionsStatus } from 'expo-notifications';
+import type { NotificationPermissionsStatus, NotificationResponse } from 'expo-notifications';
 import { router } from 'expo-router';
-import { createContext, use, useEffect, useState, type ReactNode } from 'react';
+import { createContext, use, useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { Alert, AppState, Linking } from 'react-native';
 import { usePersonId } from '@/auth/session';
 import { useMyProfile } from '@/profile/my-profile';
+import { refreshShowing } from '@/use-on-return';
 import { askPhone, keepPhone, library } from './phone';
 import { screenFor } from './read-notification';
 
@@ -57,7 +58,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       if (await keepPhone(...changedTo)) kept = true;
     };
     keep();
-    const changes = library.addPushTokenListener((token) => keep(token));
+    const changes = library.addPushTokenListener((token) => {
+      kept = false;
+      keep(token);
+    });
     const returns = AppState.addEventListener('change', (state) => {
       if (state === 'active' && !kept) keep();
     });
@@ -105,6 +109,9 @@ export function OpensNotifications() {
   return library && <OpensTapped useTapped={library.useLastNotificationResponse} />;
 }
 
+/** How long to wait to hear that they may still use Along, as on a weak connection. */
+const checkFor = 3_000;
+
 type OpensTappedProps = {
   useTapped: typeof import('expo-notifications').useLastNotificationResponse;
 };
@@ -112,20 +119,36 @@ type OpensTappedProps = {
 function OpensTapped({ useTapped }: OpensTappedProps) {
   const tapped = useTapped();
   const personId = usePersonId();
-  const { access } = useMyProfile();
+  const { access, checkAccess } = useMyProfile();
+  const [checked, setChecked] = useState<NotificationResponse>();
+
+  const check = useEffectEvent(checkAccess);
 
   useEffect(() => {
     if (!tapped) return;
     // Waits until it's known who they are and that they may use Along, even if they sign in first.
     if (access === 'loading' || access === 'signed-out' || access === 'unknown') return;
     library?.clearLastNotificationResponse();
+    if (access !== 'has-profile') return;
+    // They may have been suspended since the app was last open.
+    const tooLong = new Promise((resolve) => setTimeout(resolve, checkFor));
+    Promise.race([check(), tooLong]).then(() => setChecked(tapped));
+  }, [tapped, access]);
+
+  const open = useEffectEvent((response: NotificationResponse) => {
     if (access !== 'has-profile' || !personId) return;
-    const screen = screenFor(tapped.notification.request.content.data, personId);
+    const screen = screenFor(response.notification.request.content.data, personId);
     if (!screen) return;
+    // In case it's the one that's showing, which wouldn't otherwise notice.
+    refreshShowing();
     // My Asks is always below whatever else is open. Any other screen may be open already.
     if (typeof screen === 'object' && screen.pathname === '/my-asks') router.dismissTo(screen);
     else router.navigate(screen, { dangerouslySingular: true });
-  }, [tapped, access, personId]);
+  });
+
+  useEffect(() => {
+    if (checked) open(checked);
+  }, [checked]);
 
   return null;
 }

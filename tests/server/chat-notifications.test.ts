@@ -94,3 +94,16 @@ test('neither of two Buddies who are blocked is told of the other’s messages',
   expect(await saidOn(saras, sara)).toEqual([]);
   expect(await saidOn(phone, ayesha)).toEqual(['Bilal and Sara wrote in the chat.']);
 });
+
+test('opening a chat counts even if someone they can’t see wrote last', async () => {
+  const { ayesha, bilal, sara, ask } = await busyChat();
+  const bilals = await phoneOf(bilal);
+  await block(bilal, sara).throwOnError();
+  await say(ayesha, ask);
+  await say(sara, ask);
+  await saidOn(bilals, bilal);
+  await readChat(bilal, ask);
+  await say(ayesha, ask);
+
+  expect(await saidOn(bilals, bilal)).toHaveLength(2);
+});

@@ -58,7 +58,7 @@ create table rules.phones (
 create index on rules.phones (person_id);
 
 -- The phones someone is still signed in on. Signing out ends the session, whatever else the app does or
--- fails to do. The one place that says where notifications may go.
+-- fails to do. The one place that says where notifications may go. By the real time, as sign-ins are.
 create view rules.phones_in_use as
 select p.phone_token, p.person_id, p.kept_at from rules.phones p
 join auth.sessions s on s.id = p.session_id and s.user_id = p.person_id
@@ -116,7 +116,7 @@ create table rules.notifications (
   send_at timestamptz not null,
   -- Null until it's sent, which is once. Only something new to tell makes it null again.
   sent_at timestamptz,
-  -- For messages: the position of the first to tell of, and of the newest when it was sent.
+  -- For messages: the position of the first to tell of, and of the newest they could see when it was sent.
   first_message bigint,
   last_message bigint,
   -- For a changed Ask: what it was like before.
@@ -360,7 +360,12 @@ begin
   if not rules.has_ended(new) then
     perform rules.notify(n.person_id, 'Ask restored', new.ask_id)
     from rules.notifications n
-    where n.ask_id = new.ask_id and n.kind = 'Ask removed' and n.sent_at is not null;
+    where n.ask_id = new.ask_id and n.kind = 'Ask removed' and n.sent_at is not null
+      -- Still to be tried again, so they haven't heard. Now it never will be.
+      and not exists (
+        select from rules.pushes p
+        where p.notification_id = n.notification_id and p.ticket_id is null and p.request_id is null
+      );
     return null;
   end if;
   perform rules.notify(
@@ -585,7 +590,8 @@ begin
         update rules.notifications n set
           sent_at = outside.now(),
           last_message = case when n.kind = 'Message' then (
-            select max(m.position) from public.chat_messages m where m.ask_id = n.ask_id
+            select max(m.position) from public.chat_messages m
+            where m.ask_id = n.ask_id and not rules.are_blocked(m.sender_id, n.person_id)
           ) end
         where n.notification_id = notification.notification_id;
         insert into rules.pushes (notification_id, phone_token, next_at)
@@ -631,7 +637,7 @@ begin
 end
 $$;
 
--- Clears up what's no longer needed.
+-- Clears up what's no longer needed. Goes by the real time for what cron itself records.
 create function rules.tidy_notifications()
 returns void
 language sql set search_path = ''

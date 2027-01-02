@@ -30,7 +30,7 @@ export default function Profile() {
   if (!profile) return null;
 
   const verified = isVerified(profile);
-  const error = loading.error ?? turningOn.error ?? signingOut.error;
+  const error = signingOut.error ?? turningOn.error ?? loading.error;
   return (
     <TabScreen title={profile.first_name} isVerified={verified}>
       <PersonPicture

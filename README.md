@@ -25,7 +25,7 @@ npm run android    # opens the app on an Android emulator or a phone connected b
 npm run ios        # opens the app on an iOS simulator
 ```
 
-To use a phone without a cable, run `npm start` and scan the code. Notifications can't arrive in Expo Go. Either way, the phone must be on the same Wi-Fi as the computer.
+To use a phone without a cable, run `npm start` and scan the code. Either way, the phone must be on the same Wi-Fi as the computer. Notifications can't arrive in Expo Go.
 
 Reports are reviewed on [the admin page](docs/admin-page.md), which `npm run admin` opens at http://localhost:5180.
 

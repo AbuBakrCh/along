@@ -70,7 +70,7 @@ Sending is in `supabase/migrations/20270125000000_notifications.sql`.
 
 - What happens in Along adds a row to `rules.notifications`, for a person and a time. A job runs every 10 seconds and sends what's due, so nobody waits for Expo.
 - `rules.write_notification` decides, when it's sent, whether the person should still get it and what it says. It must never give the meeting point, or quote a message, which could have it.
-- A phone gets notifications only while the person who registered it is signed in on it. Signing out is enough to stop them.
+- A phone gets notifications only while the person who registered it is signed in on it. Signing out is enough to stop them, so it needs a connection: without one, the app says so and the person stays signed in.
 - Messages in one chat are told of once, until the person opens the chat or an hour passes. Changes to an Ask wait 2 minutes, so that several edits are told of together.
 - What Expo says it's too busy to take is tried 5 times, over 15 minutes. If it doesn't answer at all, the notification is lost rather than perhaps sent twice. Anything a day late is dropped.
 - Phones that Expo says no longer have the app are forgotten.
