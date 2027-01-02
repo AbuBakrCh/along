@@ -40,7 +40,7 @@ async function signedInPerson(request: Request) {
 }
 
 /** Runs one of the database's operations, passing on why it refuses. */
-export async function run(operation: string, details: Record<string, unknown>) {
+export async function runInDatabase(operation: string, details: Record<string, unknown>) {
   const { data, error } = await server.rpc(operation, details);
   // P0001 is a message the database wrote for the person.
   if (error?.code === 'P0001') throw new Refusal(400, error.message);

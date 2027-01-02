@@ -1,5 +1,5 @@
-import { Refusal, run, serveForPerson } from '../_shared/for-person.ts';
-import { checkCode, sendCode } from './twilio.ts';
+import { Refusal, runInDatabase, serveForPerson } from '../_shared/for-person.ts';
+import { checkCode, NotSent, sendCode } from './twilio.ts';
 
 // Sends the signed-in person a code, and confirms their phone number once they enter it. The
 // database decides who may have a code and keeps the numbers (supabase/migrations). Twilio makes,
@@ -18,12 +18,18 @@ type Code = { phone_number: string; fixed_code: string | null };
 async function send(personId: string, details: { number?: unknown; by?: unknown }) {
   const by = details.by === 'SMS' ? 'SMS' : 'WhatsApp';
   // Recorded first, so that nobody gets round the limits by asking many times at once.
-  const code: Code = await run('start_phone_code', {
+  const code: Code = await runInDatabase('start_phone_code', {
     person_id: personId,
     typed_number: String(details.number ?? ''),
     by_sms: by === 'SMS',
   });
-  if (code.fixed_code === null) await sendCode(code.phone_number, by);
+  if (code.fixed_code !== null) return;
+  try {
+    await sendCode(code.phone_number, by);
+  } catch (error) {
+    if (error instanceof NotSent) await runInDatabase('fail_phone_code', { person_id: personId });
+    throw error;
+  }
 }
 
 async function confirm(personId: string, details: { code?: unknown }) {
@@ -31,12 +37,16 @@ async function confirm(personId: string, details: { code?: unknown }) {
   if (!/^\d{6}$/.test(entered)) throw new Refusal(400, 'Enter all 6 digits.');
 
   // Counted first, for the same reason.
-  const code: Code = await run('try_phone_code', { person_id: personId });
+  const code: Code = await runInDatabase('try_phone_code', { person_id: personId });
   const isRight =
     code.fixed_code === null
       ? await checkCode(code.phone_number, entered)
       : entered === code.fixed_code;
   if (!isRight) throw new Refusal(400, 'That code isn’t right. Check it and try again.');
 
-  await run('confirm_phone_number', { person_id: personId, phone_number: code.phone_number });
+  const isTheirs: boolean = await runInDatabase('confirm_phone_number', {
+    person_id: personId,
+    phone_number: code.phone_number,
+  });
+  if (!isTheirs) throw new Refusal(400, 'That number already belongs to another account.');
 }

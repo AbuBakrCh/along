@@ -5,7 +5,12 @@ import { TextField } from '@/components/fields';
 import { FormScreen } from '@/components/form-screen';
 import { Body, ErrorText, Note } from '@/components/text';
 import { useMyProfile } from '@/profile/my-profile';
-import { confirmPhoneCode, sendPhoneCode, type CodeChannel } from '@/server/operations';
+import {
+  confirmPhoneCode,
+  couldNotSend,
+  sendPhoneCode,
+  type CodeChannel,
+} from '@/server/operations';
 import { useAction } from '@/use-action';
 
 /** Where someone confirms their phone number to get the blue check, or changes it. */
@@ -17,9 +22,16 @@ export default function Phone() {
   const [code, setCode] = useState('');
   // How the latest code was sent. Undefined until there is one.
   const [sentBy, setSentBy] = useState<CodeChannel>();
+  const [whatsAppFailed, setWhatsAppFailed] = useState(false);
 
   async function send(by: CodeChannel) {
-    await sendPhoneCode(number, by);
+    try {
+      await sendPhoneCode(number, by);
+    } catch (cause) {
+      setWhatsAppFailed(by === 'WhatsApp' && couldNotSend(cause));
+      throw cause;
+    }
+    setWhatsAppFailed(false);
     setCode('');
     setSentBy(by);
   }
@@ -56,6 +68,14 @@ export default function Phone() {
         />
         {error && <ErrorText>{error}</ErrorText>}
         <Button label="Send code" disabled={busy} onPress={() => run(() => send('WhatsApp'))} />
+        {whatsAppFailed && (
+          <Button
+            label="Send by SMS instead"
+            kind="outline"
+            disabled={busy}
+            onPress={() => run(() => send('SMS'))}
+          />
+        )}
         <Button label="Cancel" kind="outline" disabled={busy} onPress={() => router.back()} />
       </FormScreen>
     );
@@ -64,7 +84,8 @@ export default function Phone() {
   return (
     <FormScreen title="Enter your code">
       <Body>
-        Sent {sentBy === 'SMS' ? 'by SMS' : 'on WhatsApp'} to {number}. It works for 10 minutes.
+        Sent {sentBy === 'SMS' ? 'by SMS' : 'on WhatsApp'} to {number}. It works until 10 minutes
+        after you first asked for it.
       </Body>
       <TextField
         label="6-digit code"

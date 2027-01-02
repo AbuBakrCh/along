@@ -12,7 +12,7 @@ The founder does these. Meta's business check can take 1–2 weeks, so start ear
 2. [Register a WhatsApp sender](https://www.twilio.com/docs/whatsapp/self-sign-up). It needs a phone number that isn't used on WhatsApp already, and a WhatsApp Business Account, which Twilio's sign-up makes with your Facebook login. People see its name on each code, so call it Along.
 3. Create a [Messaging Service](https://www.twilio.com/docs/messaging/services) and add the WhatsApp sender to it.
 4. Under **Identity > Verify > Services**, create a service called Along with **6-digit codes**. Under **Verification channels**, turn on SMS and WhatsApp, and choose that Messaging Service for WhatsApp. Turn off the other channels. [Twilio's steps](https://www.twilio.com/docs/verify/whatsapp/byo)
-5. In Verify's settings, [allow only Pakistan](https://www.twilio.com/docs/verify/preventing-toll-fraud) under **Geo permissions**, and keep **Fraud Guard** on.
+5. In Verify's settings, [allow only Pakistan](https://www.twilio.com/docs/verify/preventing-toll-fraud) under **Geo permissions**, and keep **Fraud Guard** on. The newer console has both in the service itself, under **Fraud & Geo Permissions**.
 6. Create a standard [API key](https://www.twilio.com/docs/iam/api-keys) for Along. Its secret is shown only once.
 7. In the live Supabase project, open **Edge Functions > Secrets** and add these. Never put them in this repository.
 
@@ -22,7 +22,7 @@ The founder does these. Meta's business check can take 1–2 weeks, so start ear
    | `TWILIO_API_KEY` | The API key's id, starting `SK` |
    | `TWILIO_API_SECRET` | The API key's secret |
 
-8. Send the function: `supabase functions deploy my-phone --no-verify-jwt`. It checks who is signed in itself.
+8. Send the migrations and functions to the live project, as the [README](../README.md#stand-ins-for-the-outside-world) says.
 9. In the live Supabase project, leave **Phone** off under **Authentication > Sign In / Providers**. Along doesn't use it, and it would let anyone have codes sent without the limits below.
 
 ## Checking it before inviting anyone
@@ -49,8 +49,8 @@ Prices for Pakistani numbers, in US dollars, before tax:
 The server keeps these, whatever the app asks for. They're in `supabase/migrations/20270112000000_phone.sql`.
 
 - Codes go only to Pakistani mobile numbers, and only to people with a profile.
-- Someone waits a minute between codes, and gets 5 in 24 hours. So does each number, whoever asks.
-- SMS is only for a number that was sent a code on WhatsApp in the last 24 hours, and someone gets 2 in that time.
+- Someone waits a minute between codes, and gets 5 in 24 hours. Each number also gets 5 in 24 hours, whoever asks. Codes that Twilio refused to send don't count.
+- SMS is only for a number that was sent a code on WhatsApp in the last 24 hours, and someone gets 2 in that time. This can't count the codes that Twilio itself switches from WhatsApp to SMS, which it does when WhatsApp is down or set up wrongly. You can ask Twilio to turn that off.
 - A code works for 10 minutes and can be tried 5 times. Sending it again changes neither, as Twilio sends the same code.
 
 ## Why not Supabase's own phone confirmation

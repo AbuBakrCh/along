@@ -13,7 +13,7 @@ create table public.phone_numbers (
 );
 alter table public.phone_numbers enable row level security;
 
--- Every time a code was sent to someone. The codes themselves are never here.
+-- Every time a code was sent to someone, or was meant to be. The codes themselves are never here.
 create table public.phone_codes (
   phone_code_id bigint generated always as identity primary key,
   person_id uuid not null references public.profiles (person_id) on delete cascade,
@@ -21,11 +21,13 @@ create table public.phone_codes (
   by_sms boolean not null,
   sent_at timestamptz not null default outside.now(),
   -- Until then, Twilio sends the same number the same code again, and counts every try together. So
-  -- sending it again carries both of these over.
+  -- when the same person asks again, both of these carry over.
   expires_at timestamptz not null,
   tries integer not null default 0,
   -- Whether it has confirmed the number. It can't be used again.
-  is_used boolean not null default false
+  is_used boolean not null default false,
+  -- Whether Twilio refused to send it. It then only counts as having tried WhatsApp.
+  has_failed boolean not null default false
 );
 alter table public.phone_codes enable row level security;
 create index on public.phone_codes (person_id, sent_at);
@@ -60,7 +62,7 @@ begin
 end
 $$;
 
--- The three below are only for the my-phone function.
+-- The four below are only for the my-phone function.
 
 -- Records that a code is being sent to someone, unless they or the number have had too many. Gives
 -- the number to send it to, and the fixed code if this is a local server.
@@ -90,15 +92,16 @@ begin
   if exists (
     select from public.phone_codes c
     where c.person_id = start_phone_code.person_id
-      and c.sent_at > outside.now() - interval '1 minute'
+      and not c.has_failed and c.sent_at > outside.now() - interval '1 minute'
   ) then
     raise exception 'Wait a minute before getting another code.';
   end if;
 
   select * into same_code from public.phone_codes c
   where c.person_id = start_phone_code.person_id and c.phone_number = number
-    and not c.is_used and c.expires_at > outside.now()
-  order by c.phone_code_id desc limit 1;
+    and not c.is_used and not c.has_failed and c.expires_at > outside.now()
+  order by c.phone_code_id desc limit 1
+  for update;
   perform rules.refuse_if_used_up(same_code);
 
   if (
@@ -106,7 +109,7 @@ begin
       or count(*) filter (where c.phone_number = number) >= 5
     from public.phone_codes c
     where (c.person_id = start_phone_code.person_id or c.phone_number = number)
-      and c.sent_at > outside.now() - interval '24 hours'
+      and not c.has_failed and c.sent_at > outside.now() - interval '24 hours'
   ) then
     raise exception 'Too many codes have been sent. Try again tomorrow.';
   end if;
@@ -122,7 +125,7 @@ begin
     elsif (
       select count(*) >= 2 from public.phone_codes c
       where c.person_id = start_phone_code.person_id
-        and c.by_sms and c.sent_at > outside.now() - interval '24 hours'
+        and c.by_sms and not c.has_failed and c.sent_at > outside.now() - interval '24 hours'
     ) then
       raise exception 'No more codes by SMS today. Get one on WhatsApp instead.';
     end if;
@@ -138,6 +141,19 @@ begin
 end
 $$;
 
+-- Records that Twilio refused to send the code just started for someone, so that it doesn't count
+-- towards their limits.
+create function public.fail_phone_code(person_id uuid)
+returns void
+language sql security definer set search_path = ''
+as $$
+  update public.phone_codes c set has_failed = true
+  where c.phone_code_id = (
+    select max(l.phone_code_id) from public.phone_codes l
+    where l.person_id = fail_phone_code.person_id
+  );
+$$;
+
 -- Counts a try at the latest code someone was sent, unless it has run out of time or tries. Gives
 -- the number it was sent to, and the fixed code if this is a local server.
 create function public.try_phone_code(person_id uuid)
@@ -148,7 +164,7 @@ declare
   latest public.phone_codes;
 begin
   select * into latest from public.phone_codes c
-  where c.person_id = try_phone_code.person_id
+  where c.person_id = try_phone_code.person_id and not c.has_failed
   order by c.phone_code_id desc limit 1
   for update;
   if latest.phone_code_id is null or latest.is_used then
@@ -166,29 +182,33 @@ begin
 end
 $$;
 
--- Gives someone the blue check for a number once its code was right, in place of any they had.
+-- Gives someone the blue check for a number once its code was right, in place of any they had. False
+-- if the number already belongs to another account. Either way, the code is used.
 create function public.confirm_phone_number(person_id uuid, phone_number text)
-returns void
+returns boolean
 language plpgsql security definer set search_path = ''
 as $$
 #variable_conflict use_column
 begin
-  insert into public.phone_numbers (person_id, phone_number)
-  values (confirm_phone_number.person_id, confirm_phone_number.phone_number)
-  on conflict on constraint phone_numbers_pkey
-  do update set phone_number = excluded.phone_number, confirmed_at = excluded.confirmed_at;
-
   update public.phone_codes c set is_used = true
   where c.person_id = confirm_phone_number.person_id
     and c.phone_number = confirm_phone_number.phone_number;
-exception
-  when unique_violation then
-    raise exception 'That number already belongs to another account.';
+
+  begin
+    insert into public.phone_numbers (person_id, phone_number)
+    values (confirm_phone_number.person_id, confirm_phone_number.phone_number)
+    on conflict on constraint phone_numbers_pkey
+    do update set phone_number = excluded.phone_number, confirmed_at = excluded.confirmed_at;
+  exception
+    when unique_violation then return false;
+  end;
+  return true;
 end
 $$;
 
 grant execute on function
-  public.start_phone_code, public.try_phone_code, public.confirm_phone_number
+  public.start_phone_code, public.fail_phone_code, public.try_phone_code,
+  public.confirm_phone_number
 to service_role;
 
 drop function public.get_my_profile();
@@ -340,7 +360,7 @@ grant execute on function public.get_feed to authenticated;
 
 drop function public.get_ask(uuid);
 -- One Ask's page, for its current Buddies and anyone its limits let receive it. To anyone else it
--- looks as if there is no such Ask.
+-- looks as if there is no such Ask. The Asker's id is here so their profile can be opened.
 create function public.get_ask(ask_id uuid)
 returns table (
   ask_id uuid,
@@ -429,7 +449,9 @@ $$;
 grant execute on function public.get_my_join_requests to authenticated;
 
 drop function public.get_requests_to_my_asks();
--- The Join Requests to the signed-in person's own Asks, apart from withdrawn ones.
+-- The Join Requests to the signed-in person's own Asks, apart from withdrawn ones, longest waiting
+-- first. Nobody else may know who wants to join an Ask, or what they said. The ids are here so their
+-- profiles can be opened.
 create function public.get_requests_to_my_asks()
 returns table (
   join_request_id uuid,
@@ -456,7 +478,8 @@ $$;
 grant execute on function public.get_requests_to_my_asks to authenticated;
 
 drop function public.get_chat_people(uuid);
--- Everyone in an Ask's chat, its Asker first. Empty for anyone who isn't.
+-- Everyone in an Ask's chat, its Asker first. Empty for anyone who isn't. Their ids are here so
+-- their profiles can be opened.
 create function public.get_chat_people(ask_id uuid)
 returns table (person_id uuid, first_name text, picture_id uuid, is_verified boolean)
 language sql stable security definer set search_path = ''
@@ -473,7 +496,8 @@ grant execute on function public.get_chat_people to authenticated;
 
 drop function public.get_chat_messages;
 -- The messages in an Ask's chat, newest first: the first part, or those before a position. Includes
--- those of former Buddies, and those sent before the person joined.
+-- those of former Buddies, and those sent before the person joined. The sender's id is here so their
+-- profile can be opened.
 create function public.get_chat_messages(
   ask_id uuid,
   before bigint default null,

@@ -79,6 +79,7 @@ test('a number belongs to only one account', async () => {
   // Only someone who has the phone is told, so nobody can look up who is on Along.
   expect(await askForCode(bilal, number)).toBeNull();
   expect(await enterCode(bilal)).toBe('That number already belongs to another account.');
+  expect(await enterCode(bilal)).toBe('Get a code first.');
 
   expect(await myNumber(bilal)).toBeNull();
   expect(await myNumber(ayesha)).toBe(number);

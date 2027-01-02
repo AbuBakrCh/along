@@ -104,6 +104,7 @@ test('nobody can go around the app to read numbers or give themselves the blue c
       await person.from('phone_numbers').delete().eq('person_id', ayesha.id),
       await person.rpc('confirm_phone_number', { ...mine, phone_number: '+923001234567' }),
       await person.rpc('try_phone_code', mine),
+      await person.rpc('fail_phone_code', mine),
       await person.rpc('start_phone_code', { ...mine, typed_number: '03001234567', by_sms: false }),
     ];
     for (const { error } of tries) expect(error?.message).toMatch(/permission denied/);

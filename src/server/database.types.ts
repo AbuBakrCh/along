@@ -163,14 +163,14 @@ isOneToOne: false
                   ]
                 },"phone_codes": {
                   Row: {
-                    "by_sms": boolean,"expires_at": string,"is_used": boolean,"person_id": string,"phone_code_id": number,"phone_number": string,"sent_at": string,"tries": number
+                    "by_sms": boolean,"expires_at": string,"has_failed": boolean,"is_used": boolean,"person_id": string,"phone_code_id": number,"phone_number": string,"sent_at": string,"tries": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "by_sms": boolean,"expires_at": string,"is_used"?: boolean,"person_id": string,"phone_code_id"?: never,"phone_number": string,"sent_at"?: string,"tries"?: number
+                    "by_sms": boolean,"expires_at": string,"has_failed"?: boolean,"is_used"?: boolean,"person_id": string,"phone_code_id"?: never,"phone_number": string,"sent_at"?: string,"tries"?: number
                   }
                   Update: {
-                    "by_sms"?: boolean,"expires_at"?: string,"is_used"?: boolean,"person_id"?: string,"phone_code_id"?: never,"phone_number"?: string,"sent_at"?: string,"tries"?: number
+                    "by_sms"?: boolean,"expires_at"?: string,"has_failed"?: boolean,"is_used"?: boolean,"person_id"?: string,"phone_code_id"?: never,"phone_number"?: string,"sent_at"?: string,"tries"?: number
                   }
                   Relationships: [
                     {
@@ -251,7 +251,7 @@ isOneToOne: false
 { Args: { "ask_id": string }; Returns: undefined
                            },
 "confirm_phone_number":
-{ Args: { "person_id": string,"phone_number": string }; Returns: undefined
+{ Args: { "person_id": string,"phone_number": string }; Returns: boolean
                            },
 "create_my_profile":
 { Args: { "date_of_birth": string,"first_name": string,"gender": Database["public"]['Enums']["gender"],"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string }; Returns: undefined
@@ -264,6 +264,9 @@ isOneToOne: false
                            },
 "edit_ask":
 { Args: { "ask_id": string,"buddies_needed"?: number,"category": Database["public"]['Enums']["category"],"details"?: string,"kind": Database["public"]['Enums']["ask_kind"],"meeting_point"?: string,"neighbourhood"?: string,"oldest_age"?: number,"online": boolean,"same_gender"?: boolean,"starts_at"?: string,"title": string,"who_pays"?: Database["public"]['Enums']["who_pays"],"youngest_age"?: number }; Returns: undefined
+                           },
+"fail_phone_code":
+{ Args: { "person_id": string }; Returns: undefined
                            },
 "forget_deleted_pictures":
 { Args: { "picture_ids": (string)[] }; Returns: undefined

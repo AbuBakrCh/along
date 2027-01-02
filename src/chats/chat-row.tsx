@@ -13,7 +13,7 @@ import { colors, fonts } from '@/theme';
 export function ChatRow({ chat }: { chat: ChatSummary }) {
   const personId = usePersonId();
   const [outgoing] = useOutgoing(chat.ask_id);
-  const hasBlueCheck = chat.latest_sender_is_verified && chat.latest_sender_id !== personId;
+  const { verifiedSender, text } = describeLatest(chat, personId);
   const unread = chat.is_unread && styles.unreadText;
   const hasFailed = outgoing.some((message) => message.state === 'failed');
   return (
@@ -30,15 +30,15 @@ export function ChatRow({ chat }: { chat: ChatSummary }) {
           <ErrorText>Your message wasn’t sent</ErrorText>
         ) : (
           <View style={styles.latest}>
-            {hasBlueCheck && (
+            {verifiedSender && (
               <WithBlueCheck isVerified size={15}>
                 <Note numberOfLines={1} style={unread}>
-                  {chat.latest_sender_first_name}
+                  {verifiedSender}
                 </Note>
               </WithBlueCheck>
             )}
             <Note numberOfLines={1} style={[styles.latestText, unread]}>
-              {hasBlueCheck ? chat.latest_text : describeLatest(chat, personId)}
+              {text}
             </Note>
           </View>
         )}

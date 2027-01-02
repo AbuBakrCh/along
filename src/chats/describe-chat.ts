@@ -13,9 +13,14 @@ export function describeReadOnly(chat: Chat, amAsker: boolean) {
     : `This Ask has expired, so its chat is read-only until ${chat.asker_first_name} renews it.`;
 }
 
-/** A chat's latest message, as the Chats tab shows it. */
+/**
+ * A chat's latest message, as the Chats tab shows it. The sender is apart if they have the blue
+ * check, which goes between them and what they said.
+ */
 export function describeLatest(chat: ChatSummary, personId: string | null | undefined) {
-  if (chat.latest_text === null) return 'Say hello';
-  const sender = chat.latest_sender_id === personId ? 'You' : chat.latest_sender_first_name;
-  return `${sender}: ${chat.latest_text}`;
+  const { latest_text: text, latest_sender_first_name: sender } = chat;
+  if (text === null) return { text: 'Say hello' };
+  if (chat.latest_sender_id === personId) return { text: `You: ${text}` };
+  if (chat.latest_sender_is_verified) return { verifiedSender: sender, text };
+  return { text: `${sender}: ${text}` };
 }

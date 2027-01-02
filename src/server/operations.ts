@@ -64,9 +64,21 @@ async function callFunction(name: string, options: FunctionInvokeOptions) {
   const { error } = await server.functions.invoke(name, options);
   if (error instanceof FunctionsHttpError) {
     const { message } = await error.context.json().catch(() => ({}));
-    throw new Error(message ?? 'Something went wrong. Try again.');
+    throw new FunctionRefusal(
+      message ?? 'Something went wrong. Try again.',
+      error.context.status,
+    );
   }
   if (error) throw error;
+}
+
+class FunctionRefusal extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
 }
 
 export type CodeChannel = 'WhatsApp' | 'SMS';
@@ -75,6 +87,10 @@ export type CodeChannel = 'WhatsApp' | 'SMS';
 export async function sendPhoneCode(number: string, by: CodeChannel) {
   await callFunction('my-phone', { body: { number, by } });
 }
+
+/** Whether a code couldn't be sent that way, so another might work. */
+export const couldNotSend = (cause: unknown) =>
+  cause instanceof FunctionRefusal && cause.status === 502;
 
 /** Gives the person the blue check if it's the code they were last sent. */
 export async function confirmPhoneCode(code: string) {

@@ -1,4 +1,4 @@
-import { Refusal, run, server, serveForPerson } from '../_shared/for-person.ts';
+import { Refusal, runInDatabase, server, serveForPerson } from '../_shared/for-person.ts';
 import { makeCopies } from './copies.ts';
 
 // Adds, changes or removes the signed-in person's picture. Who may see one is
@@ -37,7 +37,7 @@ async function setPicture(personId: string, picture: Uint8Array) {
   // A new id each time, so a phone never shows an old picture it has kept. If
   // anything below fails, the database has these files deleted later. Deleting
   // them here could break a picture that was set but whose reply was lost.
-  const pictureId: string = await run('start_picture', { person_id: personId });
+  const pictureId: string = await runInDatabase('start_picture', { person_id: personId });
   for (const size of sizes) {
     const { error } = await pictures.upload(fileName(size, pictureId), copies[size], {
       contentType: 'image/jpeg',
@@ -46,11 +46,11 @@ async function setPicture(personId: string, picture: Uint8Array) {
     });
     if (error) throw error;
   }
-  await run('set_picture', { person_id: personId, picture_id: pictureId });
+  await runInDatabase('set_picture', { person_id: personId, picture_id: pictureId });
 }
 
 async function removePicture(personId: string) {
-  await run('set_picture', { person_id: personId });
+  await runInDatabase('set_picture', { person_id: personId });
 }
 
 /**

@@ -1,6 +1,14 @@
 import { expect, test } from 'vitest';
 import { personWithProfile, type Person } from './support/people';
-import { askForCode, confirmNumber, enterCode, myNumber, newNumber, wrongCode } from './support/phones';
+import {
+  askForCode,
+  askForCodeThatFails,
+  confirmNumber,
+  enterCode,
+  myNumber,
+  newNumber,
+  wrongCode,
+} from './support/phones';
 import { setClock } from './support/stand-ins';
 
 const waitAMinute = 'Wait a minute before getting another code.';
@@ -153,4 +161,31 @@ test('someone gets at most 2 codes by SMS in 24 hours, as each costs a lot', asy
     'No more codes by SMS today. Get one on WhatsApp instead.',
   );
   expect(await askForCode(ayesha, number)).toBeNull();
+});
+
+test('a code that couldn’t be sent doesn’t count, and can go by SMS at once', async () => {
+  await setClock('2027-03-01T12:00:00Z');
+  const ayesha = await personWithProfile();
+  const number = newNumber();
+  for (let times = 0; times < 6; times += 1) await askForCodeThatFails(ayesha, number);
+  expect(await enterCode(ayesha)).toBe('Get a code first.');
+
+  // Its 10 minutes start when one is first sent.
+  await setClock('2027-03-01T12:09:00Z');
+  expect(await askForCode(ayesha, number, 'SMS')).toBeNull();
+  await setClock('2027-03-01T12:18:59Z');
+  expect(await enterCode(ayesha)).toBeNull();
+});
+
+test('a code still works after sending it again fails', async () => {
+  await setClock('2027-03-01T12:00:00Z');
+  const ayesha = await personWithProfile();
+  const number = newNumber();
+  await askForCode(ayesha, number);
+
+  await setClock('2027-03-01T12:01:00Z');
+  await askForCodeThatFails(ayesha, number);
+
+  expect(await enterCode(ayesha)).toBeNull();
+  expect(await myNumber(ayesha)).toBe(number);
 });

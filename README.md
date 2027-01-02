@@ -77,9 +77,9 @@ Locally, stand-ins replace outside services. They live in `supabase/seed.sql` an
 | Phone codes | The `my-phone` function, which asks Twilio | Every number gets the code `123456`, and nothing is sent |
 | Google and Apple sign-in | Supabase sign-in | The test people in `supabase/seed.sql` |
 
-**Never send these two files to a hosted server.** Use plain `supabase db push`, which applies only the migrations. Don't add `--include-seed`, and don't run `supabase config push`: together they would create accounts with known passwords and phone codes anyone can guess. Turn off email and password sign-in there too, and leave phone sign-in off. Without `supabase/seed.sql`, a hosted server has no fixed code to accept, whatever its other settings.
+**Never send these two files to a hosted server.** Choose it once with `npx supabase link`, then use `npx supabase db push --remote`, which applies only the migrations. Without `--remote`, it changes the local server instead. Don't add `--include-seed`, and don't run `supabase config push` or `supabase db reset --remote`: together they would create accounts with known passwords and phone codes anyone can guess. Turn off email and password sign-in there too, and leave phone sign-in off. Without `supabase/seed.sql`, a hosted server has no fixed code to accept, whatever its other settings.
 
-Functions are sent separately: `supabase functions deploy my-picture my-phone --no-verify-jwt`, because they check who is signed in themselves. Phone codes also need a Twilio account: see [Phone codes](docs/phone-codes.md).
+Functions are sent separately: `npx supabase functions deploy my-picture my-phone --no-verify-jwt`, because they check who is signed in themselves. Phone codes also need a Twilio account: see [Phone codes](docs/phone-codes.md).
 
 ## Layout
 
