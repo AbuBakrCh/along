@@ -44,8 +44,8 @@ export function Person({ idOrEmail, reportId, loaded, onChange }: PersonProps) {
   if (person === undefined) return <p>Loading…</p>;
   if (person === null) return <p>There’s nobody with that email address or id.</p>;
   return (
-    <section className="found" aria-label={person.first_name ?? 'Person'}>
-      <h3>{person.first_name ?? (person.email ? 'No profile yet' : 'Deleted account')}</h3>
+    <section className="found" aria-label={nameOf(person)}>
+      <h3>{nameOf(person)}</h3>
       <p>{person.email ?? 'They’ve deleted their account.'}</p>
       <p>
         <small>{person.person_id}</small>
@@ -65,6 +65,10 @@ export function Person({ idOrEmail, reportId, loaded, onChange }: PersonProps) {
     </section>
   );
 }
+
+/** What to call someone, even if they have no name. */
+export const nameOf = ({ first_name, email }: Pick<RestrictedPerson, 'first_name' | 'email'>) =>
+  first_name ?? (email ? 'No profile yet' : 'Deleted account');
 
 /** A date without a time, such as a date of birth. */
 const describeDate = (date: string) =>
@@ -135,6 +139,7 @@ function PersonActions({
     setForm(undefined);
     onChange();
   };
+  const liftLabel = person.state === 'Banned' ? 'Lift ban' : 'Lift suspension';
   const alsoCloses = reportId && <p>This also closes this report, but no other.</p>;
 
   if (form === 'suspend') {
@@ -181,7 +186,7 @@ function PersonActions({
     return (
       <ActionForm
         onClose={onClose}
-        label={person.state === 'Banned' ? 'Lift ban' : 'Lift suspension'}
+        label={liftLabel}
         warning={
           person.state === 'Banned'
             ? 'They can use Along again at once. The places that the ban ended aren’t given back.'
@@ -196,7 +201,7 @@ function PersonActions({
       <ActionForm
         onClose={onClose}
         label="Correct details"
-        warning="A new gender cancels their own Same-gender Asks that haven’t started. Either change ends their places in Asks whose limits they no longer fit, and withdraws their waiting Join Requests to those. Changing it back doesn’t undo any of this."
+        warning="A new gender cancels their own Same-gender Asks that haven’t started. Either change ends their places in unfinished Asks whose limits they no longer fit, and withdraws their waiting Join Requests to those. Changing it back doesn’t undo any of this."
         hasNote
         onDo={(fields) => {
           const changed = (name: string, now: string | null) =>
@@ -237,8 +242,7 @@ function PersonActions({
         <p>An admin, so they can’t be suspended or banned unless they stop being one.</p>
       )}
       <p className="actions">
-        {person.state !== 'Allowed' &&
-          button('lift', person.state === 'Banned' ? 'Lift ban' : 'Lift suspension')}
+        {person.state !== 'Allowed' && button('lift', liftLabel)}
         {person.date_of_birth && button('correct', 'Correct details')}
         {!person.is_admin && person.state !== 'Banned' && (
           <>

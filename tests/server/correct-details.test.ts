@@ -3,7 +3,7 @@ import { actionsAbout, correct, lookUp } from './support/access';
 import { inFeed, postAsk, underMyAsks } from './support/asks';
 import { chatFor } from './support/chats';
 import { accept, askToJoin, becomeBuddy, receivedBy, sentBy } from './support/join-requests';
-import { personWithProfile, signedInPerson, type Person } from './support/people';
+import { deleteAccount, personWithProfile, signedInPerson, type Person } from './support/people';
 import { personWithPicture } from './support/pictures';
 import { admin, openReportsAbout, reportProfile } from './support/reports';
 import { setClock } from './support/stand-ins';
@@ -120,6 +120,35 @@ test('correcting details ends places and Join Requests in Asks they don’t let 
   // Put right again, they can ask to join again.
   await correct(founder, ayesha, { gender: 'Woman', date_of_birth: '1999-06-15' }).throwOnError();
   await becomeBuddy(ayesha, women, hina);
+});
+
+test('correcting details leaves someone in the chats of One-off Asks that are over', async () => {
+  await setClock('2027-03-01T12:00:00Z');
+  const hina = await personWithPicture({ gender: 'Woman' });
+  const ayesha = await personWithPicture({ gender: 'Woman' });
+  const askId = await postAsk(hina, {
+    kind: 'One-off', starts_at: '2027-03-02T12:00:00Z', same_gender: true,
+  });
+  await becomeBuddy(ayesha, askId, hina);
+  await setClock('2027-03-09T12:00:00Z');
+
+  await correct(await admin(), ayesha, { gender: 'Other' }).throwOnError();
+
+  expect(await chatFor(ayesha, askId)).not.toBeNull();
+});
+
+test('what was corrected isn’t kept once someone deletes their account', async () => {
+  const ayesha = await personWithProfile({ gender: 'Woman' });
+  const founder = await admin();
+  // An open report, so that an admin can still look them up.
+  await reportProfile(await personWithProfile(), ayesha).throwOnError();
+  await correct(founder, ayesha, { gender: 'Man' }).throwOnError();
+
+  await deleteAccount(ayesha);
+
+  expect(await actionsAbout(founder, ayesha)).toMatchObject([
+    { action: 'Correct details', reason: 'Typed it wrongly', changes: null },
+  ]);
 });
 
 test('correcting details leaves the place of someone who had only grown too old for it', async () => {

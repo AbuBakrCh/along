@@ -60,6 +60,10 @@ _Avoid_: Women-only Ask, private Ask
 A link to a person's own Facebook or Instagram profile, which they choose whether to share with an **Asker** or their **Buddies**.
 _Avoid_: Connected account, social login
 
+**Restriction**:
+What keeps someone out of Along: that they're **Suspended** or **Banned**. Only for code and admins. People are told which of the two it is.
+_Avoid_: Block, penalty
+
 **Suspended**:
 Describes a person whom an **Admin** has kept out of Along for a set time.
 _Avoid_: Blocked, paused, banned

@@ -1,8 +1,6 @@
 -- Lets admins correct a date of birth or gender, which people can't change themselves.
 
 alter type public.admin_action add value 'Correct details';
--- What a correction changed, as {"gender": {"from": …, "to": …}}, so that a mistake can be undone.
-alter table public.admin_actions add column changes jsonb;
 
 -- Corrects someone's date of birth, gender or both. What they wouldn't have had with the right details ends:
 -- * Their own Same-gender Asks that haven't started are cancelled, as those in them came for another gender.
@@ -24,11 +22,14 @@ as $$
 declare
   before public.profiles;
   after public.profiles;
-  report public.reports;
   action_id bigint;
 begin
   perform rules.require_admin();
   perform rules.lock_person_for_admin(admin_correct_details.person_id);
+  -- In the order accept_join_request locks them: Join Requests first.
+  perform from public.join_requests r
+  where r.requester_id = admin_correct_details.person_id and r.status in ('Accepted', 'Waiting')
+  order by r.join_request_id for update;
   select p.* into before from public.profiles p
   where p.person_id = admin_correct_details.person_id for update;
   if not found then
@@ -49,15 +50,14 @@ begin
 
   action_id := rules.record_action(
     'Correct details', admin_correct_details.reason, before.person_id,
-    report_id => admin_correct_details.report_id, note => admin_correct_details.note
+    report_id => admin_correct_details.report_id, note => admin_correct_details.note,
+    changes => jsonb_strip_nulls(jsonb_build_object(
+      'date_of_birth', case when after.date_of_birth <> before.date_of_birth then
+        jsonb_build_object('from', before.date_of_birth, 'to', after.date_of_birth) end,
+      'gender', case when after.gender <> before.gender then
+        jsonb_build_object('from', before.gender, 'to', after.gender) end
+    ))
   );
-  update public.admin_actions a set changes = jsonb_strip_nulls(jsonb_build_object(
-    'date_of_birth', case when after.date_of_birth <> before.date_of_birth then
-      jsonb_build_object('from', before.date_of_birth, 'to', after.date_of_birth) end,
-    'gender', case when after.gender <> before.gender then
-      jsonb_build_object('from', before.gender, 'to', after.gender) end
-  ))
-  where a.admin_action_id = action_id;
 
   update public.profiles p set date_of_birth = after.date_of_birth, gender = after.gender
   where p.person_id = before.person_id;
@@ -68,24 +68,30 @@ begin
     where a.asker_id = before.person_id and a.same_gender
       and a.cancelled_at is null and not rules.has_started(a);
   end if;
-  update public.join_requests r set
-    status = case r.status when 'Accepted' then 'Left' else 'Withdrawn' end::public.join_request_status,
-    ended_at = case r.status when 'Accepted' then outside.now() end
-  from public.asks a
-  where a.ask_id = r.ask_id and r.requester_id = before.person_id
-    and r.status in ('Accepted', 'Waiting') and a.cancelled_at is null
-    and rules.fits_limits(a, before) and not rules.fits_limits(a, after);
-
-  if admin_correct_details.report_id is not null then
-    report := rules.lock_report_for_admin(admin_correct_details.report_id);
-    if report.author_id <> before.person_id then
-      raise exception 'This report is about someone else.';
-    end if;
-    perform rules.close_report(report, action_id);
-  end if;
+  perform rules.end_places(array(
+    select r.join_request_id from public.join_requests r
+    join public.asks a on a.ask_id = r.ask_id
+    where r.requester_id = before.person_id
+      and rules.fits_limits(a, before) and not rules.fits_limits(a, after)
+  ));
+  perform rules.close_report_about(before.person_id, admin_correct_details.report_id, action_id);
 end
 $$;
 grant execute on function public.admin_correct_details to authenticated;
+
+-- Nobody needs to undo a correction once they've deleted their account, so their details go with it. Who did
+-- it, when and why stays.
+create function rules.forget_corrections()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  update public.admin_actions a set changes = null where a.person_id = old.id and a.changes is not null;
+  return old;
+end
+$$;
+create trigger forget_corrections before delete on auth.users
+for each row execute function rules.forget_corrections();
 
 -- As before, but with what was corrected.
 create or replace function rules.actions_about(person_id uuid)

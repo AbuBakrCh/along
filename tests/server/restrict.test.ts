@@ -114,12 +114,19 @@ test('a ban leaves someone in the chats of One-off Asks that are over', async ()
   const recent = await postAsk(hina, { kind: 'One-off', starts_at: '2027-03-04T12:00:00Z' });
   const expired = await postAsk(hina, { kind: 'Ongoing', starts_at: undefined });
   for (const askId of [over, recent, expired]) await becomeBuddy(ayesha, askId, hina);
+  const bilal = await personWithPicture();
+  const removed = await postAsk(bilal, { kind: 'One-off', starts_at: '2027-03-10T12:00:00Z' });
+  await becomeBuddy(ayesha, removed, bilal);
   // 7 days after it started, when its chat becomes read-only. The Ongoing one can still be renewed.
   await setClock('2027-03-09T12:00:00Z');
 
+  await removeAsk(founder, removed).throwOnError();
+
   await ban(founder, ayesha).throwOnError();
   await lift(founder, ayesha).throwOnError();
+  await restoreAsk(founder, removed).throwOnError();
 
+  expect(await chatFor(ayesha, removed)).toBeNull();
   expect(await chatFor(ayesha, over)).not.toBeNull();
   expect(await chatFor(ayesha, recent)).toBeNull();
   expect(await chatFor(ayesha, expired)).toBeNull();

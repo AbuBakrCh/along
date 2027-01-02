@@ -98,8 +98,8 @@ Functions are sent separately: `npx supabase functions deploy my-picture my-phon
 | `src/app` | Screens; each file is a route |
 | `src/server/operations.ts` | Everything the app can ask the server to do, apart from signing in (`src/auth`) |
 | `src/asks` | How Asks and Join Requests are shown, loading and filtering the Feed, and the form for posting or editing an Ask |
-| `src/chats` | How chats are shown, hearing at once when one changes, and messages on their way |
-| `src/profile` | Whether someone has a profile, which decides the screens they can reach, the fields for filling one in, choosing a picture, asking for one where it's needed, opening Social Links, and blocking someone |
+| `src/chats` | How chats are shown, hearing at once when one changes or the person is suspended, banned or let back in, and messages on their way |
+| `src/profile` | Whether someone has a profile, or is suspended or banned, which decides the screens they can reach, the fields for filling one in, choosing a picture, asking for one where it's needed, opening Social Links, and blocking someone |
 | `src/reports` | Ways to report a profile, an Ask or a message |
 | `src/theme.ts` | The palette and fonts |
 | `supabase/migrations` | The server's tables and operations, and who may get which files |

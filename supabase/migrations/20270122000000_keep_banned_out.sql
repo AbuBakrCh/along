@@ -1,5 +1,6 @@
 -- Keeps out someone suspended or banned who deletes their account and comes back with the same Google or
--- Apple account, and stops the phone number of someone banned being used again.
+-- Apple account, and stops their phone number being used again
+-- meanwhile.
 
 -- A secret that makes the marks below useless to anyone who gets only them. Without it, every possible phone
 -- number could be tried until one matched.
@@ -39,6 +40,7 @@ returns setof public.restrictions
 language sql stable set search_path = ''
 as $$
   select r.* from public.restrictions r
+  -- The first is also part of the second, but lets this use the index.
   where r.lifted_at is null and rules.is_in_force(r) and (
     r.person_id = restrictions_on.person_id
     or r.person_id in (
@@ -127,10 +129,10 @@ as $$
   where m.person_id = accounts_of.person_id;
 $$;
 
--- Ends someone's places in other people's Asks, as if they had left, and withdraws their waiting Join
--- Requests, so that nobody expects to meet them. For good: nothing gives these back. Leaves them in One-off
--- Asks whose chat is read-only, as those are over. An Ongoing one can be renewed, and a removed one restored.
-create function rules.end_places(person_id uuid)
+-- Ends the places that some Join Requests gave, as if whoever sent them had left, and withdraws those that
+-- are waiting. For good: nothing gives these back. Leaves One-off Asks that are over, 7 days after they
+-- started, as their chats are read-only. An Ongoing one can be renewed, and a removed one restored.
+create function rules.end_places(join_request_ids uuid[])
 returns void
 language sql set search_path = ''
 as $$
@@ -138,9 +140,9 @@ as $$
     status = case r.status when 'Accepted' then 'Left' else 'Withdrawn' end::public.join_request_status,
     ended_at = case r.status when 'Accepted' then outside.now() end
   from public.asks a
-  where a.ask_id = r.ask_id and r.requester_id = end_places.person_id
+  where a.ask_id = r.ask_id and r.join_request_id = any (join_request_ids)
     and r.status in ('Accepted', 'Waiting') and a.cancelled_at is null
-    and not (a.kind = 'One-off' and rules.chat_is_read_only(a));
+    and (a.kind = 'Ongoing' or a.starts_at + interval '7 days' > outside.now());
 $$;
 
 -- As before, but also for someone who has deleted their account, if anything is kept of it. Keeps marks of
@@ -158,7 +160,6 @@ language plpgsql set search_path = ''
 as $$
 #variable_conflict use_column
 declare
-  report public.reports;
   action_id bigint;
 begin
   perform rules.lock_person_for_admin(restrict_person.person_id);
@@ -188,13 +189,7 @@ begin
   values (restrict_person.person_id, action_id, restrict_person.ends_at);
   perform rules.mark_identities(restrict_person.person_id, restrict_person.person_id);
 
-  if restrict_person.report_id is not null then
-    report := rules.lock_report_for_admin(restrict_person.report_id);
-    if report.author_id <> restrict_person.person_id then
-      raise exception 'This report is about someone else.';
-    end if;
-    perform rules.close_report(report, action_id);
-  end if;
+  perform rules.close_report_about(restrict_person.person_id, restrict_person.report_id, action_id);
 
   -- So that there's always an admin who can get in, and lift this.
   if exists (
@@ -205,9 +200,12 @@ begin
     raise exception 'Admins can’t be suspended or banned. They have to stop being an admin first.';
   end if;
   perform rules.tell_access_changed(o.id) from rules.accounts_of(restrict_person.person_id) o (id);
-  -- Once they're banned, so that they aren't told of each chat they lose.
+  -- So that nobody expects to meet them. Once they're banned, or they'd be told of each chat they lose.
   if restrict_person.ends_at is null then
-    perform rules.end_places(o.id) from rules.accounts_of(restrict_person.person_id) o (id);
+    perform rules.end_places(array(
+      select r.join_request_id from public.join_requests r
+      where r.requester_id in (select rules.accounts_of(restrict_person.person_id))
+    ));
   end if;
 end
 $$;
@@ -221,6 +219,7 @@ as $$
 #variable_conflict use_column
 declare
   state public.access_state;
+  accounts uuid[];
   lifted public.restrictions;
 begin
   perform rules.require_admin();
@@ -233,12 +232,14 @@ begin
   if state = 'Allowed' then
     raise exception 'They aren’t suspended or banned.';
   end if;
+  -- Before the marks that tell which they are can be forgotten.
+  accounts := array(select rules.accounts_of(admin_lift_restriction.person_id));
   for lifted in select * from rules.restrictions_on(admin_lift_restriction.person_id) loop
     update public.restrictions r set lifted_at = outside.now()
     where r.restriction_id = lifted.restriction_id;
     perform rules.forget_marks(lifted.person_id);
   end loop;
-  perform rules.tell_access_changed(admin_lift_restriction.person_id);
+  perform rules.tell_access_changed(o.id) from unnest(accounts) o (id);
 end
 $$;
 

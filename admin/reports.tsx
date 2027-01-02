@@ -12,7 +12,7 @@ import {
   type DescribedAsk,
   type Report,
 } from './operations';
-import { FindPerson, PersonOnRequest, Restriction } from './person';
+import { FindPerson, nameOf, PersonOnRequest, Restriction } from './person';
 import { useAction } from '@/use-action';
 
 const load = async () => {
@@ -68,8 +68,7 @@ export function Reports() {
           {value.restricted.map((person) => (
             <article key={person.person_id}>
               <p>
-                <b>{person.first_name ?? (person.email ? 'No profile' : 'Deleted account')}</b>{' '}
-                {person.email}
+                <b>{nameOf(person)}</b> {person.email}
               </p>
               <Restriction of={person} />
               <PersonOnRequest label="See or act on them" idOrEmail={person.person_id} {...people} />

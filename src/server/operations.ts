@@ -426,6 +426,8 @@ export function listenForChanges(
         // Lost connections are restored by themselves, but not a channel the server closes, as it
         // does if their sign-in runs out first.
         if (status === 'CLOSED' && !stopped) setTimeout(start, reopenAfter);
+        // Perhaps refused, if they were suspended or banned while the connection was lost.
+        if (status === 'CHANNEL_ERROR') onAccessChange();
       });
   }
 

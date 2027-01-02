@@ -17,6 +17,7 @@ import { becomeBuddy } from './support/join-requests';
 import { deleteAccount, personWithProfile, profileDetails } from './support/people';
 import { personWithPicture } from './support/pictures';
 import { admin, dismiss, openReportsAbout, reportProfile } from './support/reports';
+import { setClock } from './support/stand-ins';
 
 test.each(['google', 'apple'] as const)(
   'someone banned can’t return with the same %s account after deleting theirs',
@@ -61,13 +62,18 @@ test('a ban covers every account someone has used, even one they only add later'
 });
 
 test('deleting an account doesn’t end a suspension early, but it still ends', async () => {
+  await setClock('2027-03-01T12:00:00Z');
   const account = newAccount();
   const ayesha = await signedInWith(account);
   await suspend(await admin(), ayesha, { days: 1 }).throwOnError();
-  const { ends_at } = await accessOf(ayesha);
   await deleteAccount(ayesha);
 
-  expect(await accessOf(await signedInWith(account))).toMatchObject({ state: 'Suspended', ends_at });
+  const again = await signedInWith(account);
+  expect(await accessOf(again)).toMatchObject({
+    state: 'Suspended', ends_at: '2027-03-02T12:00:00+00:00',
+  });
+  await setClock('2027-03-02T12:00:00Z');
+  expect(await accessOf(again)).toMatchObject({ state: 'Allowed' });
 });
 
 test('banning someone who deleted their account and came back ends the places they have now', async () => {
@@ -90,6 +96,8 @@ test('banning someone who deleted their account and came back ends the places th
   await hears(heard, accessChanged);
   expect(await accessOf(again)).toMatchObject({ state: 'Banned' });
   expect(await peopleIn(hina, askId)).toHaveLength(1);
+  await lift(founder, ayesha).throwOnError();
+  await hears(heard, accessChanged);
 });
 
 test('a ban can be lifted after the account is deleted, or from the new one', async () => {

@@ -63,6 +63,6 @@ Someone suspended or banned is refused everything except `get_my_access`, which 
 
 The app then shows them only that, on `src/app/no-access.tsx`. It finds out when the server tells it or refuses it anything, and when it's opened.
 
-Suspending someone leaves their places in other people's Asks. Banning them ends those, so that nobody expects to meet them, as if they had left: nobody is told that they're banned. Lifting the ban doesn't give the places back.
+Suspending someone leaves their places in other people's Asks. Banning them ends those, except in One-off Asks that are over, so that nobody expects to meet them, as if they had left: nobody is told that they're banned. Lifting the ban doesn't give the places back.
 
 Deleting their account doesn't help them. The server keeps a mark of each Google or Apple account and phone number they had, for as long as the suspension or ban lasts. It recognises the same one again, but can't be read back. The secret it's made with is in the same database, so keep database backups as private as the database.

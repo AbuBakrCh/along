@@ -12,7 +12,9 @@ alter table public.admin_actions
   -- Why. Null only if it was done before admins had to say. Someone suspended or banned is shown it.
   add column reason text,
   -- Anything else for admins alone.
-  add column note text;
+  add column note text,
+  -- What a correction changed, as {"gender": {"from": …, "to": …}}, so that a mistake can be undone.
+  add column changes jsonb;
 create index on public.admin_actions (person_id);
 create index on public.admin_actions (ask_id);
 
@@ -308,7 +310,8 @@ create function rules.record_action(
   person_id uuid default null,
   ask_id uuid default null,
   report_id uuid default null,
-  note text default null
+  note text default null,
+  changes jsonb default null
 )
 returns bigint
 language plpgsql set search_path = ''
@@ -325,8 +328,8 @@ begin
   elsif char_length(note) > 1000 then
     raise exception 'Use 1,000 characters or fewer for the note.';
   end if;
-  insert into public.admin_actions (admin_id, action, reason, person_id, ask_id, report_id, note)
-  values ((select auth.uid()), action, reason, person_id, ask_id, report_id, note)
+  insert into public.admin_actions (admin_id, action, reason, person_id, ask_id, report_id, note, changes)
+  values ((select auth.uid()), action, reason, person_id, ask_id, report_id, note, changes)
   returning admin_action_id into action_id;
   return action_id;
 end
@@ -366,6 +369,23 @@ begin
     select from public.reports r
     where r.ask_id = a.ask_id and r.kind = 'Ask' and r.review_action_id is null
   );
+end
+$$;
+
+-- Closes the report that something done to a person was for, if it's given.
+create function rules.close_report_about(person_id uuid, report_id uuid, action_id bigint)
+returns void
+language plpgsql set search_path = ''
+as $$
+declare
+  report public.reports;
+begin
+  if close_report_about.report_id is null then return; end if;
+  report := rules.lock_report_for_admin(close_report_about.report_id);
+  if report.author_id <> close_report_about.person_id then
+    raise exception 'This report is about someone else.';
+  end if;
+  perform rules.close_report(report, action_id);
 end
 $$;
 
@@ -483,7 +503,6 @@ language plpgsql set search_path = ''
 as $$
 #variable_conflict use_column
 declare
-  report public.reports;
   action_id bigint;
 begin
   perform rules.lock_person_for_admin(restrict_person.person_id);
@@ -501,13 +520,7 @@ begin
     end;
   end if;
 
-  if restrict_person.report_id is not null then
-    report := rules.lock_report_for_admin(restrict_person.report_id);
-    if report.author_id <> restrict_person.person_id then
-      raise exception 'This report is about someone else.';
-    end if;
-    perform rules.close_report(report, action_id);
-  end if;
+  perform rules.close_report_about(restrict_person.person_id, restrict_person.report_id, action_id);
 
   update public.restrictions r set lifted_at = outside.now()
   where r.restriction_id in (
