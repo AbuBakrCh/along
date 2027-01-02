@@ -10,6 +10,7 @@ const alone = [
   // Call the server's functions: see `functionsFor` in tests/server/support/functions.ts.
   'tests/server/block.test.ts',
   'tests/server/blue-check.test.ts',
+  'tests/server/no-access-functions.test.ts',
   'tests/server/phone.test.ts',
   'tests/server/phone-limits.test.ts',
   'tests/server/picture.test.ts',

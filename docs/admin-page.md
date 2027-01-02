@@ -30,6 +30,8 @@ delete from public.admins
 where person_id = (select id from auth.users where email = 'you@example.com');
 ```
 
+An admin can't be suspended or banned, so that there's always one who can get in. Stop them being an admin first.
+
 An admin can read what people have reported, so turn on 2-step verification for that Google account, and for the Supabase one.
 
 ## Putting it online
@@ -48,8 +50,15 @@ Not done yet. It needs the live Supabase project and real Google sign-in, which 
 3. Put the files in `admin/dist` on any host for static websites, over https.
 4. In the live Supabase project, add the page's address under **Authentication > URL Configuration > Redirect URLs**.
 5. Check that someone who isn't an admin is told so, and sees no reports.
+6. Check that suspending someone works there. In the SQL editor, `select rolconfig from pg_roles where rolname = 'authenticator';` must include `pgrst.db_pre_request=public.check_request`. Without it, people who are suspended or banned keep most of Along.
 
 ## Adding to it
 
 - Start every new operation for admins with `perform rules.require_admin();` and its name with `admin_`. Typechecking then fails until `tests/server/admin-access.test.ts` tries it as someone who isn't an admin.
-- Record what it does in `public.admin_actions`.
+- Record what it does with `rules.record_action`, which refuses without a reason.
+
+## Suspending and banning
+
+Someone suspended or banned is refused everything except `get_my_access`, which tells them which it is, the reason the admin gave and when it ends. So the reason must never say who reported them: there's a private note for that. `supabase/migrations/20270121000000_restrict.sql` has the gates that refuse them, and says what each covers.
+
+Deleting their account doesn't help them. The server keeps a mark of each Google or Apple account and phone number they had, for as long as the suspension or ban lasts. It recognises the same one again, but can't be read back. The secret it's made with is in the same database, so keep database backups as private as the database.

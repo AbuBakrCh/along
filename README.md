@@ -66,6 +66,8 @@ const account = await ayesha.rpc('get_my_account').single();
 
 Test files run four at a time, so a test must check only the people and Asks it made: others come and go in the Feed and the admin's lists. Each of these files has its own clock, which its requests name in a header. Deleting an account goes by the real time.
 
+Someone suspended or banned is refused every operation, including new ones. Typechecking fails until `tests/server/no-access.test.ts` tries each new one. Anything that sends people something they didn't ask for, such as a notification, must check `rules.is_restricted` itself.
+
 A file that calls the `my-picture` or `my-phone` function, or depends on something else the whole server shares, must be added to `alone` in `vitest.config.mts`. Those run one at a time, after the others, and share one clock with the functions. For someone who only needs a picture, use `personWithPicture()` or `givePicture()`, which don't call the function.
 
 To run every file one at a time, for example to see whether a failure comes from sharing the server: `npm run test:server -- --maxWorkers=1`.
@@ -83,7 +85,7 @@ Locally, stand-ins replace outside services. They live in `supabase/seed.sql` an
 | Clock | Call `outside.now()`, never `now()` | Tests move it for their own file with `setClock('2027-03-01T12:00:00Z')` and it resets after each test |
 | Push notifications | Call `outside.send_push(...)` | Recorded, and read back with `sentPushes()` |
 | Phone codes | The `my-phone` function, which asks Twilio | Every number gets the code `123456`, and nothing is sent |
-| Google and Apple sign-in | Supabase sign-in | The test people in `supabase/seed.sql` |
+| Google and Apple sign-in | Supabase sign-in | The test people in `supabase/seed.sql`. Tests give someone a made-up Google or Apple account with `signedInWith(newAccount())` |
 
 **Never send these two files to a hosted server.** Choose it once with `npx supabase link`, then use `npx supabase db push --remote`, which applies only the migrations. Without `--remote`, it changes the local server instead. Don't add `--include-seed`, and don't run `supabase config push` or `supabase db reset --remote`: together they would create accounts with known passwords and phone codes anyone can guess. Turn off email and password sign-in there too, and leave phone sign-in off. Without `supabase/seed.sql`, a hosted server has no fixed code to accept, whatever its other settings.
 

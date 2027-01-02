@@ -51,11 +51,14 @@ export async function chatsOf(person: Person) {
   return data;
 }
 
+export const accessChanged = 'access changed';
+
 type Listener = Pick<Person, 'channel' | 'realtime'>;
 
 /**
  * Starts listening for changes to one person's chats, as the app does while it's open. Gives the
  * ids of the Asks whose chats have changed since, or null if the server won't let them listen.
+ * `accessChanged` is among them each time they've been told that whether they may use Along has.
  */
 export async function hearChanges(listener: Listener, personId: string, isPrivate = true) {
   const heard: string[] = [];
@@ -68,6 +71,7 @@ export async function hearChanges(listener: Listener, personId: string, isPrivat
   const allowed = await new Promise<boolean>((resolve, reject) => {
     channel
       .on('broadcast', { event: 'chat-changed' }, ({ payload }) => heard.push(payload.ask_id))
+      .on('broadcast', { event: 'access-changed' }, () => heard.push(accessChanged))
       .on('system', {}, ({ status, message }: RealtimeSystemPayload) => {
         if (status === 'ok') resolve(true);
         else reject(new Error(message));
@@ -79,9 +83,9 @@ export async function hearChanges(listener: Listener, personId: string, isPrivat
   return allowed ? heard : null;
 }
 
-/** Waits until someone has heard that a chat changed, then forgets that they have. */
-export async function hears(heard: string[] | null, askId: string) {
-  await vi.waitUntil(() => heard!.includes(askId), { timeout: 10_000 });
+/** Waits until someone has heard that a chat or their access changed, then forgets that they have. */
+export async function hears(heard: string[] | null, change: string) {
+  await vi.waitUntil(() => heard!.includes(change), { timeout: 10_000 });
   heard!.length = 0;
 }
 

@@ -37,13 +37,13 @@ export async function openReportsAbout(admin: Person, author: Pick<Person, 'id'>
 }
 
 /** Closes a report. If it was the last one of a hidden Ask, that shows again. */
-export const dismiss = (admin: Pick<Person, 'rpc'>, reportId: string) =>
-  admin.rpc('admin_dismiss_report', { report_id: reportId });
+export const dismiss = (admin: Pick<Person, 'rpc'>, reportId: string, reason = 'Nothing wrong') =>
+  admin.rpc('admin_dismiss_report', { report_id: reportId, reason });
 
 /** Ends an Ask for everyone in it. */
-export const removeAsk = (admin: Pick<Person, 'rpc'>, askId: string) =>
-  admin.rpc('admin_remove_ask', { ask_id: askId });
+export const removeAsk = (admin: Pick<Person, 'rpc'>, askId: string, reason = 'Against the rules') =>
+  admin.rpc('admin_remove_ask', { ask_id: askId, reason });
 
 /** Undoes that, or the hiding of an Ask that was reported. */
-export const restoreAsk = (admin: Pick<Person, 'rpc'>, askId: string) =>
-  admin.rpc('admin_restore_ask', { ask_id: askId });
+export const restoreAsk = (admin: Pick<Person, 'rpc'>, askId: string, reason = 'A mistake') =>
+  admin.rpc('admin_restore_ask', { ask_id: askId, reason });

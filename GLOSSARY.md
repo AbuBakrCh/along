@@ -28,6 +28,10 @@ _Avoid_: Requester, host, owner
 A person who has joined someone else's **Ask**. An **Ask** can have several.
 _Avoid_: Partner, companion, match, attendee
 
+**Banned**:
+Describes a person whom an **Admin** has kept out of Along until an **Admin** lets them back in. It covers their Google or Apple account and phone number, even if they delete their account.
+_Avoid_: Blocked, deactivated, removed
+
 **Category**:
 The broad kind of activity an **Ask** belongs to, chosen from a fixed list.
 _Avoid_: Interest, tag, topic
@@ -55,6 +59,10 @@ _Avoid_: Women-only Ask, private Ask
 **Social Link**:
 A link to a person's own Facebook or Instagram profile, which they choose whether to share with an **Asker** or their **Buddies**.
 _Avoid_: Connected account, social login
+
+**Suspended**:
+Describes a person whom an **Admin** has kept out of Along for a set time.
+_Avoid_: Blocked, paused, banned
 
 **Verified**:
 Describes a person who has proved they control a phone number, shown by a blue check beside their name. It is optional and says nothing about whether their name, age, gender or photo is genuine.

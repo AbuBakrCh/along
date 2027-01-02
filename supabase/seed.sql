@@ -107,11 +107,31 @@ returns void
 language sql security definer set search_path = ''
 as $$ insert into public.admins (person_id) values (stand_in_make_admin.person_id) $$;
 
--- Reports outlive everyone in them, so tests have to clear up those of the people they made.
+-- Gives someone a Google or Apple account, which Auth keeps like this once they've signed in with it.
+create function public.stand_in_connect(person_id uuid, provider text, provider_id text)
+returns void
+language sql security definer set search_path = ''
+as $$
+  insert into auth.identities (
+    provider_id, user_id, provider, identity_data, last_sign_in_at, created_at, updated_at
+  )
+  values (
+    provider_id, person_id, provider, jsonb_build_object('sub', provider_id), now(), now(), now()
+  )
+$$;
+
+-- Reports, and what admins did, outlive everyone in them, so tests have to clear up those of the people
+-- they made.
 create function public.stand_in_forget_reports(person_id uuid)
 returns void
 language sql security definer set search_path = ''
 as $$
+  delete from public.identity_marks m where m.person_id = stand_in_forget_reports.person_id;
+  delete from public.restrictions r
+  where stand_in_forget_reports.person_id in (
+    r.person_id,
+    (select a.admin_id from public.admin_actions a where a.admin_action_id = r.admin_action_id)
+  );
   delete from public.reports r
   where stand_in_forget_reports.person_id in (
     r.reporter_id, r.author_id,
@@ -122,5 +142,5 @@ $$;
 
 grant execute on function
   public.stand_in_set_clock, public.stand_in_send_push, public.stand_in_sent_pushes,
-  public.stand_in_make_admin, public.stand_in_forget_reports
+  public.stand_in_make_admin, public.stand_in_connect, public.stand_in_forget_reports
 to service_role;

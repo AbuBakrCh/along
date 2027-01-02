@@ -17,17 +17,25 @@ vi.setConfig({ testTimeout: 60_000 });
 type Operations = Database['public']['Functions'];
 type ForAdmins = Extract<keyof Operations, `admin_${string}`>;
 
+const reason = 'I want to';
+
 /**
  * Something to try each operation for admins with. Typechecking fails if one is missing, so that
  * every new one is tested here.
  */
-const attempts = (reportId: string, askId: string) =>
+const attempts = (reportId: string, askId: string, personId: string) =>
   ({
     admin_get_open_reports: undefined,
     admin_get_removed_asks: undefined,
-    admin_dismiss_report: { report_id: reportId },
-    admin_remove_ask: { ask_id: askId },
-    admin_restore_ask: { ask_id: askId },
+    admin_dismiss_report: { report_id: reportId, reason },
+    admin_remove_ask: { ask_id: askId, reason },
+    admin_restore_ask: { ask_id: askId, reason },
+    admin_get_person: { id_or_email: personId },
+    admin_get_restricted_people: undefined,
+    admin_suspend_person: { person_id: personId, days: 7, reason },
+    admin_ban_person: { person_id: personId, reason },
+    admin_correct_details: { person_id: personId, reason, gender: 'Man' },
+    admin_lift_restriction: { person_id: personId, reason },
   }) satisfies Record<ForAdmins, object | undefined>;
 
 /** Everyone who isn't an admin: signed out, without a profile, with one, and some given people. */
@@ -47,7 +55,7 @@ test('every operation for admins is refused to everyone else, including whom a r
   const [report] = await openReportsAbout(founder, ayesha);
 
   for (const person of await everyoneElse(ayesha, bilal)) {
-    for (const [operation, details] of Object.entries(attempts(report.report_id, askId))) {
+    for (const [operation, details] of Object.entries(attempts(report.report_id, askId, ayesha.id))) {
       const { data, error } = await person.rpc(operation as ForAdmins, details as never);
       expect(data, operation).toBeNull();
       expect(error?.message, operation).toMatch(/^Only an admin can do this\.$|permission denied/);
@@ -77,6 +85,7 @@ test('nobody can go around the operations to read or change reports, or make the
       ['reports', 'author_id'],
       ['admins', 'person_id'],
       ['admin_actions', 'admin_id'],
+      ['restrictions', 'person_id'],
     ] as const) {
       const rows = person.from(table);
       const row = { [column]: ayesha.id } as never;

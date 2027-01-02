@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "admin_actions": {
                   Row: {
-                    "action": Database["public"]['Enums']["admin_action"],"admin_action_id": number,"admin_id": string,"ask_id": string | null,"done_at": string,"report_id": string | null
+                    "action": Database["public"]['Enums']["admin_action"],"admin_action_id": number,"admin_id": string,"ask_id": string | null,"changes": Json | null,"done_at": string,"note": string | null,"person_id": string | null,"reason": string | null,"report_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "action": Database["public"]['Enums']["admin_action"],"admin_action_id"?: never,"admin_id": string,"ask_id"?: string | null,"done_at"?: string,"report_id"?: string | null
+                    "action": Database["public"]['Enums']["admin_action"],"admin_action_id"?: never,"admin_id": string,"ask_id"?: string | null,"changes"?: Json | null,"done_at"?: string,"note"?: string | null,"person_id"?: string | null,"reason"?: string | null,"report_id"?: string | null
                   }
                   Update: {
-                    "action"?: Database["public"]['Enums']["admin_action"],"admin_action_id"?: never,"admin_id"?: string,"ask_id"?: string | null,"done_at"?: string,"report_id"?: string | null
+                    "action"?: Database["public"]['Enums']["admin_action"],"admin_action_id"?: never,"admin_id"?: string,"ask_id"?: string | null,"changes"?: Json | null,"done_at"?: string,"note"?: string | null,"person_id"?: string | null,"reason"?: string | null,"report_id"?: string | null
                   }
                   Relationships: [
                     
@@ -175,6 +175,20 @@ isOneToOne: false
       referencedColumns: ["person_id"]
     }
                   ]
+                },"identity_marks": {
+                  Row: {
+                    "mark": string,"person_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "mark": string,"person_id": string
+                  }
+                  Update: {
+                    "mark"?: string,"person_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"join_requests": {
                   Row: {
                     "ask_id": string,"ended_at": string | null,"join_request_id": string,"message": string,"requester_id": string,"sent_at": string,"shares_links": boolean,"status": Database["public"]['Enums']["join_request_status"]
@@ -309,6 +323,26 @@ isOneToOne: false
       referencedColumns: ["admin_action_id"]
     }
                   ]
+                },"restrictions": {
+                  Row: {
+                    "admin_action_id": number,"ends_at": string | null,"lifted_at": string | null,"person_id": string,"restriction_id": number,"started_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "admin_action_id": number,"ends_at"?: string | null,"lifted_at"?: string | null,"person_id": string,"restriction_id"?: never,"started_at"?: string
+                  }
+                  Update: {
+                    "admin_action_id"?: number,"ends_at"?: string | null,"lifted_at"?: string | null,"person_id"?: string,"restriction_id"?: never,"started_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "restrictions_admin_action_id_fkey"
+      columns: ["admin_action_id"]
+isOneToOne: false
+      referencedRelation: "admin_actions"
+      referencedColumns: ["admin_action_id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -318,12 +352,23 @@ isOneToOne: false
             "accept_join_request":
 { Args: { "join_request_id": string }; Returns: undefined
                            },
+"admin_ban_person":
+{ Args: { "note"?: string,"person_id": string,"reason": string,"report_id"?: string }; Returns: undefined
+                           },
+"admin_correct_details":
+{ Args: { "date_of_birth"?: string,"gender"?: Database["public"]['Enums']["gender"],"note"?: string,"person_id": string,"reason": string,"report_id"?: string }; Returns: undefined
+                           },
 "admin_dismiss_report":
-{ Args: { "report_id": string }; Returns: undefined
+{ Args: { "reason"?: string,"report_id": string }; Returns: undefined
                            },
 "admin_get_open_reports":
 { Args: Record<PropertyKey, never>; Returns: {
               "ask": Json,"ask_id": string,"ask_state": Database["public"]['Enums']["ask_visibility"],"author": Json,"author_id": string,"details": string,"edited_ask": Json,"is_overdue": boolean,"kind": Database["public"]['Enums']["report_kind"],"message_id": string,"messages": Json,"picture_id": string,"reason": Database["public"]['Enums']["report_reason"],"report_id": string,"reported_at": string,"reporter_first_name": string,"shared_asks": Json
+            }[]
+                           },
+"admin_get_person":
+{ Args: { "id_or_email": string }; Returns: {
+              "actions": Json,"date_of_birth": string,"email": string,"ends_at": string,"first_name": string,"gender": Database["public"]['Enums']["gender"],"is_admin": boolean,"note": string,"person_id": string,"reason": string,"started_at": string,"state": Database["public"]['Enums']["access_state"]
             }[]
                            },
 "admin_get_removed_asks":
@@ -331,11 +376,22 @@ isOneToOne: false
               "ask": Json,"ask_id": string,"asker_id": string,"removed_at": string
             }[]
                            },
+"admin_get_restricted_people":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "email": string,"ends_at": string,"first_name": string,"note": string,"person_id": string,"reason": string,"started_at": string,"state": Database["public"]['Enums']["access_state"]
+            }[]
+                           },
+"admin_lift_restriction":
+{ Args: { "person_id": string,"reason": string }; Returns: undefined
+                           },
 "admin_remove_ask":
-{ Args: { "ask_id": string }; Returns: undefined
+{ Args: { "ask_id": string,"reason"?: string }; Returns: undefined
                            },
 "admin_restore_ask":
-{ Args: { "ask_id": string }; Returns: undefined
+{ Args: { "ask_id": string,"reason"?: string }; Returns: undefined
+                           },
+"admin_suspend_person":
+{ Args: { "days": number,"note"?: string,"person_id": string,"reason": string,"report_id"?: string }; Returns: undefined
                            },
 "am_i_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -345,6 +401,9 @@ isOneToOne: false
                            },
 "cancel_ask":
 { Args: { "ask_id": string }; Returns: undefined
+                           },
+"check_request":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "close_ask":
 { Args: { "ask_id": string }; Returns: undefined
@@ -402,6 +461,11 @@ isOneToOne: false
                            },
 "get_meeting_point":
 { Args: { "ask_id": string }; Returns: string
+                           },
+"get_my_access":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "ends_at": string,"reason": string,"started_at": string,"state": Database["public"]['Enums']["access_state"]
+            }[]
                            },
 "get_my_account":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -470,6 +534,9 @@ isOneToOne: false
 "report_profile":
 { Args: { "details"?: string,"person_id": string,"reason": Database["public"]['Enums']["report_reason"] }; Returns: undefined
                            },
+"require_access":
+{ Args: { "person_id": string }; Returns: undefined
+                           },
 "send_join_request":
 { Args: { "ask_id": string,"message": string,"shares_links"?: boolean }; Returns: string
                            },
@@ -478,6 +545,9 @@ isOneToOne: false
                            },
 "set_picture":
 { Args: { "person_id": string,"picture_id"?: string }; Returns: undefined
+                           },
+"stand_in_connect":
+{ Args: { "person_id": string,"provider": string,"provider_id": string }; Returns: undefined
                            },
 "stand_in_forget_reports":
 { Args: { "person_id": string }; Returns: undefined
@@ -522,7 +592,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "admin_action": "Dismiss report"|"Remove Ask"|"Restore Ask","ask_kind": "One-off"|"Ongoing","ask_status": "Active"|"Closed"|"Past"|"Expired"|"Cancelled"|"Removed"|"Hidden","ask_visibility": "Visible"|"Hidden"|"Removed","category": "Study"|"Sports"|"Esports"|"Trips"|"Events & Screenings"|"Shopping"|"Business","feed_dates": "Today"|"Next 7 days"|"Ongoing","gender": "Woman"|"Man"|"Other","join_request_status": "Waiting"|"Accepted"|"Declined"|"Removed"|"Left"|"Withdrawn","report_kind": "Profile"|"Ask"|"Message","report_reason": "Romantic advances"|"Harassment or threats"|"Fake picture"|"False age or gender"|"No-show"|"Offensive content"|"Spam or scam"|"Something else","who_pays": "Each pays their own"|"Split"|"Free"
+            "access_state": "Allowed"|"Suspended"|"Banned","admin_action": "Dismiss report"|"Remove Ask"|"Restore Ask"|"Suspend person"|"Ban person"|"Lift suspension"|"Lift ban"|"Correct details","ask_kind": "One-off"|"Ongoing","ask_status": "Active"|"Closed"|"Past"|"Expired"|"Cancelled"|"Removed"|"Hidden","ask_visibility": "Visible"|"Hidden"|"Removed","category": "Study"|"Sports"|"Esports"|"Trips"|"Events & Screenings"|"Shopping"|"Business","feed_dates": "Today"|"Next 7 days"|"Ongoing","gender": "Woman"|"Man"|"Other","join_request_status": "Waiting"|"Accepted"|"Declined"|"Removed"|"Left"|"Withdrawn","report_kind": "Profile"|"Ask"|"Message","report_reason": "Romantic advances"|"Harassment or threats"|"Fake picture"|"False age or gender"|"No-show"|"Offensive content"|"Spam or scam"|"Something else","who_pays": "Each pays their own"|"Split"|"Free"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -642,7 +712,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "admin_action": ["Dismiss report", "Remove Ask", "Restore Ask"],"ask_kind": ["One-off", "Ongoing"],"ask_status": ["Active", "Closed", "Past", "Expired", "Cancelled", "Removed", "Hidden"],"ask_visibility": ["Visible", "Hidden", "Removed"],"category": ["Study", "Sports", "Esports", "Trips", "Events & Screenings", "Shopping", "Business"],"feed_dates": ["Today", "Next 7 days", "Ongoing"],"gender": ["Woman", "Man", "Other"],"join_request_status": ["Waiting", "Accepted", "Declined", "Removed", "Left", "Withdrawn"],"report_kind": ["Profile", "Ask", "Message"],"report_reason": ["Romantic advances", "Harassment or threats", "Fake picture", "False age or gender", "No-show", "Offensive content", "Spam or scam", "Something else"],"who_pays": ["Each pays their own", "Split", "Free"]
+            "access_state": ["Allowed", "Suspended", "Banned"],"admin_action": ["Dismiss report", "Remove Ask", "Restore Ask", "Suspend person", "Ban person", "Lift suspension", "Lift ban", "Correct details"],"ask_kind": ["One-off", "Ongoing"],"ask_status": ["Active", "Closed", "Past", "Expired", "Cancelled", "Removed", "Hidden"],"ask_visibility": ["Visible", "Hidden", "Removed"],"category": ["Study", "Sports", "Esports", "Trips", "Events & Screenings", "Shopping", "Business"],"feed_dates": ["Today", "Next 7 days", "Ongoing"],"gender": ["Woman", "Man", "Other"],"join_request_status": ["Waiting", "Accepted", "Declined", "Removed", "Left", "Withdrawn"],"report_kind": ["Profile", "Ask", "Message"],"report_reason": ["Romantic advances", "Harassment or threats", "Fake picture", "False age or gender", "No-show", "Offensive content", "Spam or scam", "Something else"],"who_pays": ["Each pays their own", "Split", "Free"]
           }
         }
 } as const

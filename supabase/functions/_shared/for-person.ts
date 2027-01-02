@@ -16,11 +16,14 @@ export const server = createClient(
   { auth: { persistSession: false, autoRefreshToken: false } },
 );
 
-/** Answers requests from people who are signed in, given each one's id. */
+/** Answers requests from people who are signed in and not suspended or banned, given each one's id. */
 export function serveForPerson(answer: (request: Request, personId: string) => Promise<void>) {
   Deno.serve(async (request) => {
     try {
-      await answer(request, await signedInPerson(request));
+      const personId = await signedInPerson(request);
+      // These functions have full access, so nothing else would stop someone who has lost theirs.
+      await runInDatabase('require_access', { person_id: personId });
+      await answer(request, personId);
       return Response.json({});
     } catch (error) {
       if (error instanceof Refusal) {
@@ -42,8 +45,9 @@ async function signedInPerson(request: Request) {
 /** Runs one of the database's operations, passing on why it refuses. */
 export async function runInDatabase(operation: string, details: Record<string, unknown>) {
   const { data, error } = await server.rpc(operation, details);
-  // P0001 is a message the database wrote for the person.
+  // Messages the database wrote for the person. The second is for someone suspended or banned.
   if (error?.code === 'P0001') throw new Refusal(400, error.message);
+  if (error?.code === 'PT403') throw new Refusal(403, error.message);
   if (error) throw error;
   return data;
 }
