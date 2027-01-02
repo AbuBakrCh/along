@@ -14,7 +14,7 @@ Check whether some text would be refused. It gives what was found, or nothing:
 select rules.find_banned_word('Evening tennis at Model Town');
 ```
 
-Add words or phrases, in small letters from a to z, with one space between words. Each needs at least 3 letters:
+Add words or phrases, in small letters from a to z, with one space between words. Each can have 3 to 60 characters:
 
 ```sql
 insert into rules.banned_words (word) values ('first word'), ('second') on conflict do nothing;
@@ -50,8 +50,10 @@ These get through, as catching them would refuse ordinary text too or isn't wort
 
 - a word split into parts by a space, unless every part is a single letter
 - spaced single letters with another single-letter word, such as "I" or "a", right before or after them, or with digits among them
-- a word with more digits than letters, which is more likely a house number
+- a phrase with a comma, full stop or new line in the middle, or with letters hidden by `*`
+- a word with as many digits as letters, or more, which is more likely a road or a house number
 - a word of which only the first letter shows, or whose last letter is hidden
+- a word with 's after it
 - other misspellings, and words joined together, unless they're listed
 
-Reports are for the rest.
+It can't tell what someone means, so "not looking for a relationship" is refused too. They can say it another way. Reports are for the rest.

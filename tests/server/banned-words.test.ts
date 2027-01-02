@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { askDetails, editAsk, meetingPointFor, postAsk } from './support/asks';
+import type { Person } from './support/people';
 import { personWithPicture } from './support/pictures';
 import { banWord, madeUpWord } from './support/stand-ins';
 
@@ -12,6 +13,12 @@ const fields = [
   ['meeting_point', 'the meeting point'],
 ] as const;
 
+/** What someone is told when they save an Ask with these details, or undefined if it's saved. */
+async function refusal(asker: Person, askId: string, details: Parameters<typeof askDetails>[0]) {
+  const edited = await asker.rpc('edit_ask', { ask_id: askId, ...askDetails(details) });
+  return edited.error?.message;
+}
+
 test('an Ask with a banned word is refused when posted or edited, saying which and where', async () => {
   const word = await banWord();
   const ayesha = await personWithPicture();
@@ -22,8 +29,7 @@ test('an Ask with a banned word is refused when posted or edited, saying which a
     const broken = askDetails({ [field]: `Tennis, ${word} and tea` });
     const message = `Asks can’t include “${word}”. Please change ${name}.`;
     expect((await ayesha.rpc('post_ask', broken)).error?.message).toBe(message);
-    const edited = await ayesha.rpc('edit_ask', { ask_id: askId, ...broken });
-    expect(edited.error?.message).toBe(message);
+    expect(await refusal(ayesha, askId, broken)).toBe(message);
   }
 
   expect((await ayesha.rpc('get_my_asks')).data).toEqual(before);
@@ -43,11 +49,10 @@ test('a word banned later doesn’t stop an Ask that has it being renewed, edite
   await editAsk(ayesha, askId, { ...texts, title: ` ${word} club `, meeting_point: ` ${word} cafe ` });
   expect(await meetingPointFor(ayesha, askId)).toBe(texts.meeting_point);
   for (const [field, name] of fields) {
-    const edited = await ayesha.rpc('edit_ask', {
-      ask_id: askId,
-      ...askDetails({ ...texts, [field]: `${texts[field]} 2` }),
-    });
-    expect(edited.error?.message).toBe(`Asks can’t include “${word}”. Please change ${name}.`);
+    const changed = { ...texts, [field]: `${texts[field]} 2` };
+    expect(await refusal(ayesha, askId, changed)).toBe(
+      `Asks can’t include “${word}”. Please change ${name}.`,
+    );
   }
 
   await ayesha.rpc('close_ask', { ask_id: askId }).throwOnError();
@@ -101,15 +106,13 @@ test('simple disguises of a banned word are caught', async () => {
     `zalιsto${ending}`,
     `𝐳𝐚𝐥𝐢𝐬𝐭𝐨${ending}`,
     `ⓩⓐⓛⓘⓢⓣⓞ${ending}`,
+    `🆉🅰🅻🅸🆂🆃🅾${ending}`,
     `ｚａｌｉｓｔｏ${ending}`,
     // A zero-width space, a soft hyphen, and a zero-width joiner.
     `za\u200bli\u00adst\u200do${ending}`,
   ]) {
-    const edited = await ayesha.rpc('edit_ask', {
-      ask_id: askId,
-      ...askDetails({ details: `Come for ${disguised} later` }),
-    });
-    expect(edited.error?.message, disguised).toMatch(/^Asks can’t include “.+”\. Please change/);
+    const message = await refusal(ayesha, askId, { details: `Come for ${disguised} later` });
+    expect(message ?? 'Saved', disguised).toMatch(/^Asks can’t include “.+”\. Please change/);
   }
 });
 
@@ -151,11 +154,15 @@ test('ordinary words, names and places are allowed', async () => {
     'Birdwatching: blue tits, great tits, cocks and hens, a Maine Coon and a donkey',
     'Netflix, chill evening in. No strings attached. Bellringing! Hooker needed for rugby',
     'Paint stripper, hoes and a fire-retardant mat. Niger and Nigeria match',
+    'Save the date: me and Ali are going. It’s hot. Men and women welcome\nRoll call: girls at 5',
+    'Save the date – me too. It’s hot (men and women welcome)',
+    'Same-sex partners welcome. We have sex education class, then my Dick Francis book club',
+    'Looking for a wife’s birthday gift, then the hot women\'s cricket final',
+    'Meet near SH17, or plot SH-17. Campsite with electric hookup. Threesome golf. Is Jack off today?',
     'Beginner tennis. Outside gate 4. Interstellar tonight. Lol',
     'آئیں ٹینس کھیلیں، سب خوش آمدید',
   ]) {
-    const edited = await ayesha.rpc('edit_ask', { ask_id: askId, ...askDetails({ details }) });
-    expect(edited.error?.message, details).toBeUndefined();
+    expect(await refusal(ayesha, askId, { details }), details).toBeUndefined();
   }
 });
 
@@ -171,8 +178,9 @@ test('offensive, dating and sexual words are on the list', async () => {
     ['Netflix & chill', 'netflix and chill'],
     ['Casual   s3x', 'casual sex'],
   ] as const) {
-    const edited = await ayesha.rpc('edit_ask', { ask_id: askId, ...askDetails({ details }) });
-    expect(edited.error?.message).toBe(`Asks can’t include “${found}”. Please change the details.`);
+    expect(await refusal(ayesha, askId, { details })).toBe(
+      `Asks can’t include “${found}”. Please change the details.`,
+    );
   }
 });
 

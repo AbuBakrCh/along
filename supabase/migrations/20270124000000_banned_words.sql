@@ -55,16 +55,19 @@ as $$
         '\ufe00-\ufe0f\ufeff\U000e0000-\U000e0fff]',
       '', 'g'
     ),
-    -- Cyrillic, Greek, then others.
-    'АВЕЅІЈКМНОРСТУХавеѕіјкмнорстухһԁӏԛԝ' || 'ΑΒΕΖΗΙΚΜΝΟΡΤΥΧαβεηικνορτυχω'
-      || 'øØłŁđĐıßɑɡƒħŧᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘʀꜱᴛᴜᴠᴡʏᴢ',
-    'abesijkmhopctyxabesijkmhopctyxhdlqw' || 'abezhikmnoptyxabenikvoptuxw'
+    -- Cyrillic, Greek, others, then white letters in black circles and squares.
+    'АВЕЅІЈКМНОРСТУХавеѕіјкмнорстухһԁӏԛԝғь' || 'ΑΒΕΖΗΙΚΜΝΟΡΤΥΧαβεηικνορτυχως'
+      || 'øØłŁđĐıßɑɡƒħŧᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘʀꜱᴛᴜᴠᴡʏᴢ'
+      || '🅐🅑🅒🅓🅔🅕🅖🅗🅘🅙🅚🅛🅜🅝🅞🅟🅠🅡🅢🅣🅤🅥🅦🅧🅨🅩' || '🅰🅱🅲🅳🅴🅵🅶🅷🅸🅹🅺🅻🅼🅽🅾🅿🆀🆁🆂🆃🆄🆅🆆🆇🆈🆉',
+    'abesijkmhopctyxabesijkmhopctyxhdlqwfb' || 'abezhikmnoptyxabenikvoptuxwc'
       || 'oollddisagfhtabcdefghijklmnoprstuvwyz'
+      || 'abcdefghijklmnopqrstuvwxyz' || 'abcdefghijklmnopqrstuvwxyz'
   ))
 $$;
 
 -- The ways a text can be read, one after another, each with a space around every word. They only join what
 -- has no space in it, or single letters: joining whole words would find banned ones where there are none.
+-- A | separates parts of a sentence, so that no phrase is found across them.
 create function rules.readings(plain text)
 returns text
 language sql immutable set search_path = ''
@@ -72,36 +75,46 @@ as $$
   with pieces as (
     select
       place,
+      -- A word with an apostrophe is one word, so that "a wife's" isn't "a wife".
+      regexp_replace(
+        regexp_replace(replace(piece, '&', ' and '), '[''’]', '', 'g'), '[^[:alpha:]]+', ' ', 'g'
+      ) as words,
       regexp_replace(piece, '[^[:alpha:]]', '', 'g') as letters,
       regexp_replace(piece, '[^0-9]', '', 'g') as digits,
       -- Digits and symbols swapped for the letters they look like. A 1 could be an i or an l, so it stays.
       -- At the end of a word, ! is only a !.
       regexp_replace(
-        translate(regexp_replace(piece, '[!|]+$', ''), '4@3!|05$7+8', 'aae11ossttb'), '[^[:alpha:]1]', '', 'g'
-      ) as swapped
-    from regexp_split_to_table(plain, '\s+') with ordinality as split (piece, place)
-  ),
-  words as (
-    select ' ' || regexp_replace(replace(plain, '&', ' and '), '[^[:alpha:]]+', ' ', 'g') || ' ' as words
+        translate(regexp_replace(piece, '[!|]+$', ''), '4@3€!|05$7+689©¢', 'aaee11ossttbbgcc'),
+        '[^[:alpha:]1]', '', 'g'
+      ) as swapped,
+      case when piece ~ '^\(' then '| ' else '' end as before,
+      case when piece ~ '[-–—.,;:!?)]["”’'']*$' then ' |' else '' end as after
+    -- A new line ends a sentence.
+    from regexp_split_to_table(regexp_replace(plain, '[\n\r]+', ' . ', 'g'), '\s+')
+      with ordinality as split (piece, place)
   )
   select concat_ws(
     '|',
     -- Anything but a letter separates words.
-    w.words,
-    -- Single letters in a row are one word.
-    regexp_replace(w.words, '(?<= [[:alpha:]]) (?=[[:alpha:]] )', '', 'g'),
+    regexp_replace(' ' || string_agg(before || words || after, ' ' order by place) || ' ', ' +', ' ', 'g'),
+    -- Single letters in a row are one word, whatever is between them.
+    regexp_replace(
+      -- Each longer word becomes a |, so that only these are read here.
+      regexp_replace(
+        regexp_replace(' ' || string_agg(words, ' ' order by place) || ' ', ' +', ' ', 'g'),
+        '[[:alpha:]]{2,}', '|', 'g'
+      ),
+      '(?<= [[:alpha:]]) (?=[[:alpha:]] )', '', 'g'
+    ),
     -- Anything but a letter inside a word is left out.
-    (select ' ' || string_agg(p.letters, ' ' order by p.place) || ' ' from pieces p),
-    -- With mostly digits, it's more likely a house number or a time than a word.
-    (
-      select ' ' || string_agg(
-        case when char_length(p.letters) >= char_length(p.digits) then p.swapped else '' end,
-        ' ' order by p.place
-      ) || ' '
-      from pieces p
-    )
+    ' ' || string_agg(before || letters || after, ' ' order by place) || ' ',
+    -- With as many digits as letters, it's more likely a road or a house number than a word.
+    ' ' || string_agg(
+      before || case when char_length(letters) > char_length(digits) then swapped else '' end || after,
+      ' ' order by place
+    ) || ' '
   )
-  from words w
+  from pieces
 $$;
 
 -- The first banned word or phrase in a text, much as it was written, or null if there's none.
@@ -245,7 +258,7 @@ begin
     shares_links = edit_ask.shares_links
   where a.ask_id = edit_ask.ask_id;
 
-  -- Left alone if it's the same, so that it isn't checked again.
+  -- Left alone if it's the same once tidied as check_meeting_point does, so that it isn't checked again.
   if edit_ask.online or not exists (
     select from public.ask_meeting_points m
     where m.ask_id = edit_ask.ask_id
@@ -263,52 +276,56 @@ $$;
 insert into rules.banned_words (word) values
   -- Offensive.
   ('fuck'), ('fucks'), ('fucked'), ('fucker'), ('fuckers'), ('fuckin'), ('fucking'), ('fuckface'),
-  ('fuckhead'), ('fuckwit'), ('fuckboy'), ('fuckboys'), ('phuck'), ('fvck'), ('fvcking'), ('phucking'), ('motherfucker'),
-  ('motherfuckers'), ('motherfucking'), ('mindfuck'), ('shit'), ('shits'), ('shitty'), ('shitting'),
-  ('shithead'), ('shitheads'), ('shithole'), ('shitshow'), ('bullshit'), ('horseshit'), ('dipshit'),
-  ('bitch'), ('bitches'), ('bitchy'), ('bitching'), ('asshole'), ('assholes'), ('arsehole'),
-  ('arseholes'), ('jackass'), ('dumbass'), ('cunt'), ('cunts'), ('twat'), ('twats'), ('wanker'),
-  ('wankers'), ('wank'), ('wanking'), ('dickhead'), ('dickheads'), ('bellend'), ('knobhead'), ('bastard'),
-  ('bastards'), ('cocksucker'), ('cocksuckers'), ('cock sucker'), ('cock suckers'), ('douchebag'), ('douchebags'), ('whore'), ('whores'),
-  ('slut'), ('sluts'), ('slutty'), ('skank'), ('skanks'), ('nigger'), ('niggers'),
+  ('fuckhead'), ('fuckwit'), ('fuckboy'), ('fuckboys'), ('phuck'), ('fvck'), ('fvcking'), ('phucking'),
+  ('motherfucker'), ('motherfuckers'), ('motherfucking'), ('mindfuck'), ('shit'), ('shits'), ('shitty'),
+  ('shitting'), ('shithead'), ('shitheads'), ('shithole'), ('shitshow'), ('bullshit'), ('horseshit'),
+  ('dipshit'), ('bitch'), ('bitches'), ('bitchy'), ('bitching'), ('asshole'), ('assholes'), ('arsehole'),
+  ('arseholes'), ('dumbass'), ('cunt'), ('cunts'), ('twat'), ('twats'), ('wanker'), ('wankers'), ('wank'),
+  ('wanking'), ('dickhead'), ('dickheads'), ('bellend'), ('knobhead'), ('bastard'), ('bastards'),
+  ('cocksucker'), ('cocksuckers'), ('cock sucker'), ('cock suckers'), ('douchebag'), ('douchebags'),
+  ('whore'), ('whores'), ('slut'), ('sluts'), ('slutty'), ('skank'), ('skanks'), ('nigger'), ('niggers'),
   ('nigga'), ('niggas'), ('faggot'), ('faggots'), ('tranny'), ('trannies'), ('shemale'), ('shemales'),
   ('retard'), ('retards'), ('retarded'), ('kikes'), ('wogs'), ('gooks'), ('spics'), ('wetback'),
   ('wetbacks'), ('raghead'), ('ragheads'), ('towelhead'), ('towelheads'), ('chinky'), ('darkie'),
   ('darkies'), ('kill yourself'), ('kill yourselves'), ('piss off'), ('stfu'), ('gas the jews'),
-  ('heil hitler'),
+  ('heil hitler'), ('wog'), ('gook'), ('fag'), ('fags'),
   -- Dating or sexual.
   ('porn'), ('porno'), ('porns'), ('pornhub'), ('pornstar'), ('pornstars'), ('onlyfans'), ('milf'),
   ('milfs'), ('dilf'), ('gilf'), ('horny'), ('hornier'), ('sexting'), ('blowjob'), ('blowjobs'),
   ('handjob'), ('handjobs'), ('rimjob'), ('rimjobs'), ('cumshot'), ('cumshots'), ('deepthroat'),
-  ('gangbang'), ('gangbangs'), ('threesome'), ('threesomes'), ('orgy'), ('orgies'), ('bdsm'), ('dildo'),
-  ('dildos'), ('masturbate'), ('masturbates'), ('masturbating'), ('masturbation'), ('doggystyle'),
-  ('fwb'), ('hookup'), ('hookups'), ('camgirl'), ('camgirls'), ('porn star'), ('blow job'), ('blow jobs'),
-  ('hand job'), ('hand jobs'), ('doggy style'), ('jerk off'), ('jerking off'), ('jack off'),
-  ('jacking off'), ('have sex'), ('having sex'), ('want sex'), ('wanting sex'), ('need sex'),
-  ('casual sex'), ('hot sex'), ('free sex'), ('paid sex'), ('anal sex'), ('oral sex'), ('phone sex'),
-  ('sex chat'), ('sex partner'), ('sex partners'), ('sex tonight'), ('sex buddy'), ('sex buddies'),
-  ('looking for sex'), ('sex with me'), ('kinky sex'), ('group sex'), ('rough sex'), ('sexual favours'),
-  ('sexual favors'), ('sexual encounter'), ('sexual encounters'), ('erotic massage'), ('sensual massage'),
-  ('happy ending massage'), ('escort service'), ('escort services'), ('call girl'), ('call girls'),
-  ('dick pic'), ('dick pics'), ('big dick'), ('my dick'), ('your dick'), ('suck dick'), ('big cock'),
-  ('my cock'), ('your cock'), ('suck cock'), ('my penis'), ('your penis'), ('my pussy'), ('your pussy'),
-  ('wet pussy'), ('tight pussy'), ('my vagina'), ('your vagina'), ('big boobs'), ('nice boobs'),
-  ('your boobs'), ('big tits'), ('nice tits'), ('your tits'), ('nice ass'), ('big ass'), ('sexy ass'),
-  ('send nudes'), ('sending nudes'), ('trade nudes'), ('swap nudes'), ('nude pics'), ('nude photos'),
-  ('naked pics'), ('naked photos'), ('friends with benefits'), ('friend with benefits'),
-  ('one night stand'), ('one night stands'), ('casual encounter'), ('casual encounters'), ('booty call'),
-  ('booty calls'), ('netflix and chill'), ('netflix n chill'), ('no strings fun'), ('no strings sex'),
-  ('sugar daddy'), ('sugar daddies'), ('sugar mommy'), ('sugar mummy'), ('sugar baby'), ('sugar babies'),
-  ('hook up with me'), ('want to hook up'), ('wanna hook up'), ('looking to hook up'),
-  ('hook up tonight'), ('make out with'), ('making out with'), ('sleep with me'), ('cuddle buddy'),
-  ('cuddle buddies'), ('hot girls'), ('hot guys'), ('hot women'), ('hot men'), ('sexy girl'),
-  ('sexy girls'), ('sexy guy'), ('sexy guys'), ('sexy woman'), ('sexy women'), ('sexy man'), ('sexy men'),
-  ('sexy lady'), ('sexy ladies'), ('sexy singles'), ('hot singles'), ('go on a date with me'),
-  ('date me'), ('dating me'), ('speed dating'), ('looking for love'), ('looking for romance'),
-  ('looking for a relationship'), ('looking for a serious relationship'), ('looking for girlfriend'),
-  ('looking for boyfriend'), ('looking for a girlfriend'), ('looking for a boyfriend'),
-  ('looking for a wife'), ('looking for a husband'), ('want a girlfriend'), ('want a boyfriend'),
-  ('need a girlfriend'), ('need a boyfriend'), ('need a wife'), ('need a husband'), ('find a girlfriend'),
-  ('find a boyfriend'), ('find a wife'), ('find a husband'), ('seeking a girlfriend'),
-  ('seeking a boyfriend'), ('seeking a wife'), ('seeking a husband'), ('be my girlfriend'),
-  ('be my boyfriend');
+  ('gangbang'), ('gangbangs'), ('orgy'), ('orgies'), ('bdsm'), ('dildo'), ('dildos'), ('masturbate'),
+  ('masturbates'), ('masturbating'), ('masturbation'), ('doggystyle'), ('fwb'), ('camgirl'), ('camgirls'),
+  ('porn star'), ('blow job'), ('blow jobs'), ('hand job'), ('hand jobs'), ('doggy style'), ('jerk off'),
+  ('jerking off'), ('jacking off'), ('having sex'), ('want sex'), ('wanting sex'), ('casual sex'),
+  ('hot sex'), ('free sex'), ('paid sex'), ('anal sex'), ('oral sex'), ('phone sex'), ('sex chat'),
+  ('sex tonight'), ('sex buddy'), ('sex buddies'), ('looking for sex'), ('sex with me'), ('kinky sex'),
+  ('group sex'), ('rough sex'), ('sexual favours'), ('sexual favors'), ('sexual encounter'),
+  ('sexual encounters'), ('erotic massage'), ('sensual massage'), ('happy ending massage'),
+  ('escort service'), ('escort services'), ('call girl'), ('call girls'), ('dick pic'), ('dick pics'),
+  ('big dick'), ('suck dick'), ('big cock'), ('my cock'), ('your cock'), ('suck cock'), ('my penis'),
+  ('your penis'), ('my pussy'), ('your pussy'), ('wet pussy'), ('tight pussy'), ('my vagina'),
+  ('your vagina'), ('big boobs'), ('nice boobs'), ('your boobs'), ('big tits'), ('nice tits'),
+  ('your tits'), ('nice ass'), ('big ass'), ('sexy ass'), ('send nudes'), ('sending nudes'),
+  ('trade nudes'), ('swap nudes'), ('nude pics'), ('nude photos'), ('naked pics'), ('naked photos'),
+  ('friends with benefits'), ('friend with benefits'), ('one night stand'), ('one night stands'),
+  ('casual encounter'), ('casual encounters'), ('booty call'), ('booty calls'), ('netflix and chill'),
+  ('netflix n chill'), ('no strings fun'), ('no strings sex'), ('sugar daddy'), ('sugar daddies'),
+  ('sugar mommy'), ('sugar mummy'), ('sugar baby'), ('sugar babies'), ('hook up with me'),
+  ('want to hook up'), ('wanna hook up'), ('looking to hook up'), ('hook up tonight'), ('make out with'),
+  ('making out with'), ('sleep with me'), ('cuddle buddy'), ('cuddle buddies'), ('hot girls'),
+  ('hot guys'), ('hot women'), ('hot men'), ('sexy girl'), ('sexy girls'), ('sexy guy'), ('sexy guys'),
+  ('sexy woman'), ('sexy women'), ('sexy man'), ('sexy men'), ('sexy lady'), ('sexy ladies'),
+  ('sexy singles'), ('hot singles'), ('date me'), ('dating me'), ('speed dating'), ('looking for love'),
+  ('looking for romance'), ('looking for a relationship'), ('looking for a serious relationship'),
+  ('looking for girlfriend'), ('looking for boyfriend'), ('looking for a girlfriend'),
+  ('looking for a boyfriend'), ('looking for a wife'), ('looking for a husband'), ('want a girlfriend'),
+  ('want a boyfriend'), ('need a girlfriend'), ('need a boyfriend'), ('find a girlfriend'),
+  ('find a boyfriend'), ('seeking a girlfriend'), ('seeking a boyfriend'), ('seeking a wife'),
+  ('seeking a husband'), ('be my girlfriend'), ('be my boyfriend'), ('looking for a sex partner'),
+  ('need a sex partner'), ('have sex with'), ('want to have sex'), ('wanna have sex'), ('lets have sex'),
+  ('sex party'), ('sex parties'), ('sex with you'), ('suck my dick'), ('casual hookup'),
+  ('casual hookups'), ('looking for a hookup'), ('looking for hookups'), ('want a hookup'),
+  ('hookup tonight'), ('lets hook up'), ('have a threesome'), ('want a threesome'), ('threesome fun'),
+  ('threesome tonight'), ('send nude'), ('friends w benefits'), ('go on a date'), ('going on a date'),
+  ('looking for a gf'), ('looking for a bf'), ('need a gf'), ('need a bf'), ('want a gf'), ('want a bf'),
+  ('girlfriend wanted'), ('boyfriend wanted'), ('gf wanted'), ('bf wanted');
