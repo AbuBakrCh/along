@@ -63,10 +63,9 @@ begin
   where p.person_id = before.person_id;
 
   if after.gender <> before.gender then
-    -- Removed ones too, as they can be restored.
-    update public.asks a set cancelled_at = outside.now()
-    where a.asker_id = before.person_id and a.same_gender
-      and a.cancelled_at is null and not rules.has_started(a);
+    perform rules.cancel_asks(array(
+      select a.ask_id from public.asks a where a.asker_id = before.person_id and a.same_gender
+    ));
   end if;
   perform rules.end_places(array(
     select r.join_request_id from public.join_requests r

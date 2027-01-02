@@ -7,6 +7,7 @@ import { askToJoin, becomeBuddy } from './support/join-requests';
 import { personWithProfile, profileDetails, signedInPerson, type Person } from './support/people';
 import { copyOf, myPictureId, personWithPicture } from './support/pictures';
 import { admin } from './support/reports';
+import { setClock } from './support/stand-ins';
 
 // Most people here need a picture, and the first one the server makes is slow.
 vi.setConfig({ testTimeout: 60_000 });
@@ -143,14 +144,23 @@ test('someone suspended or banned can’t go around the operations to the tables
   }
 });
 
+/**
+ * Posts an Ask that will have started by 1 pm on 2 March 2027. A ban leaves only such an Ask of someone's
+ * own as it was, so that what it stops can be told from what it ends.
+ */
+async function askABanLeaves(asker: Person) {
+  await setClock('2027-03-01T12:00:00Z');
+  return postAsk(asker, { kind: 'One-off', starts_at: '2027-03-02T12:00:00Z' });
+}
+
 test('someone suspended or banned gets no pictures, even their own', async () => {
   const ayesha = await personWithPicture();
   const bilal = await personWithPicture();
   const founder = await admin();
   const ayeshas = await myPictureId(ayesha);
   const bilals = await myPictureId(bilal);
-  // Ayesha's own, as a ban ends her place in anyone else's.
-  await becomeBuddy(bilal, await postAsk(ayesha), ayesha);
+  await becomeBuddy(bilal, await askABanLeaves(ayesha), ayesha);
+  await setClock('2027-03-02T13:00:00Z');
   const gets = async () =>
     Promise.all([
       copyOf('small', bilals, ayesha),
@@ -175,9 +185,9 @@ test('someone already listening is told only that their access changed, and hear
   const ayesha = await personWithPicture();
   const bilal = await personWithPicture();
   const founder = await admin();
-  // Bilal's own, as a ban ends his place in anyone else's.
-  const askId = await postAsk(bilal);
+  const askId = await askABanLeaves(bilal);
   await becomeBuddy(ayesha, askId, bilal);
+  await setClock('2027-03-02T13:00:00Z');
   const ayeshas = await hearChanges(ayesha, ayesha.id);
   const bilals = await hearChanges(bilal, bilal.id);
 

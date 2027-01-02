@@ -8,12 +8,12 @@ import {
   noAccess,
   suspend,
 } from './support/access';
-import { inFeed, postAsk, underMyAsks } from './support/asks';
-import { chatFor, peopleIn, say, textsFor } from './support/chats';
+import { cancelAsk, inFeed, meetingPointFor, postAsk, underMyAsks } from './support/asks';
+import { chatFor, peopleIn, say, textsFor, trySend } from './support/chats';
 import {
   accept, askToJoin, becomeBuddy, receivedBy, remove, sentBy, tryToJoin,
 } from './support/join-requests';
-import { personWithProfile, signedInPerson } from './support/people';
+import { personWithProfile, signedInPerson, type Person } from './support/people';
 import { personWithPicture } from './support/pictures';
 import { admin, dismiss, openReportsAbout, removeAsk, reportAsk, reportProfile, restoreAsk } from './support/reports';
 import { restartClock, setClock } from './support/stand-ins';
@@ -50,7 +50,7 @@ test('a suspended person is refused at once, told why and until when, and let ba
   expect(await accessOf(ayesha)).toMatchObject({ state: 'Allowed', reason: null });
 });
 
-test('a ban has no end, and lifting it or a suspension gives back their own Asks and chats', async () => {
+test('a ban has no end, and only lifting a suspension gives back their own Asks', async () => {
   const ayesha = await personWithPicture();
   const bilal = await personWithPicture();
   const founder = await admin();
@@ -70,7 +70,9 @@ test('a ban has no end, and lifting it or a suspension gives back their own Asks
     await lift(founder, ayesha).throwOnError();
 
     expect(await accessOf(ayesha)).toMatchObject({ state: 'Allowed' });
-    expect(await underMyAsks(ayesha, ayeshas)).toMatchObject({ status: 'Active' });
+    expect(await underMyAsks(ayesha, ayeshas)).toMatchObject({
+      status: restrict === ban ? 'Cancelled' : 'Active',
+    });
     expect(await textsFor(ayesha, ayeshas)).toEqual(['Court 2']);
   }
 });
@@ -132,7 +134,7 @@ test('a ban leaves someone in the chats of One-off Asks that are over', async ()
   expect(await chatFor(ayesha, expired)).toBeNull();
 });
 
-test('someone’s Asks leave the Feed while they’re suspended or banned, and take nobody new', async () => {
+test('someone’s Asks leave the Feed at once when they’re suspended or banned, and take nobody new', async () => {
   const ayesha = await personWithPicture();
   const bilal = await personWithPicture();
   const hina = await personWithPicture();
@@ -140,19 +142,92 @@ test('someone’s Asks leave the Feed while they’re suspended or banned, and t
   const askId = await postAsk(ayesha, { buddies_needed: 3 });
   await becomeBuddy(bilal, askId, ayesha);
 
-  for (const restrict of [suspend, ban]) {
-    expect(await inFeed(hina, askId)).toBeDefined();
-    await restrict(founder, ayesha).throwOnError();
+  expect(await inFeed(hina, askId)).toBeDefined();
 
-    expect(await inFeed(hina, askId)).toBeUndefined();
-    expect(await getAsk(hina, askId)).toBeNull();
-    expect((await tryToJoin(hina, askId)).error?.message).toBe('This Ask isn’t available.');
-    // As when it's hidden, whoever is already in it keeps it and its chat.
-    expect(await getAsk(bilal, askId)).toMatchObject({ status: 'Hidden' });
-    await say(bilal, askId);
+  await suspend(founder, ayesha).throwOnError();
+  expect(await inFeed(hina, askId)).toBeUndefined();
+  expect(await getAsk(hina, askId)).toBeNull();
+  expect((await tryToJoin(hina, askId)).error?.message).toBe('This Ask isn’t available.');
+  // As when it's hidden, whoever is already in it keeps it and its chat.
+  expect(await getAsk(bilal, askId)).toMatchObject({ status: 'Hidden' });
+  await say(bilal, askId);
 
-    await lift(founder, ayesha).throwOnError();
+  await lift(founder, ayesha).throwOnError();
+  expect(await inFeed(hina, askId)).toBeDefined();
+  await ban(founder, ayesha).throwOnError();
+  expect(await inFeed(hina, askId)).toBeUndefined();
+  expect((await tryToJoin(hina, askId)).error).not.toBeNull();
+});
+
+test('a ban looks to everyone in someone’s Ask just as if they had cancelled it', async () => {
+  const bilal = await personWithPicture();
+  const hina = await personWithPicture();
+  const stranger = await personWithProfile();
+  const founder = await admin();
+
+  // What everyone is told once an Ask is off, however that came about.
+  const seenOnceOff = async (end: (asker: Person, askId: string) => PromiseLike<{ error: unknown }>) => {
+    const asker = await personWithPicture();
+    const askId = await postAsk(asker, { buddies_needed: 3, meeting_point: 'Gate 4' });
+    await becomeBuddy(bilal, askId, asker);
+    await askToJoin(hina, askId);
+    await say(asker, askId, 'Court 2');
+    expect((await end(asker, askId)).error).toBeNull();
+
+    const requestFrom = async (person: Person) => {
+      const { status, ask_status, title } = (await sentBy(person)).find((r) => r.ask_id === askId)!;
+      return { status, ask_status, title };
+    };
+    const pageFor = async (person: Person) => (await getAsk(person, askId))?.status;
+    const chat = await chatFor(bilal, askId);
+    return {
+      requests: [await requestFrom(bilal), await requestFrom(hina)],
+      pages: [await pageFor(bilal), await pageFor(hina), await pageFor(stranger)],
+      chat: [chat?.status, chat?.is_read_only, await textsFor(bilal, askId)],
+      people: (await peopleIn(bilal, askId)).length,
+      sending: (await trySend(bilal, askId, 'Hello?')).error?.message,
+      joining: (await tryToJoin(stranger, askId)).error?.message,
+      meetingPoint: await meetingPointFor(bilal, askId),
+    };
+  };
+
+  const banned = await seenOnceOff((asker) => ban(founder, asker));
+  expect(banned).toMatchObject({
+    requests: [{ status: 'Accepted', ask_status: 'Cancelled' }, { ask_status: 'Cancelled' }],
+    chat: ['Cancelled', true, ['Court 2']],
+    meetingPoint: null,
+  });
+  expect(banned).toEqual(await seenOnceOff((asker, askId) => cancelAsk(asker, askId)));
+});
+
+test('a ban cancels closed, expired and removed Asks for good, but not one that has started', async () => {
+  await setClock('2027-03-01T12:00:00Z');
+  const ayesha = await personWithPicture();
+  const founder = await admin();
+  const expired = await postAsk(ayesha);
+  const started = await postAsk(ayesha, { kind: 'One-off', starts_at: '2027-03-20T11:00:00Z' });
+  await setClock('2027-03-20T12:00:00Z');
+  const closed = await postAsk(ayesha);
+  await ayesha.rpc('close_ask', { ask_id: closed }).throwOnError();
+  const removed = await postAsk(ayesha);
+  await removeAsk(founder, removed).throwOnError();
+  const canRestore = async () =>
+    (await founder.rpc('admin_get_removed_asks').throwOnError()).data.some(
+      ({ ask_id }) => ask_id === removed,
+    );
+  expect(await canRestore()).toBe(true);
+
+  await ban(founder, ayesha).throwOnError();
+
+  expect(await canRestore()).toBe(false);
+  expect((await restoreAsk(founder, removed)).error?.message).toBe(
+    'This Ask is cancelled, so it can’t be restored.',
+  );
+  await lift(founder, ayesha).throwOnError();
+  for (const askId of [expired, closed, removed]) {
+    expect(await underMyAsks(ayesha, askId)).toMatchObject({ status: 'Cancelled' });
   }
+  expect(await underMyAsks(ayesha, started)).toMatchObject({ status: 'Past' });
 });
 
 test('a Join Request can’t be seen or accepted while whoever sent it is suspended', async () => {

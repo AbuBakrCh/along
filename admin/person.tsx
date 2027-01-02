@@ -172,7 +172,7 @@ function PersonActions({
       <ActionForm
         onClose={onClose}
         label="Ban"
-        warning="They lose access at once, until an admin lifts it, and their Asks leave the Feed. It also ends their places in other people’s Asks and withdraws their waiting Join Requests. Lifting the ban doesn’t give those back."
+        warning="They lose access at once, until an admin lifts it. It also cancels their Asks, even removed ones, ends their places in other people’s Asks and withdraws their waiting Join Requests. One-off Asks of theirs that have started stay as they are. Lifting the ban doesn’t bring any of this back, and an Ask it cancels can’t be restored."
         reasonHint={shownToThem}
         hasNote
         onDo={(fields) =>
@@ -189,7 +189,7 @@ function PersonActions({
         label={liftLabel}
         warning={
           person.state === 'Banned'
-            ? 'They can use Along again at once. The places that the ban ended aren’t given back.'
+            ? 'They can use Along again at once. The Asks and places that the ban ended don’t come back.'
             : undefined
         }
         onDo={(fields) => liftRestriction(id, typed(fields, 'reason'))}

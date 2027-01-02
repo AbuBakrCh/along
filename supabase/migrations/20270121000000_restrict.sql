@@ -172,12 +172,16 @@ as $$
 $$;
 grant execute on function public.get_my_access to authenticated;
 
--- While someone is suspended or banned, their Asks are as good as hidden.
+-- While someone is suspended or banned, their Asks are as good as hidden. Not a cancelled one, as a ban cancels
+-- their Asks (rules.restrict_person) and that has to look the same as if they had done it.
 
 create function rules.is_hidden(ask public.asks)
 returns boolean
 language sql stable set search_path = ''
-as $$ select ask.hidden_at is not null or rules.is_restricted(ask.asker_id) $$;
+as $$
+  select ask.hidden_at is not null
+    or (ask.cancelled_at is null and rules.is_restricted(ask.asker_id));
+$$;
 
 -- As before, but for rules.is_hidden.
 create or replace function rules.ask_status(ask public.asks)
@@ -456,6 +460,8 @@ begin
     raise exception 'Say why.';
   elsif ask.removed_at is null and ask.hidden_at is null then
     raise exception 'This Ask isn’t hidden or removed.';
+  elsif ask.removed_at is not null and ask.cancelled_at is not null then
+    raise exception 'This Ask is cancelled, so it can’t be restored.';
   end if;
   update public.asks a set removed_at = null, hidden_at = null where a.ask_id = ask.ask_id;
   -- As if they had left, if they were the first to block the other, or else been removed by the Asker.
@@ -477,6 +483,21 @@ begin
 end
 $$;
 grant execute on function public.admin_restore_ask to authenticated;
+
+-- As before, but without cancelled ones, which can't be restored.
+create or replace function public.admin_get_removed_asks()
+returns table (asker_id uuid, ask_id uuid, ask jsonb, removed_at timestamptz)
+language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  perform rules.require_admin();
+  return query
+  select a.asker_id, a.ask_id, rules.describe_ask(a), a.removed_at
+  from public.asks a
+  where a.removed_at is not null and a.cancelled_at is null
+  order by a.removed_at desc, a.ask_id;
+end
+$$;
 
 -- Locks what an admin does to one person, so that two admins take turns.
 create function rules.lock_person_for_admin(person_id uuid)
@@ -565,8 +586,8 @@ end
 $$;
 grant execute on function public.admin_suspend_person to authenticated;
 
--- Keeps someone out until an admin lifts it, and ends their places in other people's Asks for good. They're
--- shown the reason here too.
+-- Keeps someone out until an admin lifts it. For good, it also cancels their own Asks and ends their places in
+-- other people's. They're shown the reason here too.
 create function public.admin_ban_person(
   person_id uuid,
   reason text,
