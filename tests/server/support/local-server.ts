@@ -6,6 +6,8 @@ declare module 'vitest' {
     serverUrl: string;
     publishableKey: string;
     secretKey: string;
+    /** Whether no other test file runs at the same time (vitest.config.mts). */
+    runsAlone: boolean;
   }
 }
 

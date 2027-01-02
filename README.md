@@ -64,6 +64,10 @@ const account = await ayesha.rpc('get_my_account').single();
 
 `testControls()` sets up a test (accounts, the clock). Don't use it to check results, except whether a picture's files are gone from storage, which no person could see.
 
+Test files run four at a time, so a test must check only the people and Asks it made: others come and go in the Feed and the admin's lists. Each file has its own clock, which its requests name in a header. The `my-picture` and `my-phone` functions don't pass that on, so for them the time is always the real one. A file that needs to move the clock for a function, or depends on something the whole server shares, must be added to `alone` in `vitest.config.mts`. Those run one at a time, after the others.
+
+To run every file one at a time, for example to see whether a failure comes from sharing the server: `npm run test:server -- --maxWorkers=1`.
+
 ### App tests
 
 `tests/app` holds a few [Maestro](https://docs.maestro.dev) journeys that tap through the app. Rules belong in server tests; these only prove the app and server work together. `tap-through.sh` runs them in order, as each carries on from the one before, and `steps` holds what they share.
@@ -74,7 +78,7 @@ Locally, stand-ins replace outside services. They live in `supabase/seed.sql` an
 
 | Outside thing | In server code | Locally |
 |---|---|---|
-| Clock | Call `outside.now()`, never `now()` | Tests move it with `setClock('2027-03-01T12:00:00Z')` and it resets after each test |
+| Clock | Call `outside.now()`, never `now()` | Tests move it for their own file with `setClock('2027-03-01T12:00:00Z')` and it resets after each test |
 | Push notifications | Call `outside.send_push(...)` | Recorded, and read back with `sentPushes()` |
 | Phone codes | The `my-phone` function, which asks Twilio | Every number gets the code `123456`, and nothing is sent |
 | Google and Apple sign-in | Supabase sign-in | The test people in `supabase/seed.sql` |

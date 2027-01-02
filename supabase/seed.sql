@@ -29,20 +29,39 @@ insert into public.admins (person_id) select id from auth.users where email = 'a
 -- Stand-ins for the outside world. Only tests can use the public functions.
 create schema stand_ins;
 
-create table stand_ins.clock (stopped_at timestamptz not null);
+-- Stopped clocks. Each test file that runs beside others has its own, which its requests name in a
+-- header. A request without the header uses the one named ''.
+create table stand_ins.clocks (
+  name text primary key,
+  stopped_at timestamptz not null
+);
+
+create function stand_ins.clock_name()
+returns text
+language sql stable set search_path = ''
+as $$
+  select coalesce(
+    nullif(current_setting('request.headers', true), '')::json ->> 'x-stand-in-clock', ''
+  )
+$$;
 
 create or replace function outside.now()
 returns timestamptz
 language sql stable security definer set search_path = ''
-as $$ select coalesce((select stopped_at from stand_ins.clock), pg_catalog.now()) $$;
+as $$
+  select coalesce(
+    (select c.stopped_at from stand_ins.clocks c where c.name = (select stand_ins.clock_name())),
+    pg_catalog.now()
+  )
+$$;
 
 -- With no moment, the clock runs normally again.
 create function public.stand_in_set_clock(moment timestamptz default null)
 returns void
 language sql security definer set search_path = ''
 as $$
-  delete from stand_ins.clock where true;
-  insert into stand_ins.clock select moment where moment is not null;
+  delete from stand_ins.clocks c where c.name = stand_ins.clock_name();
+  insert into stand_ins.clocks select stand_ins.clock_name(), moment where moment is not null;
 $$;
 
 create or replace function outside.fixed_phone_code()

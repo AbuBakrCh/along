@@ -5,11 +5,15 @@ import type { Database } from '@/server/database.types';
 
 type ProfileDetails = Database['public']['Functions']['create_my_profile']['Args'];
 
-const withoutSavedSession = { auth: { persistSession: false, autoRefreshToken: false } };
+/** What everything a test file sends the server has in common, including which clock it goes by. */
+const options = {
+  auth: { persistSession: false, autoRefreshToken: false },
+  global: { headers: inject('runsAlone') ? undefined : { 'x-stand-in-clock': randomUUID() } },
+};
 
 /** Someone using Along with exactly the access the app has before signing in. */
 export function signedOutPerson() {
-  return createClient<Database>(inject('serverUrl'), inject('publishableKey'), withoutSavedSession);
+  return createClient<Database>(inject('serverUrl'), inject('publishableKey'), options);
 }
 
 /**
@@ -17,7 +21,7 @@ export function signedOutPerson() {
  * stand-ins. Don't use it to check results; check what a person can see.
  */
 export function testControls() {
-  return createClient<Database>(inject('serverUrl'), inject('secretKey'), withoutSavedSession);
+  return createClient<Database>(inject('serverUrl'), inject('secretKey'), options);
 }
 
 /**
