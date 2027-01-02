@@ -78,9 +78,10 @@ Sending is in `supabase/migrations/20270125000000_notifications.sql`, and remind
 
 Reminders:
 
-- Everyone in a One-off Ask is reminded 2 hours before it starts, and someone accepted later than that at once. The Asker isn't reminded if they chose the time less than 2 hours ahead. Closing an Ask only stops new people joining, so those in it are still reminded, unless nobody is coming.
-- The Asker of an Ongoing Ask is reminded 2 days before it expires, unless it's closed or hidden, when it can't be renewed. Tapping it opens My Asks, where it can be.
-- Each row in `rules.notifications` for a reminder has the time it's about, in `reminds_of`. Nobody is reminded of the same time twice. An Ask that's moved or renewed has a new time, so a new reminder.
+- Everyone in a One-off Ask is reminded 2 hours before it starts, and someone accepted later than that at once. An Asker who posts one less than 2 hours ahead isn't reminded, unless they move it. Closing an Ask only stops new people joining, so those in it are still reminded, unless nobody is coming.
+- The Asker of an Ongoing Ask is reminded 2 days before it expires, unless it's closed, or hidden, when the app doesn't offer to renew it. If it's shown again in time, they're reminded then. Tapping it opens My Asks, where it can be.
+- Each row in `rules.notifications` for a reminder has the time it's about, in `reminds_of`. Nobody is reminded of the same time twice. An Ask that's moved or renewed has a new time, so a new reminder. If that's already due, it goes 2 minutes after the edit.
+- Someone suspended when a reminder is due doesn't get it later, even if the suspension ends in time.
 - A reminder is never sent after what it's about, and a phone that was off until then doesn't show it.
 
 The app's side is in `src/notifications`.

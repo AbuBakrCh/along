@@ -30,23 +30,13 @@ import {
   reportAsk,
   reportMessage,
   reportProfile,
+  reportedBy,
   restoreAsk,
 } from './support/reports';
 import { setClock } from './support/stand-ins';
 
 // Askers need a picture, and the first one the server makes is slow.
 vi.setConfig({ testTimeout: 90_000 });
-
-/** Has new people report an Ask, one after another, and gives them. */
-async function reportedBy(count: number, askId: string) {
-  const people = [];
-  for (let number = 0; number < count; number++) {
-    const person = await personWithProfile();
-    await reportAsk(person, askId).throwOnError();
-    people.push(person);
-  }
-  return people;
-}
 
 /** One Ask's page, or null if someone can't have it. */
 const pageFor = async (person: Person, askId: string) =>

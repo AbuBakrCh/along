@@ -1,5 +1,5 @@
 import type { Database } from '@/server/database.types';
-import { signedInPerson, testControls, type Person } from './people';
+import { personWithProfile, signedInPerson, testControls, type Person } from './people';
 
 type Reason = Database['public']['Enums']['report_reason'];
 /** What someone says about what they report. */
@@ -22,6 +22,17 @@ export const reportMessage = (
   messageId: string,
   about: WhatIsWrong = {},
 ) => person.rpc('report_message', { message_id: messageId, ...withReason(about) });
+
+/** Has new people report an Ask, one after another, and gives them. */
+export async function reportedBy(count: number, askId: string) {
+  const people = [];
+  for (let number = 0; number < count; number++) {
+    const person = await personWithProfile();
+    await reportAsk(person, askId).throwOnError();
+    people.push(person);
+  }
+  return people;
+}
 
 /** A new person, signed in, who is an admin. */
 export async function admin() {

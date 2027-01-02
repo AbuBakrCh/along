@@ -5,7 +5,7 @@ import { accept, askToJoin, becomeBuddy, leave, remove } from './support/join-re
 import { phoneOf, pushServiceSays, saidOn, toldOn } from './support/notifications';
 import type { Person } from './support/people';
 import { personWithPicture } from './support/pictures';
-import { admin, dismiss, openReportsAbout, removeAsk, reportAsk, restoreAsk } from './support/reports';
+import { admin, dismiss, openReportsAbout, removeAsk, reportedBy, restoreAsk } from './support/reports';
 import { setClock, waitOfLastPush } from './support/stand-ins';
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -138,7 +138,7 @@ test('an Ask moved after its reminder reminds of the new time, but never twice o
   ]);
 });
 
-test('an Ask moved to less than 2 hours ahead reminds its Buddies once its edits are over', async () => {
+test('an Ask moved to less than 2 hours ahead reminds everyone once its edits are over', async () => {
   const { ayesha, ask, said } = await askWithBuddy();
   await editAsk(ayesha, ask, startsAt('13:00'));
   await editAsk(ayesha, ask, startsAt('13:30'));
@@ -146,8 +146,22 @@ test('an Ask moved to less than 2 hours ahead reminds its Buddies once its edits
 
   await setClock(at('12:02'));
   const [toAsker, toBuddy] = await said();
-  expect(toAsker).toEqual([]);
+  expect(toAsker).toEqual([starting('6:30 pm')]);
   expect(toBuddy?.sort()).toEqual(['Ayesha changed the time.', starting('6:30 pm')]);
+});
+
+test('an Ask moved by mistake, and back once its reminder was due, still reminds everyone', async () => {
+  const { ayesha, ask, said } = await askWithBuddy();
+  await setClock(at('15:59'));
+  await editAsk(ayesha, ask, startsAt('20:00'));
+  await setClock(at('16:01'));
+  await said();
+  await editAsk(ayesha, ask, startsAt('18:00'));
+
+  await setClock(at('16:03'));
+  const [toAsker, toBuddy] = await said();
+  expect(toAsker).toEqual([starting('11:00 pm')]);
+  expect(toBuddy).toContain(starting('11:00 pm'));
 });
 
 test('an edit that leaves the time alone doesn’t remind again', async () => {
@@ -201,9 +215,7 @@ test('a closed or hidden One-off Ask still reminds those in it, but not an Asker
   const hidden = await askWithBuddy();
   const alone = await askWithBuddy();
   await close(closed.ayesha, closed.ask);
-  for (let reports = 0; reports < 3; reports++) {
-    await reportAsk(await personWithPicture(), hidden.ask).throwOnError();
-  }
+  await reportedBy(3, hidden.ask);
   expect((await underMyAsks(hidden.ayesha, hidden.ask))?.status).toBe('Hidden');
   await close(alone.ayesha, alone.ask);
   await leave(alone.bilal, alone.ask).throwOnError();
@@ -308,9 +320,7 @@ test('an Ongoing Ask that’s closed, cancelled, removed or now One-off doesn’
 
 test('a hidden Ongoing Ask says that it expires only once it’s shown again', async () => {
   const { ayesha, ask, ayeshas } = await ongoingAsk();
-  for (let reports = 0; reports < 3; reports++) {
-    await reportAsk(await personWithPicture(), ask).throwOnError();
-  }
+  await reportedBy(3, ask);
   await setClock('2027-03-13T12:00:00Z');
   expect(await saidOn(ayeshas, ayesha)).toEqual([]);
 

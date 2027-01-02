@@ -6,7 +6,7 @@ import { accept, askToJoin, becomeBuddy, decline, leave, remove, withdraw } from
 import { phoneOf, pushServiceSays, saidOn, toldOn } from './support/notifications';
 import { deleteAccount } from './support/people';
 import { personWithPicture } from './support/pictures';
-import { admin, removeAsk, reportAsk, restoreAsk } from './support/reports';
+import { admin, removeAsk, reportedBy, restoreAsk } from './support/reports';
 import { setClock } from './support/stand-ins';
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -200,9 +200,7 @@ test('Buddies are told that Along removed an Ask, and only that if its Asker is 
 
 test('an Ask that is only hidden, or restored at once, tells nobody', async () => {
   const { bilal, ask, bilals } = await askWithBuddy();
-  for (let reports = 0; reports < 3; reports++) {
-    await reportAsk(await personWithPicture(), ask).throwOnError();
-  }
+  await reportedBy(3, ask);
   expect(await toldOn(bilals, bilal)).toEqual([]);
   const founder = await admin();
   await removeAsk(founder, ask).throwOnError();

@@ -62,7 +62,7 @@ const ayesha = await signedInPerson();
 const account = await ayesha.rpc('get_my_account').single();
 ```
 
-`testControls()` sets up a test (accounts, the clock). Don't use it to check results, except whether a picture's files are gone from storage, which no person could see.
+`testControls()` sets up a test (accounts, the clock). Don't use it to check results, except for what no person could see: whether a picture's files are gone from storage, and how long a push may wait for a phone.
 
 Test files run four at a time, so a test must check only the people and Asks it made: others come and go in the Feed and the admin's lists. Each of these files has its own clock, which its requests name in a header. Deleting an account goes by the real time.
 

@@ -12,20 +12,19 @@ export async function restartClock() {
   await testControls().rpc('stand_in_set_clock').throwOnError();
 }
 
+async function pushesTo(phone_token: string) {
+  const { data } = await testControls().rpc('stand_in_sent_pushes', { phone_token }).throwOnError();
+  return data;
+}
+
 /** Push notifications the server has sent to one phone, oldest first. */
 export async function sentPushes(phoneToken: string) {
-  const { data } = await testControls()
-    .rpc('stand_in_sent_pushes', { phone_token: phoneToken })
-    .throwOnError();
-  return data.map(({ ttl: _, ...push }) => push);
+  return (await pushesTo(phoneToken)).map(({ ttl: _, ...push }) => push);
 }
 
 /** How many seconds the newest push to a phone may wait for it to be switched on. */
 export async function waitOfLastPush(phoneToken: string) {
-  const { data } = await testControls()
-    .rpc('stand_in_sent_pushes', { phone_token: phoneToken })
-    .throwOnError();
-  return data.at(-1)?.ttl;
+  return (await pushesTo(phoneToken)).at(-1)?.ttl;
 }
 
 /**

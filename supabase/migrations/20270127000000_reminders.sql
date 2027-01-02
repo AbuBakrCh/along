@@ -23,16 +23,16 @@ as $$
   where ask.kind = 'Ongoing';
 $$;
 
--- Plans to remind someone of an Ask, unless they already are or will be reminded of the same time. If the
--- reminder is already due, it goes at if_due instead, or not at all without one.
-create function rules.plan_reminder(ask public.asks, person_id uuid, if_due timestamptz default null)
+-- Plans to remind someone of an Ask, unless they already are or will be reminded of the same time. It goes
+-- when it's due, but never before soonest. Without that, one that's already due isn't sent at all.
+create function rules.plan_reminder(ask public.asks, person_id uuid, soonest timestamptz default null)
 returns void
 language sql set search_path = ''
 as $$
   insert into rules.notifications (person_id, kind, ask_id, send_at, reminds_of)
-  select plan_reminder.person_id, r.kind, ask.ask_id, greatest(r.due_at, if_due), r.reminds_of
+  select plan_reminder.person_id, r.kind, ask.ask_id, greatest(r.due_at, soonest), r.reminds_of
   from rules.reminder_of(ask) r
-  where r.reminds_of > outside.now() and (r.due_at > outside.now() or if_due is not null)
+  where r.reminds_of > outside.now() and (r.due_at > outside.now() or soonest is not null)
   on conflict on constraint notifications_person_id_kind_ask_id_join_request_id_key do nothing;
 $$;
 
@@ -42,13 +42,18 @@ returns trigger
 language plpgsql set search_path = ''
 as $$
 declare
-  is_back boolean := false;
+  -- Stays null for a new Ask: an Asker who has just posted one that starts within 2 hours needs no reminder.
+  soonest timestamptz;
 begin
   if tg_op = 'UPDATE' then
-    is_back := num_nonnulls(old.hidden_at, old.removed_at) > 0
-      and num_nonnulls(new.hidden_at, new.removed_at) = 0;
-    if not is_back and (select r from rules.reminder_of(old) r) = (select r from rules.reminder_of(new) r) then
+    if num_nonnulls(old.hidden_at, old.removed_at) > 0
+      and num_nonnulls(new.hidden_at, new.removed_at) = 0 then
+      soonest := outside.now();
+    elsif (select r from rules.reminder_of(old) r) = (select r from rules.reminder_of(new) r) then
       return null;
+    else
+      -- Waits as long as rules.notify_of_edited_ask does, in case there's another edit.
+      soonest := outside.now() + interval '2 minutes';
     end if;
     delete from rules.notifications n
     where n.ask_id = new.ask_id and n.sent_at is null and n.reminds_of is not null
@@ -57,13 +62,9 @@ begin
       );
   end if;
 
-  -- An Asker who has just chosen a time less than 2 hours ahead needs no reminder of it.
-  perform rules.plan_reminder(new, new.asker_id, case when is_back then outside.now() end);
+  perform rules.plan_reminder(new, new.asker_id, soonest);
   if new.kind = 'One-off' then
-    -- After an edit, waits as long as rules.notify_of_edited_ask does, in case there's another.
-    perform rules.plan_reminder(
-      new, b.person_id, outside.now() + case when is_back then interval '0' else interval '2 minutes' end
-    )
+    perform rules.plan_reminder(new, b.person_id, soonest)
     from rules.buddies b where b.ask_id = new.ask_id;
   end if;
   return null;
@@ -199,7 +200,7 @@ begin
     ) then
       return null;
     elsif notification.kind = 'Ask expiring' then
-      -- Nor if it's closed or hidden, as it can't be renewed then.
+      -- Nor if it's closed, or hidden, when the app doesn't offer to renew it.
       if rules.ask_status(ask) <> 'Active' then return null; end if;
       return 'This Ask expires on '
         || to_char(ask_time, 'FMDay FMDD FMMonth') || ' at ' || to_char(ask_time, 'FMHH12:MI am')
