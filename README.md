@@ -85,7 +85,7 @@ Locally, stand-ins replace outside services. They live in `supabase/seed.sql` an
 | Outside thing | In server code | Locally |
 |---|---|---|
 | Clock | Call `outside.now()`, never `now()` | Tests move it for their own file with `setClock('2027-03-01T12:00:00Z')` and it resets after each test |
-| Push notifications | Call `outside.send_push(...)` | Recorded, and read back with `sentPushes()` |
+| Push notifications | Add to `rules.notifications`, and say what each tells people in `rules.write_notification` ([Notifications](docs/notifications.md)) | Never sent by themselves. Tests send what's due to their own people and read it back, with `toldOn()` |
 | Phone codes | The `my-phone` function, which asks Twilio | Every number gets the code `123456`, and nothing is sent |
 | Google and Apple sign-in | Supabase sign-in | The test people in `supabase/seed.sql`. Tests give someone a made-up Google or Apple account with `signedInWith(newAccount())` |
 
@@ -93,7 +93,7 @@ Locally, stand-ins replace outside services. They live in `supabase/seed.sql` an
 
 The words that Asks can't include are kept in the database: see [Banned words](docs/banned-words.md) to change them.
 
-Functions are sent separately: `npx supabase functions deploy my-picture my-phone --no-verify-jwt`, because they check who is signed in themselves. Phone codes also need a Twilio account: see [Phone codes](docs/phone-codes.md). To make the founder an admin and put the admin page online, see [The admin page](docs/admin-page.md).
+Functions are sent separately: `npx supabase functions deploy my-picture my-phone --no-verify-jwt`, because they check who is signed in themselves. Phone codes also need a Twilio account: see [Phone codes](docs/phone-codes.md). Push notifications need an Expo account: see [Notifications](docs/notifications.md). To make the founder an admin and put the admin page online, see [The admin page](docs/admin-page.md).
 
 ## Layout
 

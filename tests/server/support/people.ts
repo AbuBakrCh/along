@@ -47,6 +47,11 @@ export async function signedInPerson() {
     await testControls().rpc('stand_in_forget_reports', { person_id: id }).throwOnError();
   });
 
+  return signedInAgain({ id, email });
+}
+
+/** Signs someone in once more, as if on another phone. */
+export async function signedInAgain({ id, email }: { id: string; email: string }) {
   const link = await testControls().auth.admin.generateLink({ type: 'magiclink', email });
   if (link.error) throw link.error;
   const client = signedOutPerson();

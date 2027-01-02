@@ -510,6 +510,9 @@ isOneToOne: false
               "ask_id": string,"join_request_id": string,"message": string,"requester_age": number,"requester_first_name": string,"requester_id": string,"requester_is_verified": boolean,"requester_picture_id": string,"status": Database["public"]['Enums']["join_request_status"]
             }[]
                            },
+"keep_my_phone":
+{ Args: { "phone_token": string }; Returns: undefined
+                           },
 "leave_ask":
 { Args: { "ask_id": string }; Returns: undefined
                            },
@@ -561,8 +564,11 @@ isOneToOne: false
 "stand_in_make_admin":
 { Args: { "person_id": string }; Returns: undefined
                            },
-"stand_in_send_push":
-{ Args: { "body": string,"phone_token": string,"title": string }; Returns: undefined
+"stand_in_push_service_says":
+{ Args: { "about": string,"error"?: string,"phone_token": string,"status"?: number }; Returns: undefined
+                           },
+"stand_in_send_notifications":
+{ Args: { "person_ids": (string)[] }; Returns: undefined
                            },
 "stand_in_sent_pushes":
 { Args: { "phone_token": string }; Returns: {

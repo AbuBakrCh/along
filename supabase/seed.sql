@@ -69,37 +69,95 @@ returns text
 language sql stable set search_path = ''
 as $$ select '123456' $$;
 
-create table stand_ins.pushes (
-  id bigint generated always as identity primary key,
-  phone_token text not null,
-  title text not null,
-  body text not null,
-  data jsonb not null
+-- Everything asked of the push service, none of which is sent.
+create table stand_ins.push_requests (
+  request_id bigint generated always as identity primary key,
+  path text not null,
+  body jsonb not null
 );
 
-create or replace function outside.send_push(phone_token text, title text, body text, data jsonb default '{}')
+-- What the push service says about a phone when asked to send to it or for a receipt, unless all is well.
+create table stand_ins.push_service_says (
+  phone_token text not null,
+  about text not null,
+  error text,
+  status integer not null,
+  primary key (phone_token, about)
+);
+
+create or replace function outside.ask_push_service(path text, body jsonb)
+returns bigint
+language sql security definer set search_path = ''
+as $$
+  insert into stand_ins.push_requests (path, body) values (path, body) returning request_id;
+$$;
+
+-- In the form that Expo documents. A ticket's id is the number of the request that got it.
+create or replace function outside.push_service_answer(request_id bigint)
+returns table (status integer, content jsonb)
+language sql stable security definer set search_path = ''
+as $$
+  with asked as (
+    select q.path, sent.request_id::text as ticket_id, s.error, coalesce(s.status, 200) as status
+    from stand_ins.push_requests q
+    join stand_ins.push_requests sent on case q.path
+      when 'send' then sent.request_id = q.request_id
+      else sent.path = 'send' and q.body -> 'ids' ? sent.request_id::text
+    end
+    left join stand_ins.push_service_says s
+      on s.phone_token = sent.body -> 0 ->> 'to' and s.about = q.path
+    where q.request_id = push_service_answer.request_id
+  ), told as (
+    select a.*, case when a.error is null then jsonb_build_object('status', 'ok')
+      else jsonb_build_object(
+        'status', 'error', 'message', a.error, 'details', jsonb_build_object('error', a.error)
+      ) end as result
+    from asked a
+  )
+  select max(t.status), case
+    when max(t.status) <> 200 then '{"errors": [{"code": "SOME_ERROR", "message": "Some error"}]}'
+    when min(t.path) = 'send' then jsonb_build_object('data', jsonb_agg(
+      case when t.error is null then t.result || jsonb_build_object('id', t.ticket_id) else t.result end
+    ))
+    else jsonb_build_object('data', jsonb_object_agg(t.ticket_id, t.result))
+  end
+  from told t having count(*) > 0;
+$$;
+
+-- With neither an error nor a status, all is well again.
+create function public.stand_in_push_service_says(
+  phone_token text, about text, error text default null, status integer default null
+)
 returns void
 language sql security definer set search_path = ''
 as $$
-  insert into stand_ins.pushes (phone_token, title, body, data)
-  values (phone_token, title, body, data);
+  delete from stand_ins.push_service_says s
+  where s.phone_token = stand_in_push_service_says.phone_token
+    and s.about = stand_in_push_service_says.about;
+  insert into stand_ins.push_service_says (phone_token, about, error, status)
+  select phone_token, about, error, coalesce(status, 200)
+  where error is not null or status is not null;
 $$;
-
--- Lets the push stand-in be tested before anything in Along sends a push.
-create function public.stand_in_send_push(phone_token text, title text, body text)
-returns void
-language sql security definer set search_path = ''
-as $$ select outside.send_push(phone_token, title, body); $$;
 
 create function public.stand_in_sent_pushes(phone_token text)
 returns table (title text, body text, data jsonb)
 language sql stable security definer set search_path = ''
 as $$
-  select p.title, p.body, p.data
-  from stand_ins.pushes p
-  where p.phone_token = stand_in_sent_pushes.phone_token
-  order by p.id;
+  select q.body -> 0 ->> 'title', q.body -> 0 ->> 'body', q.body -> 0 -> 'data'
+  from stand_ins.push_requests q
+  where q.path = 'send' and q.body -> 0 ->> 'to' = stand_in_sent_pushes.phone_token
+  order by q.request_id;
 $$;
+
+-- Nothing is sent by itself here, as each test goes by its own clock. They send what's due to their own
+-- people with this.
+select cron.unschedule(j.jobname) from cron.job j
+where j.jobname in ('send-notifications', 'tidy-notifications');
+
+create function public.stand_in_send_notifications(person_ids uuid[])
+returns void
+language sql security definer set search_path = ''
+as $$ select rules.send_notifications(person_ids) $$;
 
 -- Nothing in Along can make someone an admin, so tests need a way.
 create function public.stand_in_make_admin(person_id uuid)
@@ -153,7 +211,8 @@ language sql security definer set search_path = ''
 as $$ delete from rules.banned_words w where w.word = stand_in_allow_word.word $$;
 
 grant execute on function
-  public.stand_in_set_clock, public.stand_in_send_push, public.stand_in_sent_pushes,
+  public.stand_in_set_clock, public.stand_in_push_service_says, public.stand_in_sent_pushes,
+  public.stand_in_send_notifications,
   public.stand_in_make_admin, public.stand_in_connect, public.stand_in_forget_reports,
   public.stand_in_ban_word, public.stand_in_allow_word
 to service_role;

@@ -1,7 +1,6 @@
-import { randomUUID } from 'node:crypto';
 import { expect, test } from 'vitest';
-import { signedInPerson, signedOutPerson, testControls } from './support/people';
-import { restartClock, sentPushes, setClock } from './support/stand-ins';
+import { signedInPerson, signedOutPerson } from './support/people';
+import { restartClock, setClock } from './support/stand-ins';
 
 test('the server works to the moment a test sets', async () => {
   const ayesha = await signedInPerson();
@@ -24,26 +23,10 @@ test('a stopped clock can be set running again', async () => {
   expect(secondsOut).toBeLessThan(60);
 });
 
-test('push notifications are recorded instead of sent', async () => {
-  const phoneToken = `ExponentPushToken[${randomUUID()}]`;
-
-  await testControls()
-    .rpc('stand_in_send_push', {
-      phone_token: phoneToken,
-      title: 'Bilal wants to come along',
-      body: 'Beginner tennis',
-    })
-    .throwOnError();
-
-  expect(await sentPushes(phoneToken)).toEqual([
-    { title: 'Bilal wants to come along', body: 'Beginner tennis', data: {} },
-  ]);
-});
-
 test('nobody using the app can reach the stand-ins', async () => {
   for (const person of [signedOutPerson(), await signedInPerson()]) {
     const moved = await person.rpc('stand_in_set_clock', { moment: '2030-01-01T00:00:00Z' });
-    const sent = await person.rpc('stand_in_send_push', { phone_token: 'x', title: '', body: '' });
+    const sent = await person.rpc('stand_in_send_notifications', { person_ids: [] });
     const read = await person.rpc('stand_in_sent_pushes', { phone_token: 'x' });
 
     expect(moved.error?.message).toMatch(/permission denied/);

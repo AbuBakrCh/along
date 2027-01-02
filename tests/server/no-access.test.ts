@@ -4,6 +4,7 @@ import { accessOf, ban, lift, noAccess, suspend } from './support/access';
 import { askDetails, postAsk } from './support/asks';
 import { accessChanged, aMoment, hearChanges, hears, messagesFor, say } from './support/chats';
 import { askToJoin, becomeBuddy } from './support/join-requests';
+import { newPhone } from './support/notifications';
 import { personWithProfile, profileDetails, signedInPerson, type Person } from './support/people';
 import { copyOf, myPictureId, personWithPicture } from './support/pictures';
 import { admin } from './support/reports';
@@ -74,6 +75,7 @@ const attempts = (ids: { ask: string; request: string; message: string; person: 
     get_neighbourhoods: {},
     get_profile: person,
     get_requests_to_my_asks: {},
+    keep_my_phone: { phone_token: newPhone() },
     leave_ask: ask,
     mark_chat_read: { ...ask, up_to: 1 },
     post_ask: askDetails(),
