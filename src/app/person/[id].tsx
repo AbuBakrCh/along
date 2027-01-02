@@ -8,6 +8,7 @@ import { Body, Note } from '@/components/text';
 import { BlockButton } from '@/profile/block-button';
 import { useMyProfile } from '@/profile/my-profile';
 import { SocialLinks } from '@/profile/social-links';
+import { ReportButton } from '@/reports/report-button';
 import { getProfile } from '@/server/operations';
 import { useLoaded } from '@/use-loaded';
 
@@ -24,7 +25,13 @@ export default function Person() {
       title={person ? `${person.first_name}, ${person.age}` : 'Profile'}
       isVerified={person?.is_verified}>
       <LoadStatus loaded={loaded} />
-      {person === null && <Note>This profile isn’t available.</Note>}
+      {person === null && (
+        <>
+          <Note>This profile isn’t available.</Note>
+          {/* They may have seen it before. It's here whatever the reason, so it gives nothing away. */}
+          <ReportButton what="profile" id={id} />
+        </>
+      )}
       {person && (
         <>
           <PersonPicture firstName={person.first_name} pictureId={person.picture_id} size={88} />
@@ -50,7 +57,12 @@ export default function Person() {
               onPress={() => router.push('/picture')}
             />
           )}
-          {id !== personId && <BlockButton personId={id} firstName={person.first_name} />}
+          {id !== personId && (
+            <>
+              <ReportButton what="profile" id={id} firstName={person.first_name} />
+              <BlockButton personId={id} firstName={person.first_name} />
+            </>
+          )}
         </>
       )}
       <Button label="Back" kind="outline" onPress={() => router.back()} />

@@ -5,6 +5,7 @@ import {
   describeChatOnceClosed,
   describeExpiry,
   describeSpots,
+  hasEnded,
   hasStarted,
   isFull,
 } from '@/asks/describe-ask';
@@ -35,14 +36,15 @@ type MyAskCardProps = {
 export function MyAskCard({ ask, requests, changesTo }: MyAskCardProps) {
   const { busy, error, onChange } = changesTo(ask.ask_id);
   const withPicture = useWithPicture();
-  const canChange = ask.status === 'Active' || ask.status === 'Expired';
+  const isHidden = ask.status === 'Hidden';
+  const canChange = ask.status === 'Active' || ask.status === 'Expired' || isHidden;
 
   const hasOngoingChat = ask.kind === 'Ongoing' && ask.has_chat;
   const showsExpiry =
-    (ask.kind === 'Ongoing' && canChange) || (hasOngoingChat && ask.status === 'Closed');
+    (ask.kind === 'Ongoing' && canChange && !isHidden) || (hasOngoingChat && ask.status === 'Closed');
 
   const hasBuddies = requests.some((request) => request.status === 'Accepted');
-  const canCancel = hasBuddies && ask.status !== 'Cancelled' && !hasStarted(ask);
+  const canCancel = hasBuddies && !hasEnded(ask.status) && !hasStarted(ask);
 
   const confirmClose = () =>
     confirm(
@@ -72,7 +74,7 @@ export function MyAskCard({ ask, requests, changesTo }: MyAskCardProps) {
 
   const changes = canChange && (
     <>
-      {ask.kind === 'Ongoing' && (
+      {ask.kind === 'Ongoing' && !isHidden && (
         <Button
           label="Renew for 14 days"
           kind={ask.status === 'Expired' ? 'sun' : 'outline'}
@@ -109,12 +111,18 @@ export function MyAskCard({ ask, requests, changesTo }: MyAskCardProps) {
               key={request.join_request_id}
               request={request}
               canAnswer={canChange}
-              canRemove={ask.status !== 'Cancelled'}
-              isFull={isFull(ask)}
+              canRemove={!hasEnded(ask.status)}
+              canAccept={!isFull(ask) && !isHidden}
               {...changesTo(request.join_request_id)}
             />
           ))}
           {error && <ErrorText>{error}</ErrorText>}
+          {isHidden && (
+            <Note>
+              Nobody new can see or join this Ask until we’ve checked it.
+              {hasBuddies && ' Your Buddies keep their places and the chat.'}
+            </Note>
+          )}
           {showsExpiry && <Note>{describeExpiry(ask)}</Note>}
           {changes}
           {ask.is_sharing_links && (

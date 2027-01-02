@@ -3,6 +3,7 @@ import { FlatList, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 're
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BlockedBuddyWarning } from '@/asks/blocked-buddy-warning';
 import { usePersonId } from '@/auth/session';
+import { hasEnded } from '@/asks/describe-ask';
 import { ChatPeople } from '@/chats/chat-people';
 import { describeReadOnly } from '@/chats/describe-chat';
 import { MessageBubble, OutgoingBubble } from '@/chats/message-bubble';
@@ -44,7 +45,7 @@ export default function ChatPage() {
               contentContainerStyle={styles.aboutContent}>
               {chat.has_blocked_buddy && <BlockedBuddyWarning />}
               {/* Its Asker could still look it up, but nobody is meeting there now. */}
-              {chat.status !== 'Cancelled' && (
+              {!hasEnded(chat.status) && (
                 <Body style={styles.meetingPoint}>
                   {chat.online
                     ? 'This one’s online. Agree the details here.'

@@ -27,7 +27,9 @@ npm run ios        # opens the app on an iOS simulator
 
 To use a phone without a cable, run `npm start` and scan the code. Either way, the phone must be on the same Wi-Fi as the computer.
 
-Google and Apple sign-in aren't connected yet. Locally, **Continue with Google** signs in as a test person called Sara, and **Continue with Apple** as Bilal. Both start without a profile.
+Reports are reviewed on [the admin page](docs/admin-page.md), which `npm run admin` opens at http://localhost:5180.
+
+Google and Apple sign-in aren't connected yet. Locally, **Continue with Google** signs in as a test person called Sara, and **Continue with Apple** as Bilal. Both start without a profile. On the admin page, **Continue with Google** signs in as a test admin.
 
 | Command | What it does |
 |---|---|
@@ -79,7 +81,7 @@ Locally, stand-ins replace outside services. They live in `supabase/seed.sql` an
 
 **Never send these two files to a hosted server.** Choose it once with `npx supabase link`, then use `npx supabase db push --remote`, which applies only the migrations. Without `--remote`, it changes the local server instead. Don't add `--include-seed`, and don't run `supabase config push` or `supabase db reset --remote`: together they would create accounts with known passwords and phone codes anyone can guess. Turn off email and password sign-in there too, and leave phone sign-in off. Without `supabase/seed.sql`, a hosted server has no fixed code to accept, whatever its other settings.
 
-Functions are sent separately: `npx supabase functions deploy my-picture my-phone --no-verify-jwt`, because they check who is signed in themselves. Phone codes also need a Twilio account: see [Phone codes](docs/phone-codes.md).
+Functions are sent separately: `npx supabase functions deploy my-picture my-phone --no-verify-jwt`, because they check who is signed in themselves. Phone codes also need a Twilio account: see [Phone codes](docs/phone-codes.md). To make the founder an admin and put the admin page online, see [The admin page](docs/admin-page.md).
 
 ## Layout
 
@@ -90,7 +92,9 @@ Functions are sent separately: `npx supabase functions deploy my-picture my-phon
 | `src/asks` | How Asks and Join Requests are shown, loading and filtering the Feed, and the form for posting or editing an Ask |
 | `src/chats` | How chats are shown, hearing at once when one changes, and messages on their way |
 | `src/profile` | Whether someone has a profile, which decides the screens they can reach, the fields for filling one in, choosing a picture, asking for one where it's needed, opening Social Links, and blocking someone |
+| `src/reports` | The button that reports a profile or an Ask |
 | `src/theme.ts` | The palette and fonts |
 | `supabase/migrations` | The server's tables and operations, and who may get which files |
 | `supabase/functions` | What the database can't do itself: `my-picture` makes the two copies of a profile picture and deletes old ones, and `my-phone` sends and checks phone codes |
+| `admin` | The admin page, a small website apart from the app. It shares the server's types and how Asks are described |
 | `tests` | Server and app tests |

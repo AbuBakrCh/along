@@ -33,13 +33,21 @@ export async function signedInPerson() {
   const { id } = created.data.user;
   onTestFinished(async () => {
     const deleted = await testControls().auth.admin.deleteUser(id);
-    if (deleted.error) throw deleted.error;
+    // The test may have deleted it already.
+    if (deleted.error && deleted.error.code !== 'user_not_found') throw deleted.error;
+    await testControls().rpc('stand_in_forget_reports', { person_id: id }).throwOnError();
   });
 
   const client = signedOutPerson();
   const signedIn = await client.auth.signInWithPassword({ email, password });
   if (signedIn.error) throw signedIn.error;
   return Object.assign(client, { id, email });
+}
+
+/** Deletes someone's account, and with it their profile, as if they had left Along. */
+export async function deleteAccount({ id }: { id: string }) {
+  const { error } = await testControls().auth.admin.deleteUser(id);
+  if (error) throw error;
 }
 
 export type Person = Awaited<ReturnType<typeof signedInPerson>>;

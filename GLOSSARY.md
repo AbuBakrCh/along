@@ -4,6 +4,10 @@ Along helps adults find platonic company for a specific activity, such as studyi
 
 ## Language
 
+**Admin**:
+Someone who reviews **Reports** and can act on them. It's separate from having a profile.
+_Avoid_: Moderator, staff
+
 **Ask**:
 A post about one specific activity that its **Asker** wants company for. It is either a **One-off Ask** or an **Ongoing Ask**.
 _Avoid_: Request, listing, ad, post
@@ -39,6 +43,10 @@ _Avoid_: Application, proposal, offer
 **Online Ask**:
 An **Ask** whose activity happens remotely, so it has no location.
 _Avoid_: Remote Ask, virtual Ask
+
+**Report**:
+What a person tells the **Admins**, in private, is wrong with a profile, an **Ask** or a chat message.
+_Avoid_: Flag, complaint, ticket
 
 **Same-gender Ask**:
 An **Ask** that its **Asker** has limited to people of their own gender.

@@ -6,6 +6,7 @@ import { Button } from '@/components/button';
 import { FormScreen } from '@/components/form-screen';
 import { LoadStatus } from '@/components/load-status';
 import { Body, ErrorText, Note } from '@/components/text';
+import { ReportButton } from '@/reports/report-button';
 import { getBlockedPeople, unblockPerson } from '@/server/operations';
 import { colors, fonts } from '@/theme';
 import { useLoaded } from '@/use-loaded';
@@ -43,6 +44,7 @@ export default function BlockedPeople() {
               disabled={busy}
               onPress={() => onChange(unblockPerson)}
             />
+            <ReportButton what="profile" id={id} firstName={firstName} />
           </View>
         );
       })}

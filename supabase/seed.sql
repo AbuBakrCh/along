@@ -1,7 +1,8 @@
 -- Local server only: a hosted server must never run this file.
 
--- Test people, used by the app's stand-ins for Google and Apple sign-in
--- (src/auth/sign-in.ts). Auth can't read null in the four token columns.
+-- Test people, used by the stand-ins for Google and Apple sign-in in the app
+-- (src/auth/sign-in.ts) and on the admin page (admin/server.ts). Auth can't read null
+-- in the four token columns.
 with people as (
   insert into auth.users (
     instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -13,7 +14,7 @@ with people as (
     email, extensions.crypt('local-only', extensions.gen_salt('bf')), now(),
     '{"provider": "email", "providers": ["email"]}', '{}', now(), now(),
     '', '', '', ''
-  from unnest(array['sara@along.test', 'bilal@along.test']) as email
+  from unnest(array['sara@along.test', 'bilal@along.test', 'admin@along.test']) as email
   returning id, email
 )
 insert into auth.identities (
@@ -21,6 +22,9 @@ insert into auth.identities (
 )
 select id::text, id, 'email', jsonb_build_object('sub', id, 'email', email), now(), now(), now()
 from people;
+
+-- As the founder is made one on a hosted server (docs/admin-page.md).
+insert into public.admins (person_id) select id from auth.users where email = 'admin@along.test';
 
 -- Stand-ins for the outside world. Only tests can use the public functions.
 create schema stand_ins;
@@ -78,6 +82,26 @@ as $$
   order by p.id;
 $$;
 
+-- Nothing in Along can make someone an admin, so tests need a way.
+create function public.stand_in_make_admin(person_id uuid)
+returns void
+language sql security definer set search_path = ''
+as $$ insert into public.admins (person_id) values (stand_in_make_admin.person_id) $$;
+
+-- Reports outlive everyone in them, so tests have to clear up those of the people they made.
+create function public.stand_in_forget_reports(person_id uuid)
+returns void
+language sql security definer set search_path = ''
+as $$
+  delete from public.reports r
+  where stand_in_forget_reports.person_id in (
+    r.reporter_id, r.author_id,
+    (select a.admin_id from public.admin_actions a where a.admin_action_id = r.reviewed_by)
+  );
+  delete from public.admin_actions a where a.admin_id = stand_in_forget_reports.person_id;
+$$;
+
 grant execute on function
-  public.stand_in_set_clock, public.stand_in_send_push, public.stand_in_sent_pushes
+  public.stand_in_set_clock, public.stand_in_send_push, public.stand_in_sent_pushes,
+  public.stand_in_make_admin, public.stand_in_forget_reports
 to service_role;

@@ -5,10 +5,11 @@ import type { Outgoing } from '@/chats/outgoing';
 import { WithBlueCheck } from '@/components/blue-check';
 import { OpensProfile } from '@/components/opens-profile';
 import { Body, ErrorText, Note } from '@/components/text';
+import { openReport } from '@/reports/report-button';
 import type { ChatMessage } from '@/server/operations';
 import { colors, fonts } from '@/theme';
 
-/** A message in a chat. Someone else's has their name, which opens their profile. */
+/** A message in a chat. Someone else's has their name, which opens their profile, and can be reported. */
 export function MessageBubble({ message, isMine }: { message: ChatMessage; isMine: boolean }) {
   return (
     <Bubble
@@ -23,7 +24,24 @@ export function MessageBubble({ message, isMine }: { message: ChatMessage; isMin
           </OpensProfile>
         )
       }>
-      <Note style={styles.small}>{describeMoment(new Date(message.sent_at))}</Note>
+      <View style={styles.below}>
+        <Note style={styles.small}>{describeMoment(new Date(message.sent_at))}</Note>
+        {!isMine && (
+          <Pressable
+            role="button"
+            aria-label="Report this message"
+            hitSlop={10}
+            onPress={() =>
+              openReport({
+                what: 'message',
+                id: message.message_id,
+                firstName: message.sender_first_name,
+              })
+            }>
+            <Note style={[styles.small, styles.report]}>Report</Note>
+          </Pressable>
+        )}
+      </View>
     </Bubble>
   );
 }
@@ -84,6 +102,8 @@ const styles = StyleSheet.create({
   myText: { color: colors.card },
   sender: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink },
   small: { fontSize: 12, lineHeight: 16 },
+  below: { flexDirection: 'row', gap: 12 },
+  report: { textDecorationLine: 'underline' },
   failure: { textAlign: 'right' },
   choices: { flexDirection: 'row', gap: 20, paddingVertical: 6 },
   choice: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },

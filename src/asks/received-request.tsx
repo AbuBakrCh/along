@@ -19,8 +19,8 @@ type ReceivedRequestProps = ChangeProps & {
   canAnswer: boolean;
   /** Whether its Ask's Buddies can still be removed. */
   canRemove: boolean;
-  /** Whether its Ask has all the Buddies it needs. */
-  isFull: boolean;
+  /** Whether its Ask has room for another Buddy now. */
+  canAccept: boolean;
 };
 
 /** Who wants to join one of the person's own Asks, their message, and a way to answer it. */
@@ -28,7 +28,7 @@ export function ReceivedRequest({
   request,
   canAnswer,
   canRemove,
-  isFull,
+  canAccept,
   busy,
   error,
   onChange,
@@ -67,7 +67,7 @@ export function ReceivedRequest({
           <View style={styles.answer}>
             <Button
               label="Accept"
-              disabled={busy || isFull}
+              disabled={busy || !canAccept}
               onPress={() => withPicture({ next: 'my-asks' }, () => onChange(acceptJoinRequest))}
             />
           </View>

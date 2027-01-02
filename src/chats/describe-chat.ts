@@ -1,11 +1,10 @@
-import { describeCancelled } from '@/asks/describe-ask';
+import { describeEnding } from '@/asks/describe-ask';
 import type { Chat, ChatSummary } from '@/server/operations';
 
 /** Why nobody can write in a read-only chat. */
 export function describeReadOnly(chat: Chat, amAsker: boolean) {
-  if (chat.status === 'Cancelled') {
-    return `${amAsker ? 'You cancelled this Ask' : describeCancelled(chat.asker_first_name)}, so its chat is read-only.`;
-  }
+  const ending = describeEnding(chat.status, amAsker ? undefined : chat.asker_first_name);
+  if (ending) return `${ending}, so its chat is read-only.`;
   if (chat.kind === 'One-off') return 'This chat became read-only 7 days after the Ask started.';
   if (chat.status === 'Closed') {
     return 'This chat became read-only 14 days after the Ask was posted or last renewed.';

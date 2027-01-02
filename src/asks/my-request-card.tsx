@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { AskCard } from '@/asks/ask-card';
 import { BlockedBuddyWarning } from '@/asks/blocked-buddy-warning';
-import { describeCancelled, describeSpots, isBuddy, joinRequestStatuses } from '@/asks/describe-ask';
+import { describeEnding, describeSpots, isBuddy, joinRequestStatuses } from '@/asks/describe-ask';
 import type { ChangeProps } from '@/use-changes';
 import { Button } from '@/components/button';
 import { Body, ErrorText, Note } from '@/components/text';
@@ -23,8 +23,9 @@ type MyRequestCardProps = ChangeProps & { request: MyJoinRequest };
 export function MyRequestCard({ request, busy, error, onChange }: MyRequestCardProps) {
   const amBuddy = isBuddy(request.status, request.ask_status);
   // Anyone who was still counting on it, rather than those already out of it.
-  const wasCancelled =
-    request.ask_status === 'Cancelled' && ['Waiting', 'Accepted'].includes(request.status);
+  const ending = ['Waiting', 'Accepted'].includes(request.status)
+    ? describeEnding(request.ask_status, request.asker_first_name)
+    : null;
 
   const confirmLeave = () =>
     confirm(
@@ -40,9 +41,7 @@ export function MyRequestCard({ request, busy, error, onChange }: MyRequestCardP
   const details = (
     <>
       <Body>
-        {wasCancelled
-          ? describeCancelled(request.asker_first_name)
-          : joinRequestStatuses[request.status]}
+        {ending ?? joinRequestStatuses[request.status]}
       </Body>
       {request.has_blocked_buddy && <BlockedBuddyWarning canLeaveHere />}
       <Note>You said: {request.message}</Note>

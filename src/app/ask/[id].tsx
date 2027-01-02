@@ -7,6 +7,7 @@ import {
   describeSpots,
   describeWhen,
   describeWhere,
+  hasEnded,
   isBuddy,
 } from '@/asks/describe-ask';
 import { JoinAsk } from '@/asks/join-ask';
@@ -19,6 +20,7 @@ import { LoadStatus } from '@/components/load-status';
 import { PersonRow } from '@/components/person-row';
 import { Body, Note } from '@/components/text';
 import { BlockButton } from '@/profile/block-button';
+import { ReportButton } from '@/reports/report-button';
 import { colors, fonts } from '@/theme';
 
 export default function AskPage() {
@@ -35,7 +37,13 @@ export default function AskPage() {
   return (
     <FormScreen title={ask?.title ?? 'Ask'}>
       <LoadStatus loaded={loaded} />
-      {value && !ask && <Note>This Ask isn’t available.</Note>}
+      {value && !ask && (
+        <>
+          <Note>This Ask isn’t available.</Note>
+          {/* They may have seen it before. It's here whatever the reason, so it gives nothing away. */}
+          <ReportButton what="ask" id={id} />
+        </>
+      )}
       {ask && (
         <>
           <CategoryName category={ask.category} />
@@ -60,7 +68,7 @@ export default function AskPage() {
             pictureId={ask.asker_picture_id}
             isVerified={ask.asker_is_verified}
           />
-          {!ask.online && ask.asker_id !== personId && !amBuddy && ask.status !== 'Cancelled' && (
+          {!ask.online && ask.asker_id !== personId && !amBuddy && !hasEnded(ask.status) && (
             <Note>The exact meeting point appears once you’re accepted.</Note>
           )}
           {ask.asker_id !== personId && <JoinAsk ask={ask} />}
@@ -71,7 +79,10 @@ export default function AskPage() {
             />
           )}
           {ask.asker_id !== personId && (
-            <BlockButton personId={ask.asker_id} firstName={ask.asker_first_name} />
+            <>
+              <ReportButton what="ask" id={id} firstName={ask.asker_first_name} />
+              <BlockButton personId={ask.asker_id} firstName={ask.asker_first_name} />
+            </>
           )}
         </>
       )}

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import {
-  describeCancelled,
+  describeEnding,
   isFull,
   joinRequestStatuses,
   mustGetBlueCheck,
@@ -20,9 +20,10 @@ export function JoinAsk({ ask }: { ask: AskPage }) {
   const { profile } = useMyProfile();
   const asker = ask.asker_first_name;
   const canJoin = ask.status === 'Active' && !isFull(ask);
+  const ending = describeEnding(ask.status, asker);
   const needsBlueCheck = mustGetBlueCheck(ask, profile);
 
-  if (ask.status === 'Cancelled') return <Body>{describeCancelled(asker)}.</Body>;
+  if (ending) return <Body>{ending}.</Body>;
   switch (ask.join_request_status) {
     case 'Waiting':
       return (

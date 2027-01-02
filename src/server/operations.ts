@@ -68,6 +68,25 @@ export async function getBlockedPeople() {
   return data;
 }
 
+export type ReportReason = Database['public']['Enums']['report_reason'];
+
+/**
+ * Reports someone's profile to Along's admins. It says nothing if there's no such person, or they're
+ * blocked, and nor do the two below.
+ */
+export async function reportProfile(personId: string, reason: ReportReason, details: string) {
+  await server.rpc('report_profile', { person_id: personId, reason, details }).throwOnError();
+}
+
+/** An Ask reported by three people is hidden until an admin has reviewed it. */
+export async function reportAsk(askId: string, reason: ReportReason, details: string) {
+  await server.rpc('report_ask', { ask_id: askId, reason, details }).throwOnError();
+}
+
+export async function reportMessage(messageId: string, reason: ReportReason, details: string) {
+  await server.rpc('report_message', { message_id: messageId, reason, details }).throwOnError();
+}
+
 /** Adds or changes the person's picture, given as a JPEG. */
 export async function setMyPicture(picture: ArrayBuffer) {
   await changeMyPicture({ body: picture });
