@@ -189,7 +189,7 @@ grant execute on function public.get_ask to authenticated;
 drop function public.edit_ask;
 -- As before, but whether it's a Verified-only Ask can change too. Replaces everything the Asker
 -- filled in: whatever is left out is cleared. Nobody is removed, even if new limits would leave
--- them out.
+-- them out: rules.may_receive lets Buddies keep receiving the Ask.
 create function public.edit_ask(
   ask_id uuid,
   title text,

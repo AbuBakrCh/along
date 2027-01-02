@@ -5,6 +5,7 @@ import { Button } from '@/components/button';
 import { PersonPicture } from '@/components/person-picture';
 import { TabScreen } from '@/components/tab-screen';
 import { Body, ErrorText, Note } from '@/components/text';
+import { isVerified } from '@/profile/is-verified';
 import { useMyProfile } from '@/profile/my-profile';
 import { getMyAccount } from '@/server/operations';
 import { useAction } from '@/use-action';
@@ -24,10 +25,10 @@ export default function Profile() {
   // Briefly the case while signing out.
   if (!profile) return null;
 
-  const isVerified = profile.phone_number !== null;
+  const verified = isVerified(profile);
   const error = loading.error ?? signingOut.error;
   return (
-    <TabScreen title={profile.first_name} isVerified={isVerified}>
+    <TabScreen title={profile.first_name} isVerified={verified}>
       <PersonPicture
         firstName={profile.first_name}
         pictureId={profile.picture_id}
@@ -38,7 +39,7 @@ export default function Profile() {
         kind={profile.picture_id ? 'outline' : 'solid'}
         onPress={() => router.push('/picture')}
       />
-      {!isVerified && (
+      {!verified && (
         <>
           <Button
             label="Get your blue check"
@@ -51,11 +52,11 @@ export default function Profile() {
         </>
       )}
       <Note>{[profile.age, profile.gender, profile.neighbourhood].join(', ')}</Note>
-      {isVerified && <Note>Phone number verified</Note>}
+      {verified && <Note>Phone number verified</Note>}
       {profile.bio !== '' && <Body>{profile.bio}</Body>}
       <Note>Into {profile.interests.join(', ')}</Note>
       <Button label="Edit profile" kind="outline" onPress={() => router.push('/edit-profile')} />
-      {isVerified && (
+      {verified && (
         <>
           <Note>Your number is {profile.phone_number}. Nobody else sees this.</Note>
           <Button

@@ -8,7 +8,7 @@ import {
 import { Button } from '@/components/button';
 import { Body } from '@/components/text';
 import { useMyProfile } from '@/profile/my-profile';
-import { useWithPicture } from '@/profile/use-with-picture';
+import { formAfterPicture, useWithPicture } from '@/profile/use-with-picture';
 import type { AskPage } from '@/server/operations';
 
 /**
@@ -48,14 +48,12 @@ export function JoinAsk({ ask }: { ask: AskPage }) {
   }
   if (!canJoin) return null;
 
-  const askId = ask.ask_id;
-  const join = () =>
-    needsBlueCheck
-      ? withPicture({ next: 'phone', askId }, () =>
-          router.push({ pathname: '/phone', params: { askId } }),
-        )
-      : withPicture({ next: 'join', askId }, () =>
-          router.push({ pathname: '/join/[id]', params: { id: askId } }),
-        );
-  return <Button label="I’m in" kind="sun" onPress={join} />;
+  const after = { next: needsBlueCheck ? 'phone' : 'join', askId: ask.ask_id } as const;
+  return (
+    <Button
+      label="I’m in"
+      kind="sun"
+      onPress={() => withPicture(after, () => router.push(formAfterPicture(after)))}
+    />
+  );
 }

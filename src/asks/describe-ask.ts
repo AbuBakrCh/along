@@ -1,3 +1,4 @@
+import { isVerified } from '@/profile/is-verified';
 import type {
   AskPage,
   AskStatus,
@@ -123,7 +124,7 @@ export const blueCheckNeeded = 'Blue check needed to join';
 export const mustGetBlueCheck = (
   ask: Pick<AskPage, 'verified_only'>,
   profile: Pick<MyProfile, 'phone_number'> | null,
-) => ask.verified_only && !profile?.phone_number;
+) => ask.verified_only && !isVerified(profile);
 
 /** An Ask's age limits. Either is null if there's none at that end. */
 type AgeLimits = { youngest_age: number | null; oldest_age: number | null };

@@ -6,7 +6,7 @@ import { PersonPicture } from '@/components/person-picture';
 import { Body, ErrorText, Note } from '@/components/text';
 import { choosePicture } from '@/profile/choose-picture';
 import { useMyProfile } from '@/profile/my-profile';
-import type { AfterPicture } from '@/profile/use-with-picture';
+import { formAfterPicture, type AfterPicture } from '@/profile/use-with-picture';
 import { removeMyPicture, setMyPicture } from '@/server/operations';
 import { useAction } from '@/use-action';
 
@@ -26,7 +26,8 @@ const needs: Record<AfterPicture['next'], string> = {
  */
 export default function Picture() {
   const navigation = useNavigation();
-  const { next, askId } = useLocalSearchParams<{ next?: AfterPicture['next']; askId?: string }>();
+  const after = useLocalSearchParams() as AfterPicture | { next?: undefined };
+  const { next } = after;
   const { profile, reload } = useMyProfile();
   const { busy, error, run } = useAction();
 
@@ -47,11 +48,7 @@ export default function Picture() {
     }
     // They may have gone back already, while it was saving.
     if (!navigation.isFocused()) return;
-    if (next === 'post-ask') router.replace('/post-ask');
-    else if (next === 'join' && askId)
-      router.replace({ pathname: '/join/[id]', params: { id: askId } });
-    else if (next === 'phone' && askId)
-      router.replace({ pathname: '/phone', params: { askId } });
+    if (after.next && after.next !== 'my-asks') router.replace(formAfterPicture(after));
     else router.back();
   }
 
