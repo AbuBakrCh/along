@@ -572,7 +572,7 @@ isOneToOne: false
                            },
 "stand_in_sent_pushes":
 { Args: { "phone_token": string }; Returns: {
-              "body": string,"data": Json,"title": string
+              "body": string,"data": Json,"title": string,"ttl": number
             }[]
                            },
 "stand_in_set_clock":

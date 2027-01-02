@@ -140,10 +140,11 @@ as $$
 $$;
 
 create function public.stand_in_sent_pushes(phone_token text)
-returns table (title text, body text, data jsonb)
+returns table (title text, body text, data jsonb, ttl integer)
 language sql stable security definer set search_path = ''
 as $$
-  select q.body -> 0 ->> 'title', q.body -> 0 ->> 'body', q.body -> 0 -> 'data'
+  select q.body -> 0 ->> 'title', q.body -> 0 ->> 'body', q.body -> 0 -> 'data',
+    (q.body -> 0 ->> 'ttl')::integer
   from stand_ins.push_requests q
   where q.path = 'send' and q.body -> 0 ->> 'to' = stand_in_sent_pushes.phone_token
   order by q.request_id;

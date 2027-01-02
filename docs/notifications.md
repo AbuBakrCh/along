@@ -1,6 +1,6 @@
 # Notifications
 
-People are told on their phones about Join Requests, messages, and Asks that change or end. The server sends these through [Expo's push service](https://docs.expo.dev/push-notifications/overview/), which passes them to Google for Android and Apple for iPhone. Until it's set up, nothing is sent and everything else works.
+People are told on their phones about Join Requests, messages, and Asks that change or end. They're also reminded of Asks that start or expire soon. The server sends these through [Expo's push service](https://docs.expo.dev/push-notifications/overview/), which passes them to Google for Android and Apple for iPhone. Until it's set up, nothing is sent and everything else works.
 
 Checked against Expo's and Supabase's documentation on 2 January 2027. No real notification has been sent yet.
 
@@ -66,7 +66,7 @@ If nothing arrives, look for "notification" or "push" in the live project's Post
 
 ## How it works
 
-Sending is in `supabase/migrations/20270125000000_notifications.sql`.
+Sending is in `supabase/migrations/20270125000000_notifications.sql`, and reminders in `20270127000000_reminders.sql`.
 
 - What happens in Along adds a row to `rules.notifications`, for a person and a time. A job runs every 10 seconds and sends what's due, so nobody waits for Expo.
 - `rules.write_notification` decides, when it's sent, whether the person should still get it and what it says. It must never give the meeting point, or quote a message, which could have it.
@@ -75,6 +75,13 @@ Sending is in `supabase/migrations/20270125000000_notifications.sql`.
 - What Expo says it's too busy to take is tried 5 times, over 15 minutes. If it doesn't answer at all, the notification is lost rather than perhaps sent twice. Anything a day late is dropped.
 - Phones that Expo says no longer have the app are forgotten.
 - Buddies are told that an Ask was restored only if they were told it was removed.
+
+Reminders:
+
+- Everyone in a One-off Ask is reminded 2 hours before it starts, and someone accepted later than that at once. The Asker isn't reminded if they chose the time less than 2 hours ahead. Closing an Ask only stops new people joining, so those in it are still reminded, unless nobody is coming.
+- The Asker of an Ongoing Ask is reminded 2 days before it expires, unless it's closed or hidden, when it can't be renewed. Tapping it opens My Asks, where it can be.
+- Each row in `rules.notifications` for a reminder has the time it's about, in `reminds_of`. Nobody is reminded of the same time twice. An Ask that's moved or renewed has a new time, so a new reminder.
+- A reminder is never sent after what it's about, and a phone that was off until then doesn't show it.
 
 The app's side is in `src/notifications`.
 

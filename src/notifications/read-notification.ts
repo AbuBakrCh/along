@@ -16,6 +16,9 @@ const screens: Record<string, (askId: string) => Href> = {
   'Ask removed': askPage,
   'Ask restored': askPage,
   'Blocked Buddy': askPage,
+  'Ask starting': askPage,
+  // Where it can be renewed.
+  'Ask expiring': myAsks('Posted'),
   Message: (id) => ({ pathname: '/chat/[id]', params: { id } }),
   // They may not be able to open the Ask any more. It stays here, with what became of it.
   Declined: myAsks('Joined'),

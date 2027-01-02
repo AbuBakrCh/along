@@ -17,7 +17,15 @@ export async function sentPushes(phoneToken: string) {
   const { data } = await testControls()
     .rpc('stand_in_sent_pushes', { phone_token: phoneToken })
     .throwOnError();
-  return data;
+  return data.map(({ ttl: _, ...push }) => push);
+}
+
+/** How many seconds the newest push to a phone may wait for it to be switched on. */
+export async function waitOfLastPush(phoneToken: string) {
+  const { data } = await testControls()
+    .rpc('stand_in_sent_pushes', { phone_token: phoneToken })
+    .throwOnError();
+  return data.at(-1)?.ttl;
 }
 
 /**

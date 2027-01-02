@@ -12,6 +12,9 @@ test.each([
   ['Ask removed', { pathname: '/ask/[id]', params: { id: 'tennis' } }],
   ['Ask restored', { pathname: '/ask/[id]', params: { id: 'tennis' } }],
   ['Blocked Buddy', { pathname: '/ask/[id]', params: { id: 'tennis' } }],
+  ['Ask starting', { pathname: '/ask/[id]', params: { id: 'tennis' } }],
+  // Where it can be renewed.
+  ['Ask expiring', { pathname: '/my-asks', params: { part: 'Posted' } }],
   ['Message', { pathname: '/chat/[id]', params: { id: 'tennis' } }],
   // They may not be able to open the Ask any more, but it stays in their list.
   ['Declined', { pathname: '/my-asks', params: { part: 'Joined' } }],
