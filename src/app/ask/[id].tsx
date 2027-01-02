@@ -16,6 +16,7 @@ import { FormScreen } from '@/components/form-screen';
 import { LoadStatus } from '@/components/load-status';
 import { PersonRow } from '@/components/person-row';
 import { Body, Note } from '@/components/text';
+import { BlockButton } from '@/profile/block-button';
 import { colors, fonts } from '@/theme';
 
 export default function AskPage() {
@@ -63,6 +64,9 @@ export default function AskPage() {
               label="Open chat"
               onPress={() => router.push({ pathname: '/chat/[id]', params: { id } })}
             />
+          )}
+          {ask.asker_id !== personId && (
+            <BlockButton personId={ask.asker_id} firstName={ask.asker_first_name} />
           )}
         </>
       )}

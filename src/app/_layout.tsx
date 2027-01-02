@@ -53,6 +53,7 @@ function Screens() {
       <Stack.Protected guard={access === 'has-profile'}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="edit-profile" />
+        <Stack.Screen name="blocked-people" />
         <Stack.Screen name="picture" />
         <Stack.Screen name="phone" />
         <Stack.Screen name="post-ask" />

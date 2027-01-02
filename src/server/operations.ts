@@ -46,6 +46,25 @@ export async function getProfile(personId: string) {
   return data;
 }
 
+/**
+ * Hides the person and someone else from each other everywhere, without telling them. Any place
+ * either has in the other's Asks ends.
+ */
+export async function blockPerson(personId: string) {
+  await server.rpc('block_person', { person_id: personId }).throwOnError();
+}
+
+/** Doesn't give back a place that blocking ended. */
+export async function unblockPerson(personId: string) {
+  await server.rpc('unblock_person', { person_id: personId }).throwOnError();
+}
+
+/** Whom the person has blocked, latest first. */
+export async function getBlockedPeople() {
+  const { data } = await server.rpc('get_blocked_people').throwOnError();
+  return data;
+}
+
 /** Adds or changes the person's picture, given as a JPEG. */
 export async function setMyPicture(picture: ArrayBuffer) {
   await changeMyPicture({ body: picture });

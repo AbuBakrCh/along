@@ -1,9 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { usePersonId } from '@/auth/session';
 import { Button } from '@/components/button';
 import { FormScreen } from '@/components/form-screen';
 import { LoadStatus } from '@/components/load-status';
 import { PersonPicture } from '@/components/person-picture';
 import { Body, Note } from '@/components/text';
+import { BlockButton } from '@/profile/block-button';
 import { useMyProfile } from '@/profile/my-profile';
 import { SocialLinks } from '@/profile/social-links';
 import { getProfile } from '@/server/operations';
@@ -12,6 +14,7 @@ import { useLoaded } from '@/use-loaded';
 /** Someone's profile as other people see it. */
 export default function Person() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const personId = usePersonId();
   const { profile: mine } = useMyProfile();
   const loaded = useLoaded(() => getProfile(id));
   const person = loaded.value;
@@ -47,6 +50,7 @@ export default function Person() {
               onPress={() => router.push('/picture')}
             />
           )}
+          {id !== personId && <BlockButton personId={id} firstName={person.first_name} />}
         </>
       )}
       <Button label="Back" kind="outline" onPress={() => router.back()} />

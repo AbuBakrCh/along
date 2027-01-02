@@ -69,6 +69,32 @@ isOneToOne: false
       referencedColumns: ["name"]
     }
                   ]
+                },"blocks": {
+                  Row: {
+                    "blocked_at": string,"blocked_id": string,"blocker_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "blocked_at"?: string,"blocked_id": string,"blocker_id": string
+                  }
+                  Update: {
+                    "blocked_at"?: string,"blocked_id"?: string,"blocker_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "blocks_blocked_id_fkey"
+      columns: ["blocked_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["person_id"]
+    },{
+      foreignKeyName: "blocks_blocker_id_fkey"
+      columns: ["blocker_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["person_id"]
+    }
+                  ]
                 },"chat_messages": {
                   Row: {
                     "ask_id": string,"message_id": string,"position": number,"sender_id": string,"sent_at": string,"text": string
@@ -244,6 +270,9 @@ isOneToOne: false
             "accept_join_request":
 { Args: { "join_request_id": string }; Returns: undefined
                            },
+"block_person":
+{ Args: { "person_id": string }; Returns: undefined
+                           },
 "cancel_ask":
 { Args: { "ask_id": string }; Returns: undefined
                            },
@@ -274,6 +303,11 @@ isOneToOne: false
 "get_ask":
 { Args: { "ask_id": string }; Returns: {
               "ask_id": string,"asker_age": number,"asker_first_name": string,"asker_id": string,"asker_is_verified": boolean,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"details": string,"distance_km": number,"has_chat": boolean,"join_request_status": Database["public"]['Enums']["join_request_status"],"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"oldest_age": number,"online": boolean,"same_gender": boolean,"shares_links": boolean,"spots_left": number,"starts_at": string,"status": Database["public"]['Enums']["ask_status"],"title": string,"verified_only": boolean,"who_pays": Database["public"]['Enums']["who_pays"],"youngest_age": number
+            }[]
+                           },
+"get_blocked_people":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "first_name": string,"is_verified": boolean,"person_id": string
             }[]
                            },
 "get_chat":
@@ -391,6 +425,9 @@ isOneToOne: false
                            },
 "try_phone_code":
 { Args: { "person_id": string }; Returns: Json
+                           },
+"unblock_person":
+{ Args: { "person_id": string }; Returns: undefined
                            },
 "update_my_profile":
 { Args: { "bio": string,"facebook_link"?: string,"first_name": string,"instagram_link"?: string,"interests": (Database["public"]['Enums']["category"])[],"neighbourhood": string }; Returns: undefined

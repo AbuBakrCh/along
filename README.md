@@ -89,7 +89,7 @@ Functions are sent separately: `npx supabase functions deploy my-picture my-phon
 | `src/server/operations.ts` | Everything the app can ask the server to do, apart from signing in (`src/auth`) |
 | `src/asks` | How Asks and Join Requests are shown, loading and filtering the Feed, and the form for posting or editing an Ask |
 | `src/chats` | How chats are shown, hearing at once when one changes, and messages on their way |
-| `src/profile` | Whether someone has a profile, which decides the screens they can reach, the fields for filling one in, choosing a picture, asking for one where it's needed, and opening Social Links |
+| `src/profile` | Whether someone has a profile, which decides the screens they can reach, the fields for filling one in, choosing a picture, asking for one where it's needed, opening Social Links, and blocking someone |
 | `src/theme.ts` | The palette and fonts |
 | `supabase/migrations` | The server's tables and operations, and who may get which files |
 | `supabase/functions` | What the database can't do itself: `my-picture` makes the two copies of a profile picture and deletes old ones, and `my-phone` sends and checks phone codes |

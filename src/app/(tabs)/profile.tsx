@@ -73,6 +73,11 @@ export default function Profile() {
           />
         </>
       )}
+      <Button
+        label="Blocked people"
+        kind="outline"
+        onPress={() => router.push('/blocked-people')}
+      />
       {email && <Note>Signed in as {email}. Nobody else sees this.</Note>}
       {error && <ErrorText>{error}</ErrorText>}
       <Button
