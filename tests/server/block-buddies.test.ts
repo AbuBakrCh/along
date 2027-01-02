@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { cancelAsk, inFeed, meetingPointFor, postAsk } from './support/asks';
-import { block, blockBetween, eitherWay, profileFor, unblock } from './support/blocks';
+import { block, blockBetween, blockedBy, eitherWay, profileFor, unblock } from './support/blocks';
 import {
   aMoment,
   chatFor,
@@ -12,10 +12,11 @@ import {
   say,
   textsFor,
 } from './support/chats';
-import { accept, askToJoin, becomeBuddy, leave, sentBy } from './support/join-requests';
+import { accept, askToJoin, becomeBuddy, leave, remove, sentBy } from './support/join-requests';
 import { copyOf, myPictureId, personWithPicture } from './support/pictures';
 import { askToJoinSharingLinks, bothLinks, linksOf, personWithLinks } from './support/social-links';
 import type { Person } from './support/people';
+import { setClock } from './support/stand-ins';
 
 // Everyone here needs a picture, and the first one the server makes is slow.
 vi.setConfig({ testTimeout: 60_000 });
@@ -33,6 +34,21 @@ async function askWithTwoBuddies(buddies_needed = 2) {
   await becomeBuddy(hina, askId, ayesha);
   return { ayesha, bilal, hina, askId };
 }
+
+/** Whether someone is warned on an Ask's page, in its chat and under My Asks, in that order. */
+async function warningsFor(person: Person, askId: string) {
+  const page = await person.rpc('get_ask', { ask_id: askId }).maybeSingle().throwOnError();
+  const chat = await chatFor(person, askId);
+  const sent = (await sentBy(person)).filter((request) => request.ask_id === askId);
+  return [
+    page.data?.has_blocked_buddy,
+    chat?.has_blocked_buddy,
+    ...sent.map((request) => request.has_blocked_buddy),
+  ];
+}
+
+const warned = [true, true, true];
+const notWarned = [false, false, false];
 
 test('two Buddies who are blocked both stay, but don’t see each other or each other’s messages', async () => {
   const { ayesha, bilal, hina, askId } = await askWithTwoBuddies();
@@ -214,7 +230,7 @@ test('an Asker isn’t told they’re sharing links when their only Buddy is blo
   expect(data).toMatchObject([{ ask_id: askId, is_sharing_links: false }]);
 });
 
-test('nobody hears about anything a person they’re blocked with does in a chat', async () => {
+test('nobody hears about a message from someone they’re blocked with', async () => {
   const { ayesha, bilal, hina, askId } = await askWithTwoBuddies(3);
   const ayeshas = await hearChanges(ayesha, ayesha.id);
   const bilals = await hearChanges(bilal, bilal.id);
@@ -233,14 +249,6 @@ test('nobody hears about anything a person they’re blocked with does in a chat
   for (const heard of [ayeshas, bilals]) await hears(heard, askId);
   await aMoment();
   expect(hinas).toEqual([]);
-
-  // Nor when one goes or comes back, which the one doing it does hear.
-  await leave(hina, askId).throwOnError();
-  for (const heard of [ayeshas, hinas]) await hears(heard, askId);
-  await accept(ayesha, await askToJoin(hina, askId)).throwOnError();
-  for (const heard of [ayeshas, hinas]) await hears(heard, askId);
-  await aMoment();
-  expect(bilals).toEqual([]);
 
   await say(ayesha, askId);
   for (const heard of [ayeshas, bilals, hinas]) await hears(heard, askId);
@@ -262,3 +270,152 @@ eitherWay(
     expect(bilals).toEqual([]);
   },
 );
+
+test('only the Buddy who blocked another is warned that they’re both in the Ask', async () => {
+  const { ayesha, bilal, hina, askId } = await askWithTwoBuddies();
+  expect(await warningsFor(bilal, askId)).toEqual(notWarned);
+
+  await block(bilal, hina).throwOnError();
+
+  expect(await warningsFor(bilal, askId)).toEqual(warned);
+  expect(await warningsFor(hina, askId)).toEqual(notWarned);
+  // She has sent no Join Request to her own Ask.
+  expect(await warningsFor(ayesha, askId)).toEqual([false, false]);
+});
+
+test('someone who left and joined again is warned only by the Join Request that made them a Buddy', async () => {
+  const { ayesha, bilal, hina, askId } = await askWithTwoBuddies();
+  await block(bilal, hina).throwOnError();
+
+  await leave(bilal, askId).throwOnError();
+  // He could still join again, but while he isn't a Buddy it mustn't tell him where she'll be.
+  expect(await warningsFor(bilal, askId)).toEqual([false, undefined, false]);
+
+  await becomeBuddy(bilal, askId, ayesha);
+  expect(await sentBy(bilal)).toMatchObject([
+    { status: 'Accepted', has_blocked_buddy: true },
+    { status: 'Left', has_blocked_buddy: false },
+  ]);
+});
+
+test('whoever blocked a Buddy hears at once when they come or go, and the Buddy hears nothing of theirs', async () => {
+  const { ayesha, bilal, hina, askId } = await askWithTwoBuddies();
+  await block(bilal, hina).throwOnError();
+  const bilals = await hearChanges(bilal, bilal.id);
+  const hinas = await hearChanges(hina, hina.id);
+
+  await leave(hina, askId).throwOnError();
+  await hears(bilals, askId);
+  expect(await warningsFor(bilal, askId)).toEqual(notWarned);
+
+  await becomeBuddy(hina, askId, ayesha);
+  await hears(bilals, askId);
+  expect(await warningsFor(bilal, askId)).toEqual(warned);
+
+  await aMoment();
+  hinas!.length = 0;
+  await leave(bilal, askId).throwOnError();
+  await becomeBuddy(bilal, askId, ayesha);
+  await hears(bilals, askId);
+  await aMoment();
+  expect(hinas).toEqual([]);
+});
+
+test.for(['before', 'after'] as const)(
+  'someone who blocked another before either joined is warned, even if they joined %s them',
+  async (order) => {
+    const ayesha = await personWithPicture();
+    const bilal = await personWithPicture();
+    const hina = await personWithPicture();
+    const askId = await postAsk(ayesha, { buddies_needed: 2 });
+    await block(bilal, hina).throwOnError();
+    const bilals = await askToJoin(bilal, askId);
+    const hinas = await askToJoin(hina, askId);
+
+    const [first, second] = order === 'before' ? [bilals, hinas] : [hinas, bilals];
+    await accept(ayesha, first).throwOnError();
+    // Whichever of them is the only Buddy, he isn't told anything yet.
+    expect(await warningsFor(bilal, askId)).not.toContain(true);
+    await accept(ayesha, second).throwOnError();
+
+    expect(await warningsFor(bilal, askId)).toEqual(warned);
+    expect(await warningsFor(hina, askId)).toEqual(notWarned);
+  },
+);
+
+test('the warning goes once the other Buddy is removed or unblocked', async () => {
+  const { ayesha, bilal, hina, askId } = await askWithTwoBuddies();
+  await block(bilal, hina).throwOnError();
+  await unblock(bilal, hina).throwOnError();
+  expect(await warningsFor(bilal, askId)).toEqual(notWarned);
+
+  await block(bilal, hina).throwOnError();
+  expect(await warningsFor(bilal, askId)).toEqual(warned);
+  const received = await ayesha.rpc('get_requests_to_my_asks').throwOnError();
+  const hinas = received.data.find((request) => request.requester_id === hina.id)!;
+  await remove(ayesha, hinas.join_request_id).throwOnError();
+  expect(await warningsFor(bilal, askId)).toEqual(notWarned);
+});
+
+test('if each has blocked the other, each is warned until they undo their own', async () => {
+  const { bilal, hina, askId } = await askWithTwoBuddies();
+  await block(bilal, hina).throwOnError();
+  await block(hina, bilal).throwOnError();
+  expect(await warningsFor(bilal, askId)).toEqual(warned);
+  expect(await warningsFor(hina, askId)).toEqual(warned);
+
+  await unblock(bilal, hina).throwOnError();
+
+  expect(await warningsFor(bilal, askId)).toEqual(notWarned);
+  expect(await warningsFor(hina, askId)).toEqual(warned);
+});
+
+test('the warning stays once an Ask is closed or has started, but not if it’s cancelled', async () => {
+  await setClock('2027-03-01T12:00:00Z');
+  const ayesha = await personWithPicture();
+  const bilal = await personWithPicture();
+  const hina = await personWithPicture();
+  const closed = await postAsk(ayesha, { buddies_needed: 2 });
+  const cancelled = await postAsk(ayesha, { buddies_needed: 2 });
+  const started = await postAsk(ayesha, {
+    buddies_needed: 2,
+    kind: 'One-off',
+    starts_at: '2027-03-01T15:00:00Z',
+  });
+  for (const askId of [closed, cancelled, started]) {
+    for (const person of [bilal, hina]) await becomeBuddy(person, askId, ayesha);
+  }
+  await block(bilal, hina).throwOnError();
+
+  await ayesha.rpc('close_ask', { ask_id: closed }).throwOnError();
+  await cancelAsk(ayesha, cancelled).throwOnError();
+  await setClock('2027-03-01T15:00:00Z');
+
+  expect(await warningsFor(bilal, closed)).toEqual(warned);
+  expect(await warningsFor(bilal, started)).toEqual(warned);
+  expect(await warningsFor(bilal, cancelled)).toEqual(notWarned);
+});
+
+test('a blocked Buddy gets the same whether or not the one who blocked them is in the Ask', async () => {
+  const { bilal, hina, askId } = await askWithTwoBuddies(3);
+  await block(bilal, hina).throwOnError();
+  const everything = async () => [
+    await hina.rpc('get_ask', { ask_id: askId }).single().throwOnError(),
+    await chatFor(hina, askId),
+    await peopleIn(hina, askId),
+    await textsFor(hina, askId),
+    await chatsOf(hina),
+    await sentBy(hina),
+    await inFeed(hina, askId),
+    await blockedBy(hina),
+  ];
+  const withHim = await everything();
+
+  await leave(bilal, askId).throwOnError();
+
+  const withoutHim = await everything();
+  // The Feed's position says when it was loaded.
+  const comparable = (all: unknown[]) =>
+    JSON.parse(JSON.stringify(all, (key, value) => (key === 'feed_position' ? undefined : value)));
+  expect(comparable(withHim)).toEqual(comparable(withoutHim));
+});

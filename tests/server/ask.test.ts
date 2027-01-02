@@ -132,6 +132,7 @@ test('an Ask’s page gives its details and who the Asker is', async () => {
     join_request_status: null,
     has_chat: false,
     shares_links: null,
+    has_blocked_buddy: false,
   });
 });
 

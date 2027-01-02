@@ -1,0 +1,169 @@
+-- Warns a Buddy that someone they've blocked is a Buddy in the same Ask, as they could meet there
+-- without having seen each other in the app. Whoever is blocked isn't told.
+
+-- Whether to warn the signed-in person about an Ask: while they and someone they've blocked are both
+-- current Buddies in it. Goes only by their own blocks, so that nobody learns that they're blocked. It
+-- mustn't say who it is.
+create function rules.has_blocked_buddy(ask_id uuid)
+returns boolean
+language sql stable set search_path = ''
+as $$
+  select rules.is_buddy(has_blocked_buddy.ask_id, (select auth.uid())) and exists (
+    select from rules.buddies b
+    join public.blocks k on k.blocked_id = b.person_id
+    where b.ask_id = has_blocked_buddy.ask_id and k.blocker_id = (select auth.uid())
+  );
+$$;
+
+-- Everything below is as before, but with that warning.
+
+drop function public.get_my_join_requests();
+
+-- The Join Requests the signed-in person sent, newest first, and the Ask each is for. If the Ask's
+-- limits have come to leave them out, everything about it is null, unless they're a Buddy in it.
+-- Those to someone blocked are left out altogether, as if the Ask had been deleted.
+create function public.get_my_join_requests()
+returns table (
+  join_request_id uuid,
+  status public.join_request_status,
+  message text,
+  is_sharing_links boolean,
+  ask_id uuid,
+  title text,
+  category public.category,
+  kind public.ask_kind,
+  ask_status public.ask_status,
+  starts_at timestamptz,
+  online boolean,
+  neighbourhood text,
+  buddies_needed integer,
+  spots_left integer,
+  asker_first_name text,
+  asker_picture_id uuid,
+  asker_is_verified boolean,
+  distance_km integer,
+  has_blocked_buddy boolean
+)
+language sql stable security definer set search_path = ''
+as $$
+  select r.join_request_id, r.status, r.message,
+    exists (select from rules.shared_links s where s.join_request_id = r.join_request_id),
+    a.ask_id, a.title, a.category, a.kind,
+    case when a.ask_id is not null then rules.ask_status(a) end, a.starts_at, a.online,
+    a.neighbourhood, a.buddies_needed,
+    case when a.ask_id is not null then rules.spots_left_to_show(a) end, p.first_name,
+    rules.picture_to_show(p.picture_id),
+    case when a.ask_id is not null then rules.is_verified(p.person_id) end,
+    rules.km_between(me.neighbourhood, a.neighbourhood),
+    -- Not for earlier ones, if they left and then joined again.
+    r.status = 'Accepted' and rules.has_blocked_buddy(r.ask_id)
+  from public.join_requests r
+  join public.profiles me on me.person_id = r.requester_id
+  left join public.asks a on a.ask_id = r.ask_id and rules.may_receive(a, me)
+  left join public.profiles p on p.person_id = a.asker_id
+  where r.requester_id = (select auth.uid()) and not rules.is_request_blocked(r)
+  order by r.sent_at desc, r.status, r.join_request_id;
+$$;
+grant execute on function public.get_my_join_requests to authenticated;
+
+drop function public.get_ask(uuid);
+
+-- One Ask's page, for its current Buddies and anyone its limits let receive it. To anyone else it looks
+-- as if there is no such Ask. The Asker's id is here so their profile can be opened.
+create function public.get_ask(ask_id uuid)
+returns table (
+  ask_id uuid,
+  title text,
+  category public.category,
+  kind public.ask_kind,
+  status public.ask_status,
+  starts_at timestamptz,
+  online boolean,
+  neighbourhood text,
+  buddies_needed integer,
+  spots_left integer,
+  details text,
+  who_pays public.who_pays,
+  youngest_age integer,
+  oldest_age integer,
+  same_gender boolean,
+  verified_only boolean,
+  asker_id uuid,
+  asker_first_name text,
+  asker_age integer,
+  asker_picture_id uuid,
+  asker_is_verified boolean,
+  -- Null for an Online Ask, and for the Asker.
+  distance_km integer,
+  -- The person's own latest Join Request to it. Null if they haven't sent one.
+  join_request_status public.join_request_status,
+  has_chat boolean,
+  -- Whether its Buddies see the Asker's Social Links. Null for anyone but the Asker.
+  shares_links boolean,
+  has_blocked_buddy boolean
+)
+language sql stable security definer set search_path = ''
+as $$
+  select a.ask_id, a.title, a.category, a.kind, rules.ask_status(a), a.starts_at, a.online,
+    a.neighbourhood, a.buddies_needed, rules.spots_left_to_show(a), a.details, a.who_pays,
+    a.youngest_age, a.oldest_age, a.same_gender, a.verified_only, a.asker_id,
+    p.first_name, rules.age(p.date_of_birth), rules.picture_to_show(p.picture_id),
+    rules.is_verified(p.person_id),
+    case when a.asker_id <> me.person_id then rules.km_between(me.neighbourhood, a.neighbourhood) end,
+    rules.my_request_status(a.ask_id), rules.in_chat(a.ask_id),
+    case when a.asker_id = me.person_id then a.shares_links end,
+    rules.has_blocked_buddy(a.ask_id)
+  from public.asks a
+  join public.profiles p on p.person_id = a.asker_id
+  -- No row, and so no Ask, for someone without a profile.
+  join public.profiles me on me.person_id = (select auth.uid())
+  where a.ask_id = get_ask.ask_id and rules.may_receive(a, me);
+$$;
+grant execute on function public.get_ask to authenticated;
+
+drop function public.get_chat(uuid);
+
+-- An Ask's chat. To anyone who isn't in it, it looks as if there is none. The meeting point comes
+-- from get_meeting_point.
+create function public.get_chat(ask_id uuid)
+returns table (
+  ask_id uuid,
+  title text,
+  kind public.ask_kind,
+  status public.ask_status,
+  online boolean,
+  asker_id uuid,
+  asker_first_name text,
+  is_read_only boolean,
+  -- Until they have read them once, wherever people will meet in person.
+  show_safety_tips boolean,
+  has_blocked_buddy boolean
+)
+language sql stable security definer set search_path = ''
+as $$
+  select a.ask_id, a.title, a.kind, rules.ask_status(a), a.online, a.asker_id, p.first_name,
+    rules.chat_is_read_only(a),
+    me.safety_tips_read_at is null and not a.online and not rules.chat_is_read_only(a),
+    rules.has_blocked_buddy(a.ask_id)
+  from public.asks a
+  join public.profiles p on p.person_id = a.asker_id
+  join public.profiles me on me.person_id = (select auth.uid())
+  where a.ask_id = get_chat.ask_id and rules.in_chat(a.ask_id);
+$$;
+grant execute on function public.get_chat to authenticated;
+
+-- For someone becoming a Buddy, or no longer being one. As before, but also tells any other Buddy who has
+-- blocked them, whose warning comes or goes. Nobody they have only been blocked by hears anything.
+create or replace function rules.tell_members_of_changed_buddy()
+returns trigger
+language plpgsql set search_path = ''
+as $$
+begin
+  perform rules.tell_chat_members(new.ask_id, new.requester_id);
+  perform rules.tell_chat_changed(new.ask_id, b.person_id)
+  from rules.buddies b
+  join public.blocks k on k.blocker_id = b.person_id and k.blocked_id = new.requester_id
+  where b.ask_id = new.ask_id;
+  return null;
+end
+$$;

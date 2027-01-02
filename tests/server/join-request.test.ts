@@ -40,6 +40,7 @@ test('someone who sends a Join Request sees it waiting, and the Asker sees who t
       asker_picture_id: await myPictureId(ayesha),
       asker_is_verified: false,
       distance_km: 0,
+      has_blocked_buddy: false,
     },
   ]);
   expect(await receivedBy(ayesha)).toEqual([

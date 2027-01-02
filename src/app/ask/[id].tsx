@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+import { BlockedBuddyWarning } from '@/asks/blocked-buddy-warning';
 import { CategoryName } from '@/asks/category-name';
 import {
   describeAges,
@@ -11,6 +12,7 @@ import {
 import { JoinAsk } from '@/asks/join-ask';
 import { useAskPage } from '@/asks/use-ask-page';
 import { usePersonId } from '@/auth/session';
+import { useChatChanges } from '@/chats/chat-changes';
 import { Button } from '@/components/button';
 import { FormScreen } from '@/components/form-screen';
 import { LoadStatus } from '@/components/load-status';
@@ -23,6 +25,8 @@ export default function AskPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const personId = usePersonId();
   const loaded = useAskPage(id);
+  // Its chat changes whenever someone becomes a Buddy or no longer is one, which can bring a warning.
+  useChatChanges(loaded.reload, id);
   const { value } = loaded;
   const ask = value?.ask;
   const ages = ask && describeAges(ask);
@@ -35,6 +39,7 @@ export default function AskPage() {
       {ask && (
         <>
           <CategoryName category={ask.category} />
+          {ask.has_blocked_buddy && <BlockedBuddyWarning />}
           {ask.details !== '' && <Body>{ask.details}</Body>}
           <View style={styles.facts}>
             <Fact label="When" value={describeWhen(ask)} />

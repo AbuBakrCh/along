@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { AskCard } from '@/asks/ask-card';
+import { BlockedBuddyWarning } from '@/asks/blocked-buddy-warning';
 import { describeCancelled, describeSpots, isBuddy, joinRequestStatuses } from '@/asks/describe-ask';
 import type { ChangeProps } from '@/use-changes';
 import { Button } from '@/components/button';
@@ -43,6 +44,7 @@ export function MyRequestCard({ request, busy, error, onChange }: MyRequestCardP
           ? describeCancelled(request.asker_first_name)
           : joinRequestStatuses[request.status]}
       </Body>
+      {request.has_blocked_buddy && <BlockedBuddyWarning canLeaveHere />}
       <Note>You said: {request.message}</Note>
       {error && <ErrorText>{error}</ErrorText>}
       {request.is_sharing_links && (

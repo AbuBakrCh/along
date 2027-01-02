@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { FlatList, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { BlockedBuddyWarning } from '@/asks/blocked-buddy-warning';
 import { usePersonId } from '@/auth/session';
 import { ChatPeople } from '@/chats/chat-people';
 import { describeReadOnly } from '@/chats/describe-chat';
@@ -41,6 +42,7 @@ export default function ChatPage() {
               keyboardShouldPersistTaps="handled"
               style={styles.about}
               contentContainerStyle={styles.aboutContent}>
+              {chat.has_blocked_buddy && <BlockedBuddyWarning />}
               {/* Its Asker could still look it up, but nobody is meeting there now. */}
               {chat.status !== 'Cancelled' && (
                 <Body style={styles.meetingPoint}>

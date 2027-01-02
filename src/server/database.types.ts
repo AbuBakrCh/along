@@ -302,7 +302,7 @@ isOneToOne: false
                            },
 "get_ask":
 { Args: { "ask_id": string }; Returns: {
-              "ask_id": string,"asker_age": number,"asker_first_name": string,"asker_id": string,"asker_is_verified": boolean,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"details": string,"distance_km": number,"has_chat": boolean,"join_request_status": Database["public"]['Enums']["join_request_status"],"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"oldest_age": number,"online": boolean,"same_gender": boolean,"shares_links": boolean,"spots_left": number,"starts_at": string,"status": Database["public"]['Enums']["ask_status"],"title": string,"verified_only": boolean,"who_pays": Database["public"]['Enums']["who_pays"],"youngest_age": number
+              "ask_id": string,"asker_age": number,"asker_first_name": string,"asker_id": string,"asker_is_verified": boolean,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"details": string,"distance_km": number,"has_blocked_buddy": boolean,"has_chat": boolean,"join_request_status": Database["public"]['Enums']["join_request_status"],"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"oldest_age": number,"online": boolean,"same_gender": boolean,"shares_links": boolean,"spots_left": number,"starts_at": string,"status": Database["public"]['Enums']["ask_status"],"title": string,"verified_only": boolean,"who_pays": Database["public"]['Enums']["who_pays"],"youngest_age": number
             }[]
                            },
 "get_blocked_people":
@@ -312,7 +312,7 @@ isOneToOne: false
                            },
 "get_chat":
 { Args: { "ask_id": string }; Returns: {
-              "ask_id": string,"asker_first_name": string,"asker_id": string,"is_read_only": boolean,"kind": Database["public"]['Enums']["ask_kind"],"online": boolean,"show_safety_tips": boolean,"status": Database["public"]['Enums']["ask_status"],"title": string
+              "ask_id": string,"asker_first_name": string,"asker_id": string,"has_blocked_buddy": boolean,"is_read_only": boolean,"kind": Database["public"]['Enums']["ask_kind"],"online": boolean,"show_safety_tips": boolean,"status": Database["public"]['Enums']["ask_status"],"title": string
             }[]
                            },
 "get_chat_messages":
@@ -350,7 +350,7 @@ isOneToOne: false
                            },
 "get_my_join_requests":
 { Args: Record<PropertyKey, never>; Returns: {
-              "ask_id": string,"ask_status": Database["public"]['Enums']["ask_status"],"asker_first_name": string,"asker_is_verified": boolean,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"distance_km": number,"is_sharing_links": boolean,"join_request_id": string,"kind": Database["public"]['Enums']["ask_kind"],"message": string,"neighbourhood": string,"online": boolean,"spots_left": number,"starts_at": string,"status": Database["public"]['Enums']["join_request_status"],"title": string
+              "ask_id": string,"ask_status": Database["public"]['Enums']["ask_status"],"asker_first_name": string,"asker_is_verified": boolean,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"distance_km": number,"has_blocked_buddy": boolean,"is_sharing_links": boolean,"join_request_id": string,"kind": Database["public"]['Enums']["ask_kind"],"message": string,"neighbourhood": string,"online": boolean,"spots_left": number,"starts_at": string,"status": Database["public"]['Enums']["join_request_status"],"title": string
             }[]
                            },
 "get_my_profile":
