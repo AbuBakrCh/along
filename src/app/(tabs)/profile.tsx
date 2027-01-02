@@ -7,6 +7,7 @@ import { TabScreen } from '@/components/tab-screen';
 import { Body, ErrorText, Note } from '@/components/text';
 import { isVerified } from '@/profile/is-verified';
 import { useMyProfile } from '@/profile/my-profile';
+import { hasSocialLinks, SocialLinks } from '@/profile/social-links';
 import { getMyAccount } from '@/server/operations';
 import { useAction } from '@/use-action';
 
@@ -55,6 +56,12 @@ export default function Profile() {
       {verified && <Note>Phone number verified</Note>}
       {profile.bio !== '' && <Body>{profile.bio}</Body>}
       <Note>Into {profile.interests.join(', ')}</Note>
+      {hasSocialLinks(profile) && (
+        <>
+          <SocialLinks of={profile} />
+          <Note>Only people you choose to share your links with see them.</Note>
+        </>
+      )}
       <Button label="Edit profile" kind="outline" onPress={() => router.push('/edit-profile')} />
       {verified && (
         <>

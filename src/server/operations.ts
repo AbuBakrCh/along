@@ -190,9 +190,14 @@ export type MyJoinRequest = Operations['get_my_join_requests']['Returns'][number
 /** A Join Request to one of the person's own Asks. */
 export type ReceivedRequest = Operations['get_requests_to_my_asks']['Returns'][number];
 
-/** Needs a picture. Only the Asker sees the message. */
-export async function sendJoinRequest(askId: string, message: string) {
-  await server.rpc('send_join_request', { ask_id: askId, message }).throwOnError();
+/**
+ * Needs a picture. Only the Asker sees the message, and the person's Social Links if
+ * they share them.
+ */
+export async function sendJoinRequest(askId: string, message: string, sharesLinks: boolean) {
+  await server
+    .rpc('send_join_request', { ask_id: askId, message, shares_links: sharesLinks })
+    .throwOnError();
 }
 
 /** Takes back one of the person's Join Requests that is still waiting. */

@@ -2,11 +2,12 @@ import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useState } from 'react';
 import { mustGetBlueCheck } from '@/asks/describe-ask';
 import { Button } from '@/components/button';
-import { TextField } from '@/components/fields';
+import { Checkbox, TextField } from '@/components/fields';
 import { FormScreen } from '@/components/form-screen';
 import { LoadStatus } from '@/components/load-status';
 import { Body, ErrorText, Note } from '@/components/text';
 import { useMyProfile } from '@/profile/my-profile';
+import { hasSocialLinks } from '@/profile/social-links';
 import { getAsk, sendJoinRequest } from '@/server/operations';
 import { useAction } from '@/use-action';
 import { useLoaded } from '@/use-loaded';
@@ -22,12 +23,13 @@ export default function Join() {
   const loaded = useLoaded(() => getAsk(id));
   const ask = loaded.value;
   const [message, setMessage] = useState('Hi! I’d love to come along.');
+  const [sharesLinks, setSharesLinks] = useState(false);
   const { profile, reload: reloadProfile } = useMyProfile();
   const { busy, error, run } = useAction();
 
   async function send() {
     try {
-      await sendJoinRequest(id, message);
+      await sendJoinRequest(id, message, sharesLinks);
     } catch (cause) {
       // It may have been refused because they no longer have a picture, or the Ask has changed.
       await reloadProfile();
@@ -54,6 +56,13 @@ export default function Join() {
             multiline
           />
           <Note>Only {ask.asker_first_name} sees your message.</Note>
+          {hasSocialLinks(profile) && (
+            <Checkbox
+              label={`Share my Social Links with ${ask.asker_first_name}`}
+              checked={sharesLinks}
+              onChange={setSharesLinks}
+            />
+          )}
           {!profile?.picture_id ? (
             <>
               <Body>You need a picture to send a Join Request.</Body>

@@ -26,6 +26,8 @@ test('someone who creates a profile gets it back', async () => {
     bio: '',
     picture_id: null,
     phone_number: null,
+    facebook_link: null,
+    instagram_link: null,
   });
 });
 

@@ -5,6 +5,7 @@ import { LoadStatus } from '@/components/load-status';
 import { PersonPicture } from '@/components/person-picture';
 import { Body, Note } from '@/components/text';
 import { useMyProfile } from '@/profile/my-profile';
+import { SocialLinks } from '@/profile/social-links';
 import { getProfile } from '@/server/operations';
 import { useLoaded } from '@/use-loaded';
 
@@ -28,6 +29,7 @@ export default function Person() {
           {person.is_verified && <Note>Phone number verified</Note>}
           {person.bio !== '' && <Body>{person.bio}</Body>}
           <Note>Into {person.interests.join(', ')}</Note>
+          <SocialLinks of={person} />
           {person.can_open_picture && (
             <Button
               label="View full picture"

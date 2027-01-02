@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { AgeRangeField, toAge } from '@/asks/age-range-field';
 import { StartsAtField } from '@/asks/starts-at-field';
 import { Button } from '@/components/button';
-import { Chips, Field, TextField } from '@/components/fields';
+import { Checkbox, Chips, Field, TextField } from '@/components/fields';
 import { FormScreen } from '@/components/form-screen';
 import { ErrorText } from '@/components/text';
 import { useMyProfile } from '@/profile/my-profile';
 import { NeighbourhoodField } from '@/profile/profile-fields';
+import { hasSocialLinks } from '@/profile/social-links';
 import { Constants } from '@/server/database.types';
 import type { AskDetails, AskKind, AskPage, WhoPays } from '@/server/operations';
 import { categories, type Category } from '@/theme';
@@ -55,6 +56,7 @@ export function AskForm({ heading, ask, savedMeetingPoint, saveLabel, onSave }: 
   const [joinLimit, setJoinLimit] = useState<(typeof joinLimits)[number]>(
     ask?.verified_only ? 'Only people with a blue check' : 'Anyone who sees it',
   );
+  const [sharesLinks, setSharesLinks] = useState(ask?.shares_links ?? false);
 
   async function save() {
     // Only what the server can't be sent. It checks the rest.
@@ -74,6 +76,7 @@ export function AskForm({ heading, ask, savedMeetingPoint, saveLabel, onSave }: 
       oldest_age: toAge(ages.oldest),
       same_gender: genderLimit === 'Same gender as me',
       verified_only: joinLimit === 'Only people with a blue check',
+      shares_links: sharesLinks,
     });
   }
 
@@ -152,6 +155,13 @@ export function AskForm({ heading, ask, savedMeetingPoint, saveLabel, onSave }: 
       <Field label="Who can join?">
         <Chips single options={joinLimits} chosen={[joinLimit]} onPress={setJoinLimit} />
       </Field>
+      {hasSocialLinks(profile) && (
+        <Checkbox
+          label="Share my Social Links with my Buddies in this Ask"
+          checked={sharesLinks}
+          onChange={setSharesLinks}
+        />
+      )}
       {error && <ErrorText>{error}</ErrorText>}
       <Button label={saveLabel} kind="sun" disabled={busy} onPress={() => run(save)} />
       <Button label="Cancel" kind="outline" disabled={busy} onPress={() => router.back()} />

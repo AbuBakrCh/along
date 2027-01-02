@@ -33,6 +33,24 @@ export function TextField({ label, style, ...props }: TextInputProps & { label: 
   );
 }
 
+type CheckboxProps = { label: string; checked: boolean; onChange: (checked: boolean) => void };
+
+/** Something to agree to or leave. */
+export function Checkbox({ label, checked, onChange }: CheckboxProps) {
+  return (
+    <Pressable
+      role="checkbox"
+      aria-checked={checked}
+      onPress={() => onChange(!checked)}
+      style={styles.checkbox}>
+      <View style={[styles.box, checked && styles.checkedBox]}>
+        {checked && <Text style={styles.tick}>✓</Text>}
+      </View>
+      <Text style={[fieldStyles.text, styles.checkboxLabel]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 type ChipsProps<Option extends string> = {
   options: readonly Option[];
   chosen: readonly Option[];
@@ -96,6 +114,20 @@ const styles = StyleSheet.create({
   field: { gap: 6 },
   label: { fontFamily: fonts.bodySemiBold, fontSize: 15, color: colors.ink },
   multiline: { minHeight: 90, textAlignVertical: 'top' },
+  checkbox: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  box: {
+    width: 24,
+    height: 24,
+    borderWidth: 1.5,
+    borderColor: colors.fieldLine,
+    borderRadius: 6,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkedBox: { backgroundColor: colors.ink, borderColor: colors.ink },
+  tick: { fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 20, color: colors.card },
+  checkboxLabel: { flex: 1 },
   chips: { flexDirection: 'row', gap: 8 },
   wrapped: { flexWrap: 'wrap' },
   chip: {
