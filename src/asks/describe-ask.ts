@@ -1,4 +1,11 @@
-import type { AskStatus, AskSummary, JoinRequestStatus, MyAsk } from '@/server/operations';
+import type {
+  AskPage,
+  AskStatus,
+  AskSummary,
+  JoinRequestStatus,
+  MyAsk,
+  MyProfile,
+} from '@/server/operations';
 
 /** Every time in the app is Lahore's, wherever the phone is. */
 export const inLahore = { timeZone: 'Asia/Karachi' } as const;
@@ -108,6 +115,15 @@ export function describeExpiry(ask: MyAsk) {
     ? `Not in the Feed while it’s full. Its chat is open until ${expiry}.`
     : `In the Feed until ${expiry}`;
 }
+
+/** Said of a Verified-only Ask wherever it's listed for people who could join it. */
+export const blueCheckNeeded = 'Blue check needed to join';
+
+/** Whether someone has to get the blue check before they can join an Ask. */
+export const mustGetBlueCheck = (
+  ask: Pick<AskPage, 'verified_only'>,
+  profile: Pick<MyProfile, 'phone_number'> | null,
+) => ask.verified_only && !profile?.phone_number;
 
 /** An Ask's age limits. Either is null if there's none at that end. */
 type AgeLimits = { youngest_age: number | null; oldest_age: number | null };

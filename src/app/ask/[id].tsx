@@ -42,6 +42,7 @@ export default function AskPage() {
             {ask.who_pays && <Fact label="Cost" value={ask.who_pays} />}
             {ages && <Fact label="Ages" value={ages} />}
             {ask.same_gender && <Fact label="Open to" value="Same gender only" />}
+            {ask.verified_only && <Fact label="Blue check" value="Needed to join" />}
             {(value.meetingPoint || (amBuddy && !ask.online)) && (
               <Fact label="Meet at" value={value.meetingPoint ?? 'Not set yet'} />
             )}
@@ -82,6 +83,6 @@ function Fact({ label, value }: { label: string; value: string }) {
 const styles = StyleSheet.create({
   facts: { gap: 7 },
   fact: { flexDirection: 'row', gap: 16 },
-  factLabel: { width: 64, color: colors.mute },
+  factLabel: { width: 84, color: colors.mute },
   factValue: { flex: 1, fontFamily: fonts.bodySemiBold },
 });

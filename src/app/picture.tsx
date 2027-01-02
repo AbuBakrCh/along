@@ -15,11 +15,13 @@ const needs: Record<AfterPicture['next'], string> = {
   'post-ask': 'post an Ask',
   'my-asks': 'edit or renew an Ask, or to accept someone',
   join: 'send a Join Request',
+  phone: 'send a Join Request',
 };
 
 /**
  * Where someone adds, changes or removes their own picture. Someone who needs one
- * to post an Ask or send a Join Request comes here first, then goes on to the form.
+ * to post an Ask or send a Join Request comes here first, then goes on to the form, or to
+ * get the blue check if the Ask needs that too.
  * Someone who needs one for something under My Asks goes back there.
  */
 export default function Picture() {
@@ -48,6 +50,8 @@ export default function Picture() {
     if (next === 'post-ask') router.replace('/post-ask');
     else if (next === 'join' && askId)
       router.replace({ pathname: '/join/[id]', params: { id: askId } });
+    else if (next === 'phone' && askId)
+      router.replace({ pathname: '/phone', params: { askId } });
     else router.back();
   }
 

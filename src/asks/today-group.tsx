@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { describeTime, describeWhere } from '@/asks/describe-ask';
+import { blueCheckNeeded, describeTime, describeWhere } from '@/asks/describe-ask';
 import { Kite } from '@/components/kite';
 import { PersonPicture } from '@/components/person-picture';
 import { Heading, Note } from '@/components/text';
@@ -24,6 +24,7 @@ export function TodayGroup({ heading, asks }: { heading: string; asks: FeedAsk[]
             <Note>
               {describeTime(new Date(ask.starts_at))} · {describeWhere(ask)}
             </Note>
+            {ask.verified_only && <Note>{blueCheckNeeded}</Note>}
           </View>
           <PersonPicture
             firstName={ask.asker_first_name}

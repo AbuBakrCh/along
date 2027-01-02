@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useState } from 'react';
+import { mustGetBlueCheck } from '@/asks/describe-ask';
 import { Button } from '@/components/button';
 import { TextField } from '@/components/fields';
 import { FormScreen } from '@/components/form-screen';
@@ -11,8 +12,9 @@ import { useAction } from '@/use-action';
 import { useLoaded } from '@/use-loaded';
 
 /**
- * Where someone writes and sends a Join Request. It needs a picture, so ask for one
- * first. They may still have none here, if they removed it on another phone.
+ * Where someone writes and sends a Join Request. It needs a picture, and the blue check for a
+ * Verified-only Ask, so ask for those first. They may still be missing here, if they removed the
+ * picture on another phone or the Ask has just become Verified-only.
  */
 export default function Join() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -27,8 +29,9 @@ export default function Join() {
     try {
       await sendJoinRequest(id, message);
     } catch (cause) {
-      // It may have been refused because they no longer have a picture.
+      // It may have been refused because they no longer have a picture, or the Ask has changed.
       await reloadProfile();
+      await loaded.reload();
       throw cause;
     }
     // They may have gone back already, while it was sending.
@@ -51,7 +54,21 @@ export default function Join() {
             multiline
           />
           <Note>Only {ask.asker_first_name} sees your message.</Note>
-          {profile?.picture_id ? (
+          {!profile?.picture_id ? (
+            <>
+              <Body>You need a picture to send a Join Request.</Body>
+              <Button label="Add a picture" kind="sun" onPress={() => router.push('/picture')} />
+            </>
+          ) : mustGetBlueCheck(ask, profile) ? (
+            <>
+              <Body>Only people with a blue check can join this Ask.</Body>
+              <Button
+                label="Get your blue check"
+                kind="sun"
+                onPress={() => router.push('/phone')}
+              />
+            </>
+          ) : (
             <>
               {error && <ErrorText>{error}</ErrorText>}
               <Button
@@ -60,11 +77,6 @@ export default function Join() {
                 disabled={busy}
                 onPress={() => run(send)}
               />
-            </>
-          ) : (
-            <>
-              <Body>You need a picture to send a Join Request.</Body>
-              <Button label="Add a picture" kind="sun" onPress={() => router.push('/picture')} />
             </>
           )}
         </>

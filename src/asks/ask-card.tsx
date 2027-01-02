@@ -2,7 +2,13 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CategoryName } from '@/asks/category-name';
-import { describeBuddies, describeWhen, describeWhere, type AskPlace } from '@/asks/describe-ask';
+import {
+  blueCheckNeeded,
+  describeBuddies,
+  describeWhen,
+  describeWhere,
+  type AskPlace,
+} from '@/asks/describe-ask';
 import { WithBlueCheck } from '@/components/blue-check';
 import { PersonPicture } from '@/components/person-picture';
 import { Body, Note } from '@/components/text';
@@ -10,7 +16,8 @@ import type { AskSummary } from '@/server/operations';
 import { colors, fonts } from '@/theme';
 
 type AskCardProps = {
-  ask: AskSummary & AskPlace;
+  /** It only comes with whether it's a Verified-only Ask in the Feed. */
+  ask: AskSummary & AskPlace & { verified_only?: boolean };
   /** Left out under My Asks, where it's always the person themselves. */
   asker?: { firstName: string; pictureId: string | null; isVerified: boolean };
   /** Said in place of how many more Buddies it needs. */
@@ -31,6 +38,7 @@ export function AskCard({ ask, asker, spots, children }: AskCardProps) {
         <Text style={styles.title}>{ask.title}</Text>
         <Body>{describeWhen(ask)}</Body>
         <Note>{describeWhere(ask)}</Note>
+        {ask.verified_only && <Note>{blueCheckNeeded}</Note>}
         <View style={styles.bottom}>
           {asker && (
             <View style={styles.asker}>

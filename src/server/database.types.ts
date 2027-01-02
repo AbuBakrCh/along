@@ -45,14 +45,14 @@ isOneToOne: true
                   ]
                 },"asks": {
                   Row: {
-                    "ask_id": string,"asker_id": string,"buddies_needed": number,"cancelled_at": string | null,"category": Database["public"]['Enums']["category"],"chat_opened_at": string | null,"closed_at": string | null,"details": string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string | null,"oldest_age": number | null,"online": boolean,"posted_at": string,"renewed_at": string | null,"same_gender": boolean,"starts_at": string | null,"title": string,"who_pays": Database["public"]['Enums']["who_pays"] | null,"youngest_age": number | null
+                    "ask_id": string,"asker_id": string,"buddies_needed": number,"cancelled_at": string | null,"category": Database["public"]['Enums']["category"],"chat_opened_at": string | null,"closed_at": string | null,"details": string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string | null,"oldest_age": number | null,"online": boolean,"posted_at": string,"renewed_at": string | null,"same_gender": boolean,"starts_at": string | null,"title": string,"verified_only": boolean,"who_pays": Database["public"]['Enums']["who_pays"] | null,"youngest_age": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "ask_id"?: string,"asker_id": string,"buddies_needed": number,"cancelled_at"?: string | null,"category": Database["public"]['Enums']["category"],"chat_opened_at"?: string | null,"closed_at"?: string | null,"details"?: string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood"?: string | null,"oldest_age"?: number | null,"online": boolean,"posted_at"?: string,"renewed_at"?: string | null,"same_gender"?: boolean,"starts_at"?: string | null,"title": string,"who_pays"?: Database["public"]['Enums']["who_pays"] | null,"youngest_age"?: number | null
+                    "ask_id"?: string,"asker_id": string,"buddies_needed": number,"cancelled_at"?: string | null,"category": Database["public"]['Enums']["category"],"chat_opened_at"?: string | null,"closed_at"?: string | null,"details"?: string,"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood"?: string | null,"oldest_age"?: number | null,"online": boolean,"posted_at"?: string,"renewed_at"?: string | null,"same_gender"?: boolean,"starts_at"?: string | null,"title": string,"verified_only"?: boolean,"who_pays"?: Database["public"]['Enums']["who_pays"] | null,"youngest_age"?: number | null
                   }
                   Update: {
-                    "ask_id"?: string,"asker_id"?: string,"buddies_needed"?: number,"cancelled_at"?: string | null,"category"?: Database["public"]['Enums']["category"],"chat_opened_at"?: string | null,"closed_at"?: string | null,"details"?: string,"kind"?: Database["public"]['Enums']["ask_kind"],"neighbourhood"?: string | null,"oldest_age"?: number | null,"online"?: boolean,"posted_at"?: string,"renewed_at"?: string | null,"same_gender"?: boolean,"starts_at"?: string | null,"title"?: string,"who_pays"?: Database["public"]['Enums']["who_pays"] | null,"youngest_age"?: number | null
+                    "ask_id"?: string,"asker_id"?: string,"buddies_needed"?: number,"cancelled_at"?: string | null,"category"?: Database["public"]['Enums']["category"],"chat_opened_at"?: string | null,"closed_at"?: string | null,"details"?: string,"kind"?: Database["public"]['Enums']["ask_kind"],"neighbourhood"?: string | null,"oldest_age"?: number | null,"online"?: boolean,"posted_at"?: string,"renewed_at"?: string | null,"same_gender"?: boolean,"starts_at"?: string | null,"title"?: string,"verified_only"?: boolean,"who_pays"?: Database["public"]['Enums']["who_pays"] | null,"youngest_age"?: number | null
                   }
                   Relationships: [
                     {
@@ -263,7 +263,7 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "edit_ask":
-{ Args: { "ask_id": string,"buddies_needed"?: number,"category": Database["public"]['Enums']["category"],"details"?: string,"kind": Database["public"]['Enums']["ask_kind"],"meeting_point"?: string,"neighbourhood"?: string,"oldest_age"?: number,"online": boolean,"same_gender"?: boolean,"starts_at"?: string,"title": string,"who_pays"?: Database["public"]['Enums']["who_pays"],"youngest_age"?: number }; Returns: undefined
+{ Args: { "ask_id": string,"buddies_needed"?: number,"category": Database["public"]['Enums']["category"],"details"?: string,"kind": Database["public"]['Enums']["ask_kind"],"meeting_point"?: string,"neighbourhood"?: string,"oldest_age"?: number,"online": boolean,"same_gender"?: boolean,"starts_at"?: string,"title": string,"verified_only"?: boolean,"who_pays"?: Database["public"]['Enums']["who_pays"],"youngest_age"?: number }; Returns: undefined
                            },
 "fail_phone_code":
 { Args: { "person_id": string }; Returns: undefined
@@ -273,7 +273,7 @@ isOneToOne: false
                            },
 "get_ask":
 { Args: { "ask_id": string }; Returns: {
-              "ask_id": string,"asker_age": number,"asker_first_name": string,"asker_id": string,"asker_is_verified": boolean,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"details": string,"distance_km": number,"has_chat": boolean,"join_request_status": Database["public"]['Enums']["join_request_status"],"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"oldest_age": number,"online": boolean,"same_gender": boolean,"spots_left": number,"starts_at": string,"status": Database["public"]['Enums']["ask_status"],"title": string,"who_pays": Database["public"]['Enums']["who_pays"],"youngest_age": number
+              "ask_id": string,"asker_age": number,"asker_first_name": string,"asker_id": string,"asker_is_verified": boolean,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"details": string,"distance_km": number,"has_chat": boolean,"join_request_status": Database["public"]['Enums']["join_request_status"],"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"oldest_age": number,"online": boolean,"same_gender": boolean,"spots_left": number,"starts_at": string,"status": Database["public"]['Enums']["ask_status"],"title": string,"verified_only": boolean,"who_pays": Database["public"]['Enums']["who_pays"],"youngest_age": number
             }[]
                            },
 "get_chat":
@@ -293,7 +293,7 @@ isOneToOne: false
                            },
 "get_feed":
 { Args: { "after"?: string,"dates"?: Database["public"]['Enums']["feed_dates"],"only_category"?: Database["public"]['Enums']["category"],"page_size"?: number,"within_km"?: number }; Returns: {
-              "ask_id": string,"asker_first_name": string,"asker_is_verified": boolean,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"distance_km": number,"feed_position": string,"group_heading": string,"join_request_status": Database["public"]['Enums']["join_request_status"],"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"spots_left": number,"starts_at": string,"title": string
+              "ask_id": string,"asker_first_name": string,"asker_is_verified": boolean,"asker_picture_id": string,"buddies_needed": number,"category": Database["public"]['Enums']["category"],"distance_km": number,"feed_position": string,"group_heading": string,"join_request_status": Database["public"]['Enums']["join_request_status"],"kind": Database["public"]['Enums']["ask_kind"],"neighbourhood": string,"online": boolean,"spots_left": number,"starts_at": string,"title": string,"verified_only": boolean
             }[]
                            },
 "get_meeting_point":
@@ -349,7 +349,7 @@ isOneToOne: false
 { Args: { "ask_id": string,"up_to": number }; Returns: undefined
                            },
 "post_ask":
-{ Args: { "buddies_needed"?: number,"category": Database["public"]['Enums']["category"],"details"?: string,"kind": Database["public"]['Enums']["ask_kind"],"meeting_point"?: string,"neighbourhood"?: string,"oldest_age"?: number,"online": boolean,"same_gender"?: boolean,"starts_at"?: string,"title": string,"who_pays"?: Database["public"]['Enums']["who_pays"],"youngest_age"?: number }; Returns: string
+{ Args: { "buddies_needed"?: number,"category": Database["public"]['Enums']["category"],"details"?: string,"kind": Database["public"]['Enums']["ask_kind"],"meeting_point"?: string,"neighbourhood"?: string,"oldest_age"?: number,"online": boolean,"same_gender"?: boolean,"starts_at"?: string,"title": string,"verified_only"?: boolean,"who_pays"?: Database["public"]['Enums']["who_pays"],"youngest_age"?: number }; Returns: string
                            },
 "remove_buddy":
 { Args: { "join_request_id": string }; Returns: undefined

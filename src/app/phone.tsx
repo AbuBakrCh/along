@@ -1,4 +1,4 @@
-import { router, useNavigation } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useState } from 'react';
 import { Button } from '@/components/button';
 import { TextField } from '@/components/fields';
@@ -13,9 +13,14 @@ import {
 } from '@/server/operations';
 import { useAction } from '@/use-action';
 
-/** Where someone confirms their phone number to get the blue check, or changes it. */
+/**
+ * Where someone confirms their phone number to get the blue check, or changes it. Someone who
+ * needs it to join an Ask comes here first, then goes on to their Join Request.
+ */
 export default function Phone() {
   const navigation = useNavigation();
+  // The Verified-only Ask they want to join, if that's why they're here.
+  const { askId } = useLocalSearchParams<{ askId?: string }>();
   const { profile, reload } = useMyProfile();
   const { busy, error, run } = useAction();
   const [number, setNumber] = useState('');
@@ -44,12 +49,15 @@ export default function Phone() {
       await reload();
     }
     // They may have gone back already, while it was checking.
-    if (navigation.isFocused()) router.back();
+    if (!navigation.isFocused()) return;
+    if (askId) router.replace({ pathname: '/join/[id]', params: { id: askId } });
+    else router.back();
   }
 
   if (!sentBy) {
     return (
       <FormScreen title={profile?.phone_number ? 'Change phone number' : 'Get your blue check'}>
+        {askId && <Body>Only people with a blue check can join this Ask.</Body>}
         <Body>We’ll send a code to your WhatsApp. Nobody else sees your number.</Body>
         <Note>
           The blue check shows that you confirmed a phone number. It doesn’t prove who you are.

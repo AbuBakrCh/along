@@ -16,6 +16,7 @@ import { useAction } from '@/use-action';
 const buddyNumbers = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
 const places = ['In person', 'Online'] as const;
 const genderLimits = ['Anyone', 'Same gender as me'] as const;
+const joinLimits = ['Anyone who sees it', 'Only people with a blue check'] as const;
 
 type AskFormProps = {
   heading: string;
@@ -51,6 +52,9 @@ export function AskForm({ heading, ask, savedMeetingPoint, saveLabel, onSave }: 
   const [genderLimit, setGenderLimit] = useState<(typeof genderLimits)[number]>(
     ask?.same_gender ? 'Same gender as me' : 'Anyone',
   );
+  const [joinLimit, setJoinLimit] = useState<(typeof joinLimits)[number]>(
+    ask?.verified_only ? 'Only people with a blue check' : 'Anyone who sees it',
+  );
 
   async function save() {
     // Only what the server can't be sent. It checks the rest.
@@ -69,6 +73,7 @@ export function AskForm({ heading, ask, savedMeetingPoint, saveLabel, onSave }: 
       youngest_age: toAge(ages.youngest),
       oldest_age: toAge(ages.oldest),
       same_gender: genderLimit === 'Same gender as me',
+      verified_only: joinLimit === 'Only people with a blue check',
     });
   }
 
@@ -143,6 +148,9 @@ export function AskForm({ heading, ask, savedMeetingPoint, saveLabel, onSave }: 
           chosen={[genderLimit]}
           onPress={setGenderLimit}
         />
+      </Field>
+      <Field label="Who can join?">
+        <Chips single options={joinLimits} chosen={[joinLimit]} onPress={setJoinLimit} />
       </Field>
       {error && <ErrorText>{error}</ErrorText>}
       <Button label={saveLabel} kind="sun" disabled={busy} onPress={() => run(save)} />
