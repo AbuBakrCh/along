@@ -26,7 +26,10 @@ as $$
 $$;
 
 -- As before, but if they're already blocked, neither hears that a chat has changed. That would tell this
--- person that the other is still on Along, or the other that they've been blocked too.
+-- person that the other is still on Along, or the other that they've been blocked too. Blocks someone,
+-- given their id. Any place either has in the other's Asks ends, for good. Blocking them again changes
+-- nothing. The app shows these messages to people as they are. Nothing says so if they aren't on Along, as
+-- someone who has blocked this person has to look the same.
 create or replace function public.block_person(person_id uuid)
 returns void
 language plpgsql security definer set search_path = ''
@@ -78,9 +81,31 @@ begin
 end
 $$;
 
+-- As before. Undoes the signed-in person's own block. If there was none, nothing says so. If the other person
+-- has blocked them too, they still don't see each other, but the other may now be warned about any Ask both
+-- are Buddies in. They hear of it just as if this person had joined it, so that it looks the same.
+create or replace function public.unblock_person(person_id uuid)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me uuid := (select auth.uid());
+  other uuid := unblock_person.person_id;
+begin
+  delete from public.blocks b where b.blocker_id = me and b.blocked_id = other;
+  if not found then return; end if;
+
+  perform rules.tell_chat_changed(mine.ask_id, other)
+  from rules.buddies mine
+  join rules.buddies theirs on theirs.ask_id = mine.ask_id and theirs.person_id = other
+  join rules.blocks_to_show k on k.blocker_id = other and k.blocked_id = me
+  where mine.person_id = me;
+end
+$$;
+
 -- Whether to warn the signed-in person about an Ask: while they and someone they've blocked are both
--- current Buddies in it. An exception to rules.are_blocked, as it gives something about someone blocked, so
--- it mustn't say who. Goes only by their own blocks, so that whoever they've blocked gets nothing.
+-- current Buddies in it, if rules.blocks_to_show lets them be told. An exception to rules.are_blocked, as it
+-- gives something about someone blocked, so it mustn't say who.
 create function rules.has_blocked_buddy(ask_id uuid)
 returns boolean
 language sql stable set search_path = ''

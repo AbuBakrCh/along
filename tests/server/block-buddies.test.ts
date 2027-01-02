@@ -53,6 +53,7 @@ async function everythingFor(person: Person, askId: string) {
   const { feed_position, ...listed } = (await inFeed(person, askId)) ?? {};
   return {
     page: (await person.rpc('get_ask', { ask_id: askId }).single().throwOnError()).data,
+    meetingPoint: await meetingPointFor(person, askId),
     chat: await chatFor(person, askId),
     people: await peopleIn(person, askId),
     texts: await textsFor(person, askId),
@@ -411,13 +412,36 @@ test('if each has blocked the other, whoever was second hears nothing that says 
   bilals!.length = 0;
   await leave(hina, askId).throwOnError();
   await hears(bilals, askId);
-  await becomeBuddy(hina, askId, ayesha);
-  await aMoment();
-  hinas!.length = 0;
+});
+
+test('undoing the first of two blocks looks to the other person as if they had just joined', async () => {
+  const { bilal, hina, askId } = await askWithTwoBuddies();
+  await block(bilal, hina).throwOnError();
+  await block(hina, bilal).throwOnError();
+  const hinas = await hearChanges(hina, hina.id);
 
   await unblock(bilal, hina).throwOnError();
+
+  await hears(hinas, askId);
+  expect(await warningsFor(hina, askId)).toEqual(warned);
+
   await leave(bilal, askId).throwOnError();
   await hears(hinas, askId);
+  expect(await warningsFor(hina, askId)).toEqual(notWarned);
+});
+
+test('unblocking says nothing to someone who hasn’t blocked the other person', async () => {
+  const { bilal, hina, askId } = await askWithTwoBuddies();
+  await block(bilal, hina).throwOnError();
+  const hinas = await hearChanges(hina, hina.id);
+
+  await unblock(bilal, hina).throwOnError();
+  // Nor does undoing a block that isn't there.
+  await unblock(bilal, hina).throwOnError();
+  await aMoment();
+
+  expect(hinas).toEqual([]);
+  expect(await warningsFor(hina, askId)).toEqual(notWarned);
 });
 
 test('the warning stays once an Ask is closed or has started, but not if it’s cancelled', async () => {
