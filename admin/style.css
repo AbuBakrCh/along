@@ -81,3 +81,51 @@ button:disabled {
   border-radius: 8px;
   background: #fff3cf;
 }
+form.action,
+.found {
+  margin: 16px 0;
+  padding: 4px 16px 16px;
+  border: 1.5px solid #d9e1ec;
+  border-radius: 12px;
+}
+.warning {
+  font-weight: 600;
+}
+label {
+  display: block;
+  margin: 12px 0;
+  font-weight: 600;
+}
+label small {
+  display: block;
+  color: #5b6681;
+  font-weight: 400;
+}
+input,
+select,
+textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 4px;
+  padding: 9px 12px;
+  border: 1.5px solid #b9c5d6;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+.find {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.find label {
+  flex: 1;
+  margin: 0;
+}
+.past {
+  margin: 10px 0;
+  padding-left: 12px;
+  border-left: 3px solid #d9e1ec;
+}

@@ -68,6 +68,9 @@ function Screens() {
       <Stack.Protected guard={access === 'no-profile'}>
         <Stack.Screen name="create-profile" />
       </Stack.Protected>
+      <Stack.Protected guard={access === 'restricted'}>
+        <Stack.Screen name="no-access" />
+      </Stack.Protected>
       <Stack.Protected guard={access === 'unknown'}>
         <Stack.Screen name="could-not-load" />
       </Stack.Protected>

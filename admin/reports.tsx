@@ -1,51 +1,43 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { describeAges, describeMoment, describeWhen } from '@/asks/describe-ask';
+import { ActionForm, typed } from './action-form';
 import {
   dismissReport,
   getOpenReports,
   getPicture,
   getRemovedAsks,
+  getRestrictedPeople,
   removeAsk,
   restoreAsk,
   type DescribedAsk,
   type Report,
 } from './operations';
+import { FindPerson, PersonOnRequest, Restriction } from './person';
 import { useAction } from '@/use-action';
 
 const load = async () => {
-  const [open, removed] = await Promise.all([getOpenReports(), getRemovedAsks()]);
-  return { open, removed };
+  const [open, removed, restricted] = await Promise.all([
+    getOpenReports(),
+    getRemovedAsks(),
+    getRestrictedPeople(),
+  ]);
+  return { open, removed, restricted };
 };
 
-/** Every open report, oldest first, and the Asks that have been removed. */
+/** Every open report, oldest first, anyone an admin looks for, and whoever and whatever is kept out. */
 export function Reports() {
   const [value, setValue] = useState<Awaited<ReturnType<typeof load>>>();
   const { busy, error, run } = useAction();
-  const reload = async () => setValue(await load());
+  const reload = () => run(async () => setValue(await load()));
 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- only once
-  useEffect(() => void run(reload), []);
+  useEffect(() => void reload(), []);
 
-  /** Does something, then looks everything up again, even if it failed: another admin may have been first. */
-  const change = (action: () => Promise<void>) =>
-    run(async () => {
-      try {
-        await action();
-      } finally {
-        await reload();
-      }
-    });
-
-  const confirmRemove = (askId: string) => {
-    if (window.confirm('Remove this Ask? It ends for everyone in it. You can restore it.')) {
-      change(() => removeAsk(askId));
-    }
-  };
-
+  const people = { loaded: value, onChange: reload };
   return (
     <>
       <p>
-        <button disabled={busy} onClick={() => run(reload)}>
+        <button disabled={busy} onClick={reload}>
           Refresh
         </button>
       </p>
@@ -53,47 +45,113 @@ export function Reports() {
       {!value && !error && <p>Loading…</p>}
       {value && (
         <>
+          <FindPerson {...people} />
           <h2>Open reports ({value.open.length})</h2>
           {value.open.length === 0 && <p>Nothing to review.</p>}
           {value.open.map((report) => (
             <ReportCard key={report.report_id} report={report}>
-              <button disabled={busy} onClick={() => change(() => dismissReport(report.report_id))}>
-                Dismiss report
-              </button>
-              {report.ask_state && (
-                <>
-                  {report.ask_state !== 'Visible' && (
-                    <button disabled={busy} onClick={() => change(() => restoreAsk(report.ask_id))}>
-                      {report.ask_state === 'Hidden' ? 'Show Ask again' : 'Restore Ask'}
-                    </button>
-                  )}
-                  {report.ask_state !== 'Removed' && (
-                    <button
-                      className="danger"
-                      disabled={busy}
-                      onClick={() => confirmRemove(report.ask_id)}>
-                      Remove Ask
-                    </button>
-                  )}
-                </>
-              )}
+              <AskActions
+                askId={report.ask_id}
+                state={report.ask_state}
+                reportId={report.report_id}
+                onChange={reload}
+              />
+              <PersonOnRequest
+                label={`See or act on ${report.author.first_name}`}
+                idOrEmail={report.author_id}
+                reportId={report.report_id}
+                {...people}
+              />
             </ReportCard>
+          ))}
+          <h2>Suspended and banned people ({value.restricted.length})</h2>
+          {value.restricted.map((person) => (
+            <article key={person.person_id}>
+              <p>
+                <b>{person.first_name ?? (person.email ? 'No profile' : 'Deleted account')}</b>{' '}
+                {person.email}
+              </p>
+              <Restriction of={person} />
+              <PersonOnRequest label="See or act on them" idOrEmail={person.person_id} {...people} />
+            </article>
           ))}
           <h2>Removed Asks ({value.removed.length})</h2>
           {value.removed.map(({ ask, ask_id, removed_at }) => (
             <article key={ask_id}>
               <p>Removed {describeMoment(new Date(removed_at))}</p>
               <Ask ask={ask} />
-              <p className="actions">
-                <button disabled={busy} onClick={() => change(() => restoreAsk(ask_id))}>
-                  Restore Ask
-                </button>
-              </p>
+              <AskActions askId={ask_id} state="Removed" onChange={reload} />
             </article>
           ))}
         </>
       )}
     </>
+  );
+}
+
+type Form = 'dismiss' | 'remove' | 'restore';
+
+type AskActionsProps = {
+  askId: string;
+  /** Null if the Ask is deleted, or there's none. */
+  state: Report['ask_state'] | null;
+  /** The report it's under, if any. */
+  reportId?: string;
+  /** Looks everything up again. */
+  onChange: () => void;
+};
+
+/** What can be done about an Ask, or the report it's under. */
+function AskActions({ askId, state, reportId, onChange }: AskActionsProps) {
+  const [form, setForm] = useState<Form>();
+  // Even if they gave up, as it may have failed because another admin was first.
+  const onClose = () => {
+    setForm(undefined);
+    onChange();
+  };
+  const restoreLabel = state === 'Hidden' ? 'Show Ask again' : 'Restore Ask';
+
+  if (form === 'dismiss' && reportId) {
+    return (
+      <ActionForm
+        label="Dismiss report"
+        onDo={(fields) => dismissReport(reportId, typed(fields, 'reason'))}
+        onClose={onClose}
+      />
+    );
+  }
+  if (form === 'remove') {
+    return (
+      <ActionForm
+        label="Remove Ask"
+        warning="It ends for everyone in it, and every report of it is closed. You can restore it."
+        onDo={(fields) => removeAsk(askId, typed(fields, 'reason'))}
+        onClose={onClose}
+      />
+    );
+  }
+  if (form === 'restore') {
+    return (
+      <ActionForm
+        label={restoreLabel}
+        warning="Every report of it is closed."
+        onDo={(fields) => restoreAsk(askId, typed(fields, 'reason'))}
+        onClose={onClose}
+      />
+    );
+  }
+  return (
+    <p className="actions">
+      {reportId && <button onClick={() => setForm('dismiss')}>Dismiss report</button>}
+      {state && state !== 'Visible' && (
+        <button onClick={() => setForm('restore')}>{restoreLabel}</button>
+      )}
+      {state && state !== 'Removed' && (
+        <button className="danger" onClick={() => setForm('remove')}>
+          Remove Ask
+        </button>
+      )}
+    </p>
   );
 }
 
@@ -173,7 +231,7 @@ function ReportCard({ report, children }: { report: Report; children: ReactNode 
           </div>
         </div>
       </section>
-      <p className="actions">{children}</p>
+      {children}
     </article>
   );
 }

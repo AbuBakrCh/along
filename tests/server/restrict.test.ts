@@ -9,8 +9,10 @@ import {
   suspend,
 } from './support/access';
 import { inFeed, postAsk, underMyAsks } from './support/asks';
-import { textsFor, say } from './support/chats';
-import { accept, askToJoin, becomeBuddy, receivedBy, sentBy, tryToJoin } from './support/join-requests';
+import { chatFor, peopleIn, say, textsFor } from './support/chats';
+import {
+  accept, askToJoin, becomeBuddy, receivedBy, remove, sentBy, tryToJoin,
+} from './support/join-requests';
 import { personWithProfile, signedInPerson } from './support/people';
 import { personWithPicture } from './support/pictures';
 import { admin, dismiss, openReportsAbout, removeAsk, reportAsk, reportProfile, restoreAsk } from './support/reports';
@@ -48,16 +50,13 @@ test('a suspended person is refused at once, told why and until when, and let ba
   expect(await accessOf(ayesha)).toMatchObject({ state: 'Allowed', reason: null });
 });
 
-test('a ban has no end, and lifting it or a suspension gives back what they had', async () => {
+test('a ban has no end, and lifting it or a suspension gives back their own Asks and chats', async () => {
   const ayesha = await personWithPicture();
   const bilal = await personWithPicture();
-  const hina = await personWithPicture();
   const founder = await admin();
   const ayeshas = await postAsk(ayesha);
   await becomeBuddy(bilal, ayeshas, ayesha);
   await say(ayesha, ayeshas, 'Court 2');
-  const hinas = await postAsk(hina);
-  await becomeBuddy(ayesha, hinas, hina);
 
   for (const restrict of [suspend, ban]) {
     await restrict(founder, ayesha).throwOnError();
@@ -73,8 +72,57 @@ test('a ban has no end, and lifting it or a suspension gives back what they had'
     expect(await accessOf(ayesha)).toMatchObject({ state: 'Allowed' });
     expect(await underMyAsks(ayesha, ayeshas)).toMatchObject({ status: 'Active' });
     expect(await textsFor(ayesha, ayeshas)).toEqual(['Court 2']);
-    expect(await sentBy(ayesha)).toMatchObject([{ ask_id: hinas, status: 'Accepted' }]);
   }
+});
+
+test('a suspension keeps someone’s places in other people’s Asks, but a ban ends them for good', async () => {
+  const ayesha = await personWithPicture();
+  const bilal = await personWithPicture();
+  const hina = await personWithPicture();
+  const founder = await admin();
+  const joined = await postAsk(hina, { buddies_needed: 2 });
+  const joinRequest = await becomeBuddy(ayesha, joined, hina);
+  await becomeBuddy(bilal, joined, hina);
+  const waiting = await askToJoin(ayesha, await postAsk(hina));
+
+  await suspend(founder, ayesha).throwOnError();
+  expect(await peopleIn(bilal, joined)).toHaveLength(3);
+  await lift(founder, ayesha).throwOnError();
+  expect(await chatFor(ayesha, joined)).not.toBeNull();
+
+  await ban(founder, ayesha).throwOnError();
+  // As if they had left, which says nothing of the ban.
+  expect(await peopleIn(bilal, joined)).toHaveLength(2);
+  expect(await underMyAsks(hina, joined)).toMatchObject({ spots_left: 1 });
+  expect((await remove(hina, joinRequest)).error?.message).toBe(
+    'They’ve already left this Ask.',
+  );
+  expect((await accept(hina, waiting)).error?.message).toBe('This Join Request was withdrawn.');
+
+  await lift(founder, ayesha).throwOnError();
+  expect(await chatFor(ayesha, joined)).toBeNull();
+  expect((await sentBy(ayesha)).map(({ status }) => status).sort()).toEqual(['Left', 'Withdrawn']);
+  await becomeBuddy(ayesha, joined, hina);
+});
+
+test('a ban leaves someone in the chats of One-off Asks that are over', async () => {
+  await setClock('2027-03-01T12:00:00Z');
+  const ayesha = await personWithPicture();
+  const hina = await personWithPicture();
+  const founder = await admin();
+  const over = await postAsk(hina, { kind: 'One-off', starts_at: '2027-03-02T12:00:00Z' });
+  const recent = await postAsk(hina, { kind: 'One-off', starts_at: '2027-03-04T12:00:00Z' });
+  const expired = await postAsk(hina, { kind: 'Ongoing', starts_at: undefined });
+  for (const askId of [over, recent, expired]) await becomeBuddy(ayesha, askId, hina);
+  // 7 days after it started, when its chat becomes read-only. The Ongoing one can still be renewed.
+  await setClock('2027-03-09T12:00:00Z');
+
+  await ban(founder, ayesha).throwOnError();
+  await lift(founder, ayesha).throwOnError();
+
+  expect(await chatFor(ayesha, over)).not.toBeNull();
+  expect(await chatFor(ayesha, recent)).toBeNull();
+  expect(await chatFor(ayesha, expired)).toBeNull();
 });
 
 test('someone’s Asks leave the Feed while they’re suspended or banned, and take nobody new', async () => {

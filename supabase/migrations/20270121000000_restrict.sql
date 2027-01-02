@@ -552,7 +552,8 @@ end
 $$;
 grant execute on function public.admin_suspend_person to authenticated;
 
--- Keeps someone out until an admin lifts it. They're shown the reason here too.
+-- Keeps someone out until an admin lifts it, and ends their places in other people's Asks for good. They're
+-- shown the reason here too.
 create function public.admin_ban_person(
   person_id uuid,
   reason text,

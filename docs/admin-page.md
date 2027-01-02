@@ -1,6 +1,6 @@
 # The admin page
 
-A private web page for reviewing reports. It lists open reports, oldest first, with a copy of what was reported, and marks any that have waited more than 24 hours. From it, an admin can dismiss a report, and remove or restore an Ask.
+A private web page for reviewing reports. It lists open reports, oldest first, with a copy of what was reported, and marks any that have waited more than 24 hours. From it, an admin can dismiss a report, remove or restore an Ask, and suspend, ban or let back in a person, found from a report or by their email address or id. They can also correct someone's gender or date of birth. Each time, it asks why.
 
 The page itself holds nothing secret: anyone who finds its address sees only a sign-in button. The server refuses every operation for admins to anyone who isn't one.
 
@@ -60,5 +60,9 @@ Not done yet. It needs the live Supabase project and real Google sign-in, which 
 ## Suspending and banning
 
 Someone suspended or banned is refused everything except `get_my_access`, which tells them which it is, the reason the admin gave and when it ends. So the reason must never say who reported them: there's a private note for that. `supabase/migrations/20270121000000_restrict.sql` has the gates that refuse them, and says what each covers.
+
+The app then shows them only that, on `src/app/no-access.tsx`. It finds out when the server tells it or refuses it anything, and when it's opened.
+
+Suspending someone leaves their places in other people's Asks. Banning them ends those, so that nobody expects to meet them, as if they had left: nobody is told that they're banned. Lifting the ban doesn't give the places back.
 
 Deleting their account doesn't help them. The server keeps a mark of each Google or Apple account and phone number they had, for as long as the suspension or ban lasts. It recognises the same one again, but can't be read back. The secret it's made with is in the same database, so keep database backups as private as the database.

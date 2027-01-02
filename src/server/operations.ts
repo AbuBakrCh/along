@@ -28,7 +28,17 @@ export async function getMyProfile(): Promise<MyProfile | null> {
   return data;
 }
 
-/** Gender and date of birth can't be changed afterwards. */
+/** Why someone can't use Along, and until when, which is null for a ban. */
+export type Restriction = { state: 'Suspended' | 'Banned'; reason: string; ends_at: string | null };
+
+/** Null unless the person is suspended or banned. Then the server refuses everything but this. */
+export async function getMyRestriction(): Promise<Restriction | null> {
+  const { data } = await server.rpc('get_my_access').single().throwOnError();
+  const { state, reason, ends_at } = data;
+  return state === 'Allowed' ? null : { state, reason, ends_at };
+}
+
+/** Gender and date of birth can't be changed afterwards, except by an admin. */
 export async function createMyProfile(details: Operations['create_my_profile']['Args']) {
   await server.rpc('create_my_profile', details).throwOnError();
 }
@@ -382,11 +392,15 @@ export async function dismissSafetyTips() {
 const reopenAfter = 5_000;
 
 /**
- * Listens for changes to any of the person's chats, until the function it gives is called. Says
- * which Ask's chat changed, or nothing each time it's ready to hear, as any could have changed
- * before.
+ * Listens for changes to any of the person's chats, and to whether they may use Along, until the
+ * function it gives is called. Says which Ask's chat changed, or nothing each time it's ready to
+ * hear, as any could have changed before.
  */
-export function listenForChatChanges(personId: string, onChange: (askId?: string) => void) {
+export function listenForChanges(
+  personId: string,
+  onChatChange: (askId?: string) => void,
+  onAccessChange: () => void,
+) {
   let stop = () => {};
   let stopped = false;
 
@@ -401,9 +415,10 @@ export function listenForChatChanges(personId: string, onChange: (askId?: string
     });
     stop = () => void server.removeChannel(channel);
     channel
-      .on('broadcast', { event: 'chat-changed' }, ({ payload }) => onChange(payload.ask_id))
+      .on('broadcast', { event: 'chat-changed' }, ({ payload }) => onChatChange(payload.ask_id))
+      .on('broadcast', { event: 'access-changed' }, onAccessChange)
       .on('system', {}, ({ status }: RealtimeSystemPayload) => {
-        if (status === 'ok') onChange();
+        if (status === 'ok') onChatChange();
         // It couldn't get ready in time. Closing the channel opens it again below.
         else server.removeChannel(channel);
       })

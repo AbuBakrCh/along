@@ -115,8 +115,36 @@ begin
 end
 $$;
 
+-- Someone's account, and any other that what's kept of them keeps out too: if they've come back.
+create function rules.accounts_of(person_id uuid)
+returns setof uuid
+language sql stable set search_path = ''
+as $$
+  select accounts_of.person_id
+  union
+  select i.user_id from auth.identities i
+  join public.identity_marks m on m.mark = rules.mark(i.provider, i.provider_id)
+  where m.person_id = accounts_of.person_id;
+$$;
+
+-- Ends someone's places in other people's Asks, as if they had left, and withdraws their waiting Join
+-- Requests, so that nobody expects to meet them. For good: nothing gives these back. Leaves them in One-off
+-- Asks whose chat is read-only, as those are over. An Ongoing one can be renewed, and a removed one restored.
+create function rules.end_places(person_id uuid)
+returns void
+language sql set search_path = ''
+as $$
+  update public.join_requests r set
+    status = case r.status when 'Accepted' then 'Left' else 'Withdrawn' end::public.join_request_status,
+    ended_at = case r.status when 'Accepted' then outside.now() end
+  from public.asks a
+  where a.ask_id = r.ask_id and r.requester_id = end_places.person_id
+    and r.status in ('Accepted', 'Waiting') and a.cancelled_at is null
+    and not (a.kind = 'One-off' and rules.chat_is_read_only(a));
+$$;
+
 -- As before, but also for someone who has deleted their account, if anything is kept of it. Keeps marks of
--- everything they have now.
+-- everything they have now. A ban also ends their places in other people's Asks; a suspension doesn't.
 create or replace function rules.restrict_person(
   person_id uuid,
   action public.admin_action,
@@ -176,12 +204,16 @@ begin
   ) then
     raise exception 'Admins can’t be suspended or banned. They have to stop being an admin first.';
   end if;
-  perform rules.tell_access_changed(restrict_person.person_id);
+  perform rules.tell_access_changed(o.id) from rules.accounts_of(restrict_person.person_id) o (id);
+  -- Once they're banned, so that they aren't told of each chat they lose.
+  if restrict_person.ends_at is null then
+    perform rules.end_places(o.id) from rules.accounts_of(restrict_person.person_id) o (id);
+  end if;
 end
 $$;
 
--- Ends someone's suspension or ban, and so gives back everything they had. Theirs may be from an account
--- that they have since deleted.
+-- Ends someone's suspension or ban, and so gives back everything they had, except the places that a ban
+-- ended. Theirs may be from an account that they have since deleted.
 create or replace function public.admin_lift_restriction(person_id uuid, reason text)
 returns void
 language plpgsql security definer set search_path = ''

@@ -38,6 +38,10 @@ export function describeMoment(moment: Date) {
   return `${day}, ${describeTime(moment)}`;
 }
 
+/** A moment that may be months away, or ago, such as "8 January 2027, 7:00 pm". */
+export const describeDateAndTime = (moment: Date) =>
+  `${moment.toLocaleDateString('en-GB', { ...inLahore, dateStyle: 'long' })}, ${describeTime(moment)}`;
+
 export const describeWhen = (ask: Pick<AskSummary, 'kind' | 'starts_at'>) =>
   ask.kind === 'Ongoing' ? 'Ongoing' : describeMoment(new Date(ask.starts_at));
 

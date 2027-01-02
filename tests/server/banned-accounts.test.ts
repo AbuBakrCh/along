@@ -11,7 +11,11 @@ import {
   signedInWith,
   suspend,
 } from './support/access';
+import { postAsk } from './support/asks';
+import { accessChanged, hearChanges, hears, peopleIn } from './support/chats';
+import { becomeBuddy } from './support/join-requests';
 import { deleteAccount, personWithProfile, profileDetails } from './support/people';
+import { personWithPicture } from './support/pictures';
 import { admin, dismiss, openReportsAbout, reportProfile } from './support/reports';
 
 test.each(['google', 'apple'] as const)(
@@ -64,6 +68,28 @@ test('deleting an account doesn’t end a suspension early, but it still ends', 
   await deleteAccount(ayesha);
 
   expect(await accessOf(await signedInWith(account))).toMatchObject({ state: 'Suspended', ends_at });
+});
+
+test('banning someone who deleted their account and came back ends the places they have now', async () => {
+  const account = newAccount();
+  const ayesha = await signedInWith(account);
+  await ayesha.rpc('create_my_profile', profileDetails()).throwOnError();
+  const founder = await admin();
+  await reportProfile(await personWithProfile(), ayesha).throwOnError();
+  await deleteAccount(ayesha);
+  const again = await personWithPicture();
+  await connect(again, account);
+  const hina = await personWithPicture();
+  const askId = await postAsk(hina);
+  await becomeBuddy(again, askId, hina);
+  const heard = await hearChanges(again, again.id);
+
+  // From the report, which is about the account they deleted.
+  await ban(founder, ayesha).throwOnError();
+
+  await hears(heard, accessChanged);
+  expect(await accessOf(again)).toMatchObject({ state: 'Banned' });
+  expect(await peopleIn(hina, askId)).toHaveLength(1);
 });
 
 test('a ban can be lifted after the account is deleted, or from the new one', async () => {

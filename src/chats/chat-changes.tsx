@@ -2,7 +2,8 @@ import { useIsFocused } from 'expo-router';
 import { createContext, use, useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { usePersonId } from '@/auth/session';
-import { listenForChatChanges } from '@/server/operations';
+import { useMyProfile } from '@/profile/my-profile';
+import { listenForChanges } from '@/server/operations';
 
 /** Changes can be missed without the phone knowing, such as when the server restarts. */
 const checkAnyway = 30_000;
@@ -12,15 +13,22 @@ type Listener = (askId?: string) => void;
 
 const ListenersContext = createContext<Set<Listener>>(new Set());
 
-/** Listens for changes to the person's chats while they're signed in, for useChatChanges. */
+/**
+ * Listens for changes to the person's chats while they're signed in, for useChatChanges, and to
+ * whether they may use Along.
+ */
 export function ChatChangesProvider({ children }: { children: ReactNode }) {
   const personId = usePersonId();
+  const { checkAccess } = useMyProfile();
   const [listeners] = useState(() => new Set<Listener>());
+  const onAccessChange = useEffectEvent(checkAccess);
 
   useEffect(() => {
     if (!personId) return;
-    return listenForChatChanges(personId, (askId) =>
-      listeners.forEach((listener) => listener(askId)),
+    return listenForChanges(
+      personId,
+      (askId) => listeners.forEach((listener) => listener(askId)),
+      () => onAccessChange(),
     );
   }, [personId, listeners]);
 

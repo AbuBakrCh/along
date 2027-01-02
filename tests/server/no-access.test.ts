@@ -149,7 +149,8 @@ test('someone suspended or banned gets no pictures, even their own', async () =>
   const founder = await admin();
   const ayeshas = await myPictureId(ayesha);
   const bilals = await myPictureId(bilal);
-  await becomeBuddy(ayesha, await postAsk(bilal), bilal);
+  // Ayesha's own, as a ban ends her place in anyone else's.
+  await becomeBuddy(bilal, await postAsk(ayesha), ayesha);
   const gets = async () =>
     Promise.all([
       copyOf('small', bilals, ayesha),
@@ -174,8 +175,9 @@ test('someone already listening is told only that their access changed, and hear
   const ayesha = await personWithPicture();
   const bilal = await personWithPicture();
   const founder = await admin();
-  const askId = await postAsk(ayesha);
-  await becomeBuddy(bilal, askId, ayesha);
+  // Bilal's own, as a ban ends his place in anyone else's.
+  const askId = await postAsk(bilal);
+  await becomeBuddy(ayesha, askId, bilal);
   const ayeshas = await hearChanges(ayesha, ayesha.id);
   const bilals = await hearChanges(bilal, bilal.id);
 

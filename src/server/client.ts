@@ -24,8 +24,32 @@ function findPublishableKey() {
 export const serverUrl = findServerUrl();
 export const publishableKey = findPublishableKey();
 
+let checkAccess: (() => Promise<void>) | undefined;
+
+/**
+ * Runs something whenever the server refuses the person, as it does to everything once they're
+ * suspended or banned. Only then does whatever they tried fail, so its error is never seen first.
+ */
+export function whenRefused(check: () => Promise<void>) {
+  checkAccess = check;
+  return () => {
+    if (checkAccess === check) checkAccess = undefined;
+  };
+}
+
+const fetchAndNotice: typeof fetch = async (input, options) => {
+  const response = await fetch(input, options);
+  // Not for signing in, or for the check itself: each would wait for the other for ever.
+  const path = (input instanceof Request ? input.url : String(input)).slice(serverUrl.length);
+  const mayBeNoAccess =
+    /^\/(rest|functions)\//.test(path) && !path.startsWith('/rest/v1/rpc/get_my_access');
+  if (response.status === 403 && mayBeNoAccess) await checkAccess?.();
+  return response;
+};
+
 export const server = createClient<Database>(serverUrl, publishableKey, {
   auth: { storage: AsyncStorage, detectSessionInUrl: false },
+  global: { fetch: fetchAndNotice },
 });
 
 // Phones pause timers in the background, so only renew sign-ins while open.
