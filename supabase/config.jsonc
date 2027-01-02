@@ -232,7 +232,7 @@
       // Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.
       "email_sent": 2,
       // Number of SMS messages that can be sent per hour. Requires auth.sms to be enabled.
-      "sms_sent": 10000, // Along: as above
+      "sms_sent": 30,
       // Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
       "anonymous_users": 30,
       // Number of sessions that can be refreshed in a 5 minute interval per IP address.
@@ -240,7 +240,7 @@
       // Number of sign up and sign-in requests that can be made in a 5 minute interval per IP address (excludes anonymous users).
       "sign_in_sign_ups": 10000, // Along: raised because tests sign in many people
       // Number of OTP / Magic link verifications that can be made in a 5 minute interval per IP address.
-      "token_verifications": 10000, // Along: as above
+      "token_verifications": 30,
       // Number of Web3 logins that can be made in a 5 minute interval per IP address.
       "web3": 30
     },
@@ -305,31 +305,8 @@
     "sms": {
       // Allow/disallow the phone provider. When false, users can't sign up or sign in with SMS.
       // To block new signups only, set enable_signup = false under [auth] instead.
-      "enabled": true,
-      // If enabled, users need to confirm their phone number before signing in.
-      "enable_confirmations": true,
-      // Template for sending OTP to users
-      "template": "Your code is {{ .Code }}",
-      // Controls the minimum amount of time that must pass before sending another sms otp.
-      "max_frequency": "5s",
-
-      // Use pre-defined map of phone number to OTP for testing.
-      // Keys are the phone number with country code and without the + prefix.
-      // Along: these numbers stand in for real phones. Nothing is sent to them.
-      "test_otp": {
-        "923000000001": "123456",
-        "923000000002": "123456"
-      },
-
-      // Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
-      "twilio": {
-        "enabled": true,
-        // Along: Auth wants a provider even though only the numbers above are used locally.
-        "account_sid": "not-a-real-account",
-        "message_service_sid": "not-a-real-service",
-        // DO NOT commit your Twilio auth token to git. Use environment variable substitution instead:
-        "auth_token": "not-a-real-token"
-      }
+      // Along: phone numbers aren't for signing in. The my-phone function confirms them instead.
+      "enabled": false
     },
 
     // Configure logged in session timeouts.
@@ -481,6 +458,9 @@
     "my-picture": {
       // Along: the function checks who is signed in itself.
       "verify_jwt": false
+    },
+    "my-phone": {
+      "verify_jwt": false // Along: as above
     }
   },
 

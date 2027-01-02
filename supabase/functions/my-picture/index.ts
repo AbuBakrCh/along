@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { Refusal, run, server, serveForPerson } from '../_shared/for-person.ts';
 import { makeCopies } from './copies.ts';
 
 // Adds, changes or removes the signed-in person's picture. Who may see one is
@@ -7,44 +7,14 @@ import { makeCopies } from './copies.ts';
 const sizes = ['small', 'full'] as const;
 const largestUpload = 10 * 1024 * 1024;
 
-/** Something the person can put right. The app shows them the message as it is. */
-class Refusal extends Error {
-  constructor(readonly status: number, message: string) {
-    super(message);
-  }
-}
-
-/** Has full access, so only ever touch the signed-in person's picture with it. */
-const server = createClient(
-  Deno.env.get('SUPABASE_URL')!,
-  Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-  { auth: { persistSession: false, autoRefreshToken: false } },
-);
 const pictures = server.storage.from('pictures');
 
-Deno.serve(async (request) => {
-  try {
-    const personId = await signedInPerson(request);
-    if (request.method === 'POST') await setPicture(personId, await readPicture(request));
-    else if (request.method === 'DELETE') await removePicture(personId);
-    else throw new Refusal(405, 'Something went wrong. Try again.');
-    await deleteUnusedPictures();
-    return Response.json({});
-  } catch (error) {
-    if (error instanceof Refusal) {
-      return Response.json({ message: error.message }, { status: error.status });
-    }
-    console.error(error);
-    return Response.json({ message: 'Something went wrong. Try again.' }, { status: 500 });
-  }
+serveForPerson(async (request, personId) => {
+  if (request.method === 'POST') await setPicture(personId, await readPicture(request));
+  else if (request.method === 'DELETE') await removePicture(personId);
+  else throw new Refusal(405, 'Something went wrong. Try again.');
+  await deleteUnusedPictures();
 });
-
-async function signedInPerson(request: Request) {
-  const token = request.headers.get('Authorization')?.replace(/^Bearer /, '');
-  const { data } = await server.auth.getUser(token ?? '');
-  if (!data.user) throw new Refusal(401, 'Sign in first.');
-  return data.user.id;
-}
 
 async function readPicture(request: Request) {
   // Read whole before refusing, or the phone may never get the answer.
@@ -67,7 +37,7 @@ async function setPicture(personId: string, picture: Uint8Array) {
   // A new id each time, so a phone never shows an old picture it has kept. If
   // anything below fails, the database has these files deleted later. Deleting
   // them here could break a picture that was set but whose reply was lost.
-  const pictureId: string = await change('start_picture', { person_id: personId });
+  const pictureId: string = await run('start_picture', { person_id: personId });
   for (const size of sizes) {
     const { error } = await pictures.upload(fileName(size, pictureId), copies[size], {
       contentType: 'image/jpeg',
@@ -76,22 +46,11 @@ async function setPicture(personId: string, picture: Uint8Array) {
     });
     if (error) throw error;
   }
-  await change('set_picture', { person_id: personId, picture_id: pictureId });
+  await run('set_picture', { person_id: personId, picture_id: pictureId });
 }
 
 async function removePicture(personId: string) {
-  await change('set_picture', { person_id: personId });
-}
-
-async function change(
-  operation: 'start_picture' | 'set_picture',
-  details: { person_id: string; picture_id?: string },
-) {
-  const { data, error } = await server.rpc(operation, details);
-  // P0001 is a message the database wrote for the person.
-  if (error?.code === 'P0001') throw new Refusal(400, error.message);
-  if (error) throw error;
-  return data;
+  await run('set_picture', { person_id: personId });
 }
 
 /**

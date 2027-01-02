@@ -1,4 +1,5 @@
 import { ScrollView, StyleSheet, Text } from 'react-native';
+import { WithBlueCheck } from '@/components/blue-check';
 import { OpensProfile } from '@/components/opens-profile';
 import { PersonPicture } from '@/components/person-picture';
 import { Note } from '@/components/text';
@@ -19,7 +20,9 @@ export function ChatPeople({ people }: { people: ChatPerson[] }) {
       {people.map((person) => (
         <OpensProfile key={person.person_id} personId={person.person_id} style={styles.person}>
           <PersonPicture firstName={person.first_name} pictureId={person.picture_id} size={32} />
-          <Text style={styles.name}>{person.first_name}</Text>
+          <WithBlueCheck isVerified={person.is_verified}>
+            <Text style={styles.name}>{person.first_name}</Text>
+          </WithBlueCheck>
         </OpensProfile>
       ))}
     </ScrollView>

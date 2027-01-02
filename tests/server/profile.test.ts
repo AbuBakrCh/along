@@ -25,6 +25,7 @@ test('someone who creates a profile gets it back', async () => {
     interests: ['Study', 'Sports'],
     bio: '',
     picture_id: null,
+    phone_number: null,
   });
 });
 

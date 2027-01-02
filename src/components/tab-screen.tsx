@@ -1,11 +1,14 @@
 import { useState, type ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { WithBlueCheck } from '@/components/blue-check';
 import { Heading } from '@/components/text';
 import { colors } from '@/theme';
 
 type TabScreenProps = {
   title: string;
+  /** Whether the title is the name of someone with the blue check. */
+  isVerified?: boolean;
   children: ReactNode;
   /** Runs when the person pulls the screen down. */
   onRefresh?: () => Promise<void>;
@@ -14,7 +17,13 @@ type TabScreenProps = {
 };
 
 /** The frame shared by all four tabs: a title, then whatever the tab shows. */
-export function TabScreen({ title, children, onRefresh, floating }: TabScreenProps) {
+export function TabScreen({
+  title,
+  isVerified = false,
+  children,
+  onRefresh,
+  floating,
+}: TabScreenProps) {
   const [refreshing, setRefreshing] = useState(false);
 
   async function refresh() {
@@ -30,7 +39,9 @@ export function TabScreen({ title, children, onRefresh, floating }: TabScreenPro
         refreshControl={
           onRefresh && <RefreshControl refreshing={refreshing} onRefresh={refresh} />
         }>
-        <Heading>{title}</Heading>
+        <WithBlueCheck isVerified={isVerified} size={24}>
+          <Heading>{title}</Heading>
+        </WithBlueCheck>
         {children}
       </ScrollView>
       {floating && <View style={styles.floating}>{floating}</View>}

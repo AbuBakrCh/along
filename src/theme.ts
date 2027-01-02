@@ -12,6 +12,7 @@ export const colors = {
   leaf: '#12694f',
   leafBackground: '#dff2ea',
   red: '#b3261e',
+  check: '#1d6fe0',
   shade: 'rgba(27, 37, 64, 0.5)',
 } as const;
 

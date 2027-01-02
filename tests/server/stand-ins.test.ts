@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from 'vitest';
 import { signedInPerson, signedOutPerson, testControls } from './support/people';
-import { restartClock, sentPushes, setClock, testPhone } from './support/stand-ins';
+import { restartClock, sentPushes, setClock } from './support/stand-ins';
 
 test('the server works to the moment a test sets', async () => {
   const ayesha = await signedInPerson();
@@ -22,27 +22,6 @@ test('a stopped clock can be set running again', async () => {
 
   const secondsOut = Math.abs(Date.now() - Date.parse(account.data!.server_time)) / 1000;
   expect(secondsOut).toBeLessThan(60);
-});
-
-test('a phone number is confirmed with a fixed code', async () => {
-  const ayesha = await signedInPerson();
-
-  const asked = await ayesha.auth.updateUser({ phone: testPhone.number });
-  expect(asked.error).toBeNull();
-  const wrong = await ayesha.auth.verifyOtp({
-    phone: testPhone.number,
-    token: '654321',
-    type: 'phone_change',
-  });
-  expect(wrong.error).not.toBeNull();
-  const right = await ayesha.auth.verifyOtp({
-    phone: testPhone.number,
-    token: testPhone.code,
-    type: 'phone_change',
-  });
-
-  expect(right.error).toBeNull();
-  expect(right.data.user?.phone_confirmed_at).toBeTruthy();
 });
 
 test('push notifications are recorded instead of sent', async () => {

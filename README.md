@@ -33,7 +33,7 @@ Google and Apple sign-in aren't connected yet. Locally, **Continue with Google**
 |---|---|
 | `npm run server:stop` | Stops the server and keeps its data |
 | `npm run server:reset` | Wipes the data and applies every migration and `supabase/seed.sql` again |
-| `npx supabase migration up` | Applies new migrations, after pulling changes, and keeps the data. If `supabase/config.jsonc` changed too, stop and start the server first |
+| `npx supabase migration up` | Applies new migrations, after pulling changes, and keeps the data. If `supabase/config.jsonc` changed too, stop and start the server first. If `supabase/seed.sql` did, either reset the data or run the new part by hand, with `npx supabase db query` |
 | `npm run server:types` | Regenerates `src/server/database.types.ts`. Run it after changing a migration |
 
 The server's tables can be browsed at http://127.0.0.1:54323.
@@ -74,10 +74,12 @@ Locally, stand-ins replace outside services. They live in `supabase/seed.sql` an
 |---|---|---|
 | Clock | Call `outside.now()`, never `now()` | Tests move it with `setClock('2027-03-01T12:00:00Z')` and it resets after each test |
 | Push notifications | Call `outside.send_push(...)` | Recorded, and read back with `sentPushes()` |
-| Phone codes | Supabase phone confirmation | The fixed numbers in `supabase/config.jsonc` always get the code `123456`. Use no others: Auth would try to send them for real, and fail |
+| Phone codes | The `my-phone` function, which asks Twilio | Every number gets the code `123456`, and nothing is sent |
 | Google and Apple sign-in | Supabase sign-in | The test people in `supabase/seed.sql` |
 
-**Never send these two files to a hosted server.** Use plain `supabase db push`, which applies only the migrations. Don't add `--include-seed`, and don't run `supabase config push`: together they would create accounts with known passwords and phone codes anyone can guess. Turn off email and password sign-in there too. Functions are sent separately: `supabase functions deploy my-picture --no-verify-jwt`, because the function checks who is signed in itself.
+**Never send these two files to a hosted server.** Use plain `supabase db push`, which applies only the migrations. Don't add `--include-seed`, and don't run `supabase config push`: together they would create accounts with known passwords and phone codes anyone can guess. Turn off email and password sign-in there too, and leave phone sign-in off. Without `supabase/seed.sql`, a hosted server has no fixed code to accept, whatever its other settings.
+
+Functions are sent separately: `supabase functions deploy my-picture my-phone --no-verify-jwt`, because they check who is signed in themselves. Phone codes also need a Twilio account: see [Phone codes](docs/phone-codes.md).
 
 ## Layout
 
@@ -90,5 +92,5 @@ Locally, stand-ins replace outside services. They live in `supabase/seed.sql` an
 | `src/profile` | Whether someone has a profile, which decides the screens they can reach, the fields for filling one in, choosing a picture, and asking for one where it's needed |
 | `src/theme.ts` | The palette and fonts |
 | `supabase/migrations` | The server's tables and operations, and who may get which files |
-| `supabase/functions` | What the database can't do itself: `my-picture` makes the two copies of a profile picture and deletes old ones |
+| `supabase/functions` | What the database can't do itself: `my-picture` makes the two copies of a profile picture and deletes old ones, and `my-phone` sends and checks phone codes |
 | `tests` | Server and app tests |

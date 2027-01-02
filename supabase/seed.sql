@@ -41,6 +41,11 @@ as $$
   insert into stand_ins.clock select moment where moment is not null;
 $$;
 
+create or replace function outside.fixed_phone_code()
+returns text
+language sql stable set search_path = ''
+as $$ select '123456' $$;
+
 create table stand_ins.pushes (
   id bigint generated always as identity primary key,
   phone_token text not null,

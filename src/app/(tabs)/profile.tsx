@@ -24,9 +24,10 @@ export default function Profile() {
   // Briefly the case while signing out.
   if (!profile) return null;
 
+  const isVerified = profile.phone_number !== null;
   const error = loading.error ?? signingOut.error;
   return (
-    <TabScreen title={profile.first_name}>
+    <TabScreen title={profile.first_name} isVerified={isVerified}>
       <PersonPicture
         firstName={profile.first_name}
         pictureId={profile.picture_id}
@@ -37,10 +38,33 @@ export default function Profile() {
         kind={profile.picture_id ? 'outline' : 'solid'}
         onPress={() => router.push('/picture')}
       />
+      {!isVerified && (
+        <>
+          <Button
+            label="Get your blue check"
+            kind="outline"
+            onPress={() => router.push('/phone')}
+          />
+          <Note>
+            Confirm your phone number on WhatsApp. It’s optional, and nobody else sees your number.
+          </Note>
+        </>
+      )}
       <Note>{[profile.age, profile.gender, profile.neighbourhood].join(', ')}</Note>
+      {isVerified && <Note>Phone number verified</Note>}
       {profile.bio !== '' && <Body>{profile.bio}</Body>}
       <Note>Into {profile.interests.join(', ')}</Note>
       <Button label="Edit profile" kind="outline" onPress={() => router.push('/edit-profile')} />
+      {isVerified && (
+        <>
+          <Note>Your number is {profile.phone_number}. Nobody else sees this.</Note>
+          <Button
+            label="Change phone number"
+            kind="outline"
+            onPress={() => router.push('/phone')}
+          />
+        </>
+      )}
       {email && <Note>Signed in as {email}. Nobody else sees this.</Note>}
       {error && <ErrorText>{error}</ErrorText>}
       <Button

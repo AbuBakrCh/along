@@ -18,6 +18,7 @@ test('other people get someone’s age, never their date of birth or email', asy
     bio: '',
     picture_id: null,
     can_open_picture: false,
+    is_verified: false,
   });
 });
 

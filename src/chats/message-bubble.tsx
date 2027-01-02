@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { describeMoment } from '@/asks/describe-ask';
 import type { Outgoing } from '@/chats/outgoing';
+import { WithBlueCheck } from '@/components/blue-check';
 import { OpensProfile } from '@/components/opens-profile';
 import { Body, ErrorText, Note } from '@/components/text';
 import type { ChatMessage } from '@/server/operations';
@@ -16,7 +17,9 @@ export function MessageBubble({ message, isMine }: { message: ChatMessage; isMin
       above={
         !isMine && (
           <OpensProfile personId={message.sender_id} hitSlop={8}>
-            <Text style={styles.sender}>{message.sender_first_name}</Text>
+            <WithBlueCheck isVerified={message.sender_is_verified} size={15}>
+              <Text style={styles.sender}>{message.sender_first_name}</Text>
+            </WithBlueCheck>
           </OpensProfile>
         )
       }>

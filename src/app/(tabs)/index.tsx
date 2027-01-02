@@ -46,7 +46,11 @@ export default function Feed() {
         <AskCard
           key={ask.ask_id}
           ask={ask}
-          asker={{ firstName: ask.asker_first_name, pictureId: ask.asker_picture_id }}
+          asker={{
+            firstName: ask.asker_first_name,
+            pictureId: ask.asker_picture_id,
+            isVerified: ask.asker_is_verified,
+          }}
           spots={describeJoinRequestOrSpots(ask)}
         />
       ))}

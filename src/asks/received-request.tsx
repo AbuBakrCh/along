@@ -53,7 +53,8 @@ export function ReceivedRequest({
         personId={request.requester_id}
         firstName={name}
         age={request.requester_age}
-        pictureId={request.requester_picture_id}>
+        pictureId={request.requester_picture_id}
+        isVerified={request.requester_is_verified}>
         <Note>{request.message}</Note>
       </PersonRow>
       {request.status === 'Accepted' && <Note>Accepted as a Buddy</Note>}

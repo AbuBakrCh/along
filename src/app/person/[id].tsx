@@ -16,13 +16,16 @@ export default function Person() {
   const person = loaded.value;
 
   return (
-    <FormScreen title={person ? `${person.first_name}, ${person.age}` : 'Profile'}>
+    <FormScreen
+      title={person ? `${person.first_name}, ${person.age}` : 'Profile'}
+      isVerified={person?.is_verified}>
       <LoadStatus loaded={loaded} />
       {person === null && <Note>This profile isn’t available.</Note>}
       {person && (
         <>
           <PersonPicture firstName={person.first_name} pictureId={person.picture_id} size={88} />
           <Note>{[person.gender, person.neighbourhood].join(', ')}</Note>
+          {person.is_verified && <Note>Phone number verified</Note>}
           {person.bio !== '' && <Body>{person.bio}</Body>}
           <Note>Into {person.interests.join(', ')}</Note>
           {person.can_open_picture && (

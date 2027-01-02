@@ -51,6 +51,7 @@ export default function AskPage() {
             firstName={ask.asker_first_name}
             age={ask.asker_age}
             pictureId={ask.asker_picture_id}
+            isVerified={ask.asker_is_verified}
           />
           {!ask.online && ask.asker_id !== personId && !amBuddy && ask.status !== 'Cancelled' && (
             <Note>The exact meeting point appears once you’re accepted.</Note>

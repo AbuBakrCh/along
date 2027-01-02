@@ -19,6 +19,3 @@ export async function sentPushes(phoneToken: string) {
     .throwOnError();
   return data;
 }
-
-/** A number that always gets the code 123456 (supabase/config.jsonc). */
-export const testPhone = { number: '+923000000001', code: '123456' };

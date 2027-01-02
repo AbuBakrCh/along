@@ -93,9 +93,24 @@ test('everyone in a chat can see who else is in it, and nobody else can', async 
 
   for (const person of [ayesha, bilal]) {
     expect(await peopleIn(person, askId)).toEqual([
-      { person_id: ayesha.id, first_name: 'Ayesha', picture_id: await myPictureId(ayesha) },
-      { person_id: bilal.id, first_name: 'Bilal', picture_id: await myPictureId(bilal) },
-      { person_id: hina.id, first_name: 'Hina', picture_id: await myPictureId(hina) },
+      {
+        person_id: ayesha.id,
+        first_name: 'Ayesha',
+        picture_id: await myPictureId(ayesha),
+        is_verified: false,
+      },
+      {
+        person_id: bilal.id,
+        first_name: 'Bilal',
+        picture_id: await myPictureId(bilal),
+        is_verified: false,
+      },
+      {
+        person_id: hina.id,
+        first_name: 'Hina',
+        picture_id: await myPictureId(hina),
+        is_verified: false,
+      },
     ]);
   }
 

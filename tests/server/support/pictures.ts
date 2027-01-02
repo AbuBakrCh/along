@@ -1,4 +1,5 @@
 import sharp from 'sharp';
+import { messageIn } from './functions';
 import { personWithProfile, testControls, type Person } from './people';
 
 /**
@@ -36,12 +37,6 @@ export async function addPicture(person: Pick<Person, 'functions'>, photo?: Buff
 export async function removePicture(person: Person) {
   const { error } = await person.functions.invoke('my-picture', { method: 'DELETE' });
   return error ? messageIn(error) : null;
-}
-
-/** What the app shows when the server refuses. */
-async function messageIn(error: { message: string; context?: unknown }): Promise<string> {
-  if (!(error.context instanceof Response)) return error.message;
-  return (await error.context.json()).message;
 }
 
 /** The id of someone's own picture, if they have one. */

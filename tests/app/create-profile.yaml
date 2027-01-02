@@ -55,11 +55,15 @@ name: Signing in and creating a profile reaches the Feed
 - scrollUntilVisible:
     element: "Save"
 - tapOn: "Save"
-# Only the Profile tab shows this, so the bio below isn't the one just typed.
-- extendedWaitUntil:
-    visible: "Into Sports"
+# Only the Profile tab shows this, so the bio below isn't the one just typed. Both may be above the
+# edge.
+- scrollUntilVisible:
+    element: "Into Sports"
+    direction: UP
     timeout: 30000
-- assertVisible: "Film nerd"
+- scrollUntilVisible:
+    element: "Film nerd"
+    direction: UP
 
 - scrollUntilVisible:
     element: "Sign out"

@@ -62,7 +62,11 @@ export function MyRequestCard({ request, busy, error, onChange }: MyRequestCardP
   return (
     <AskCard
       ask={request}
-      asker={{ firstName: request.asker_first_name, pictureId: request.asker_picture_id }}
+      asker={{
+        firstName: request.asker_first_name,
+        pictureId: request.asker_picture_id,
+        isVerified: request.asker_is_verified,
+      }}
       spots={describeSpots({ status: request.ask_status, spots_left: request.spots_left })}>
       {details}
     </AskCard>

@@ -1,4 +1,5 @@
 import {
+  type FunctionInvokeOptions,
   FunctionsHttpError,
   PostgrestError,
   type RealtimeSystemPayload,
@@ -55,12 +56,29 @@ export async function removeMyPicture() {
 }
 
 async function changeMyPicture(change: { body: ArrayBuffer } | { method: 'DELETE' }) {
-  const { error } = await server.functions.invoke('my-picture', change);
+  await callFunction('my-picture', change);
+}
+
+/** Calls one of the server's functions. Fails with its reason, which is meant for the person. */
+async function callFunction(name: string, options: FunctionInvokeOptions) {
+  const { error } = await server.functions.invoke(name, options);
   if (error instanceof FunctionsHttpError) {
     const { message } = await error.context.json().catch(() => ({}));
     throw new Error(message ?? 'Something went wrong. Try again.');
   }
   if (error) throw error;
+}
+
+export type CodeChannel = 'WhatsApp' | 'SMS';
+
+/** Sends a code to a phone number, by SMS only if WhatsApp has been tried. */
+export async function sendPhoneCode(number: string, by: CodeChannel) {
+  await callFunction('my-phone', { body: { number, by } });
+}
+
+/** Gives the person the blue check if it's the code they were last sent. */
+export async function confirmPhoneCode(code: string) {
+  await callFunction('my-phone', { method: 'PUT', body: { code } });
 }
 
 export type PictureCopy = 'small' | 'full';

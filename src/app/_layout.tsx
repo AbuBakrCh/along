@@ -54,6 +54,7 @@ function Screens() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="edit-profile" />
         <Stack.Screen name="picture" />
+        <Stack.Screen name="phone" />
         <Stack.Screen name="post-ask" />
         <Stack.Screen name="edit-ask/[id]" />
         <Stack.Screen name="ask/[id]" />

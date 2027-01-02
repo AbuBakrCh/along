@@ -37,6 +37,7 @@ test('someone who sends a Join Request sees it waiting, and the Asker sees who t
       spots_left: 1,
       asker_first_name: 'Ayesha',
       asker_picture_id: await myPictureId(ayesha),
+      asker_is_verified: false,
       distance_km: 0,
     },
   ]);
@@ -50,6 +51,7 @@ test('someone who sends a Join Request sees it waiting, and the Asker sees who t
       requester_first_name: 'Bilal',
       requester_age: 27,
       requester_picture_id: await myPictureId(bilal),
+      requester_is_verified: false,
     },
   ]);
 });
