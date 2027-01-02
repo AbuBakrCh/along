@@ -1,3 +1,4 @@
+import { askToJoin } from './join-requests';
 import type { Person } from './people';
 import { personWithPicture } from './pictures';
 
@@ -50,9 +51,5 @@ export const bothLinks = {
 };
 
 /** Sends a Join Request that shares the person's Social Links with the Asker, and gives its id. */
-export async function askToJoinSharingLinks(person: Person, askId: string) {
-  const { data } = await person
-    .rpc('send_join_request', { ask_id: askId, message: 'I’d love to come.', shares_links: true })
-    .throwOnError();
-  return data;
-}
+export const askToJoinSharingLinks = (person: Person, askId: string) =>
+  askToJoin(person, askId, undefined, true);

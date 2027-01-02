@@ -1,12 +1,21 @@
 import type { Person } from './people';
 
 /** What sending a Join Request gives back, whether or not it's refused. */
-export const tryToJoin = (person: Pick<Person, 'rpc'>, askId: string, message = 'I’d love to come.') =>
-  person.rpc('send_join_request', { ask_id: askId, message });
+export const tryToJoin = (
+  person: Pick<Person, 'rpc'>,
+  askId: string,
+  message = 'I’d love to come.',
+  shares_links?: boolean,
+) => person.rpc('send_join_request', { ask_id: askId, message, shares_links });
 
 /** Sends a Join Request and gives its id. The person needs a picture. */
-export async function askToJoin(person: Person, askId: string, message?: string) {
-  const { data } = await tryToJoin(person, askId, message).throwOnError();
+export async function askToJoin(
+  person: Person,
+  askId: string,
+  message?: string,
+  sharesLinks?: boolean,
+) {
+  const { data } = await tryToJoin(person, askId, message, sharesLinks).throwOnError();
   return data;
 }
 

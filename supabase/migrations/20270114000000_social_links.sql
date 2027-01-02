@@ -6,8 +6,8 @@ alter table public.profiles
   add column instagram_link text;
 
 -- The Facebook profile an address leads to, always written the same way and without what Facebook
--- adds to say who shared it. Null if nothing was typed. Anything else is refused, including other
--- pages on Facebook, as some of them send people on to other sites.
+-- adds to say who shared it. Null if nothing was typed. Anything not shaped like a profile's address is
+-- refused, even on Facebook, as some pages there send people on to other sites.
 create function rules.read_facebook_link(typed text)
 returns text
 language plpgsql immutable set search_path = ''
@@ -24,7 +24,7 @@ begin
     -- Someone's username, their name and number, or what the Facebook app copies.
     (regexp_match(
       address,
-      site || '((?![^/?#]*\.php)[a-z0-9.]{1,50}|people/[a-z0-9%._-]{1,200}/[a-z0-9]{1,100}|share/[a-z0-9]{1,50})/?(?:[?#].*)?$',
+      site || '((?![^/?#]*\.php)[a-z0-9][a-z0-9.]{0,49}|people/[a-z0-9%._-]{1,200}/(?:[0-9]{1,30}|pfbid[a-z0-9]{1,100})|share/[a-z0-9]{1,50})/?(?:[?#].*)?$',
       'i'
     ))[1]
   );
@@ -47,7 +47,7 @@ begin
   if coalesce(address, '') = '' then return null; end if;
   username := (regexp_match(
     address,
-    '^(?:https?://)?(?:[a-z-]+\.)?instagram\.com/([a-z0-9._]{1,30})/?(?:[?#].*)?$',
+    '^(?:https?://)?(?:[a-z-]+\.)?instagram\.com/([a-z0-9_][a-z0-9._]{0,29})/?(?:[?#].*)?$',
     'i'
   ))[1];
   if username is null then

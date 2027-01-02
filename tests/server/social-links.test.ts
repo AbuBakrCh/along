@@ -85,6 +85,8 @@ test.for([
   // Facebook sends these on to somewhere else.
   'https://l.facebook.com/l.php?u=https://example.com',
   'https://www.facebook.com/groups/12345',
+  'https://www.facebook.com/people/../groups',
+  'https://www.facebook.com/..',
   'javascript:alert(1)//facebook.com/ayesha',
   'ayesha',
 ])('%s is refused as a Facebook link', async (typed) => {
@@ -104,6 +106,7 @@ test.for([
   'https://example.com/instagram.com/ayesha',
   'https://www.instagram.com/',
   'https://www.instagram.com/p/abc123',
+  'https://www.instagram.com/..',
   '@ayesha',
 ])('%s is refused as an Instagram link', async (typed) => {
   const ayesha = await personWithProfile();
@@ -115,7 +118,7 @@ test.for([
   expect(await myLinks(ayesha)).toEqual(noLinks);
 });
 
-test('only the Asker someone chose to share their Social Links with gets them', async () => {
+test('only someone themselves and the Asker they chose to share their Social Links with get them', async () => {
   const bilal = await personWithLinks();
   const ayesha = await personWithPicture();
   const hina = await personWithPicture();
@@ -124,6 +127,7 @@ test('only the Asker someone chose to share their Social Links with gets them', 
   await askToJoinSharingLinks(bilal, await postAsk(ayesha));
   await askToJoin(bilal, await postAsk(hina));
 
+  expect(await linksOf(bilal, bilal)).toEqual(bothLinks);
   expect(await linksOf(bilal, ayesha)).toEqual(bothLinks);
   expect(await linksOf(bilal, hina)).toEqual(noLinks);
   expect(await linksOf(bilal, stranger)).toEqual(noLinks);

@@ -5,7 +5,12 @@ import { TextField } from '@/components/fields';
 import { FormScreen } from '@/components/form-screen';
 import { ErrorText, Note } from '@/components/text';
 import { useMyProfile } from '@/profile/my-profile';
-import { FirstNameField, InterestsField, NeighbourhoodField } from '@/profile/profile-fields';
+import {
+  FirstNameField,
+  InterestsField,
+  NeighbourhoodField,
+  SocialLinkField,
+} from '@/profile/profile-fields';
 import { updateMyProfile } from '@/server/operations';
 import { useAction } from '@/use-action';
 
@@ -48,26 +53,8 @@ export default function EditProfile() {
         maxLength={300}
         multiline
       />
-      <TextField
-        label="Facebook link (optional)"
-        testID="facebook-link"
-        placeholder="facebook.com/yourname"
-        value={facebook}
-        onChangeText={setFacebook}
-        inputMode="url"
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
-      <TextField
-        label="Instagram link (optional)"
-        testID="instagram-link"
-        placeholder="instagram.com/yourname"
-        value={instagram}
-        onChangeText={setInstagram}
-        inputMode="url"
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
+      <SocialLinkField site="Facebook" value={facebook} onChange={setFacebook} />
+      <SocialLinkField site="Instagram" value={instagram} onChange={setInstagram} />
       <Note>You choose who sees your links each time you join or post an Ask.</Note>
       {error && <ErrorText>{error}</ErrorText>}
       <Button label="Save" disabled={busy} onPress={() => run(save)} />

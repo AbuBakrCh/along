@@ -43,6 +43,24 @@ export function InterestsField({ value, onChange }: FieldProps<Category[]>) {
   );
 }
 
+type SocialLinkFieldProps = FieldProps<string> & { site: 'Facebook' | 'Instagram' };
+
+export function SocialLinkField({ site, value, onChange }: SocialLinkFieldProps) {
+  const name = site.toLowerCase();
+  return (
+    <TextField
+      label={`${site} link (optional)`}
+      testID={`${name}-link`}
+      placeholder={`${name}.com/yourname`}
+      value={value}
+      onChangeText={onChange}
+      inputMode="url"
+      autoCapitalize="none"
+      autoCorrect={false}
+    />
+  );
+}
+
 /** Opens the fixed list of neighbourhoods. An empty value means none is chosen yet. */
 export function NeighbourhoodField({ value, onChange }: FieldProps<string>) {
   const { bottom } = useSafeAreaInsets();
