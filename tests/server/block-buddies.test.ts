@@ -47,6 +47,22 @@ async function warningsFor(person: Person, askId: string) {
   ];
 }
 
+/** All that someone gets about an Ask they're in, its chat and whom they've blocked. */
+async function everythingFor(person: Person, askId: string) {
+  // The Feed's position says when it was loaded.
+  const { feed_position, ...listed } = (await inFeed(person, askId)) ?? {};
+  return {
+    page: (await person.rpc('get_ask', { ask_id: askId }).single().throwOnError()).data,
+    chat: await chatFor(person, askId),
+    people: await peopleIn(person, askId),
+    texts: await textsFor(person, askId),
+    chats: await chatsOf(person),
+    sent: await sentBy(person),
+    listed,
+    blocked: await blockedBy(person),
+  };
+}
+
 const warned = [true, true, true];
 const notWarned = [false, false, false];
 
@@ -356,17 +372,52 @@ test('the warning goes once the other Buddy is removed or unblocked', async () =
   expect(await warningsFor(bilal, askId)).toEqual(notWarned);
 });
 
-test('if each has blocked the other, each is warned until they undo their own', async () => {
+test('if each has blocked the other, only whoever was first is warned, until that’s undone', async () => {
   const { bilal, hina, askId } = await askWithTwoBuddies();
   await block(bilal, hina).throwOnError();
+  const before = await everythingFor(hina, askId);
+
   await block(hina, bilal).throwOnError();
+
   expect(await warningsFor(bilal, askId)).toEqual(warned);
-  expect(await warningsFor(hina, askId)).toEqual(warned);
+  // Or she could tell that he had blocked her, and where he'll be.
+  expect(await everythingFor(hina, askId)).toEqual(before);
 
   await unblock(bilal, hina).throwOnError();
 
   expect(await warningsFor(bilal, askId)).toEqual(notWarned);
   expect(await warningsFor(hina, askId)).toEqual(warned);
+  expect(await blockedBy(hina)).toMatchObject([{ person_id: bilal.id }]);
+});
+
+test('if each has blocked the other, whoever was second hears nothing that says so', async () => {
+  const { ayesha, bilal, hina, askId } = await askWithTwoBuddies();
+  await block(bilal, hina).throwOnError();
+  const bilals = await hearChanges(bilal, bilal.id);
+  const hinas = await hearChanges(hina, hina.id);
+
+  // The same as blocking someone who isn't on Along. Nor does he learn that she has.
+  await block(hina, bilal).throwOnError();
+  await aMoment();
+  expect([bilals, hinas]).toEqual([[], []]);
+
+  await leave(bilal, askId).throwOnError();
+  await becomeBuddy(bilal, askId, ayesha);
+  await hears(bilals, askId);
+  await aMoment();
+  expect(hinas).toEqual([]);
+
+  // He was first, so he still hears when she goes.
+  bilals!.length = 0;
+  await leave(hina, askId).throwOnError();
+  await hears(bilals, askId);
+  await becomeBuddy(hina, askId, ayesha);
+  await aMoment();
+  hinas!.length = 0;
+
+  await unblock(bilal, hina).throwOnError();
+  await leave(bilal, askId).throwOnError();
+  await hears(hinas, askId);
 });
 
 test('the warning stays once an Ask is closed or has started, but not if it’s cancelled', async () => {
@@ -398,23 +449,9 @@ test('the warning stays once an Ask is closed or has started, but not if it’s 
 test('a blocked Buddy gets the same whether or not the one who blocked them is in the Ask', async () => {
   const { bilal, hina, askId } = await askWithTwoBuddies(3);
   await block(bilal, hina).throwOnError();
-  const everything = async () => [
-    await hina.rpc('get_ask', { ask_id: askId }).single().throwOnError(),
-    await chatFor(hina, askId),
-    await peopleIn(hina, askId),
-    await textsFor(hina, askId),
-    await chatsOf(hina),
-    await sentBy(hina),
-    await inFeed(hina, askId),
-    await blockedBy(hina),
-  ];
-  const withHim = await everything();
+  const withHim = await everythingFor(hina, askId);
 
   await leave(bilal, askId).throwOnError();
 
-  const withoutHim = await everything();
-  // The Feed's position says when it was loaded.
-  const comparable = (all: unknown[]) =>
-    JSON.parse(JSON.stringify(all, (key, value) => (key === 'feed_position' ? undefined : value)));
-  expect(comparable(withHim)).toEqual(comparable(withoutHim));
+  expect(await everythingFor(hina, askId)).toEqual(withHim);
 });
