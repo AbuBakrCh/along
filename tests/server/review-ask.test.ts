@@ -238,8 +238,6 @@ test('an admin can remove an Ask, which ends it for everyone in it', async () =>
 
   expect(await openReportsAbout(founder, ayesha)).toEqual([]);
   expect(await inFeed(hina, askId)).toBeUndefined();
-  expect(await pageFor(hina, askId)).toBeNull();
-  await withdraw(hina, waiting).throwOnError();
   expect(await underMyAsks(ayesha, askId)).toMatchObject({ status: 'Removed' });
   // He learns that it was, as he would if it had been cancelled.
   expect(await sentBy(bilal)).toMatchObject([{ status: 'Accepted', ask_status: 'Removed' }]);
@@ -308,6 +306,86 @@ eitherWay('%s blocking the other while an Ask is removed shows only once it’s 
   expect(await sentBy(bilal)).toMatchObject([
     { status: blocker === 'the Asker' ? 'Removed' : 'Left', ask_status: 'Active' },
   ]);
+});
+
+test('someone waiting to join an Ask is told if it’s removed, but not while it’s only hidden', async () => {
+  const ayesha = await personWithLinks();
+  const hina = await personWithPicture();
+  const stranger = await personWithPicture();
+  const founder = await admin();
+  const askId = await postAsk(ayesha, {
+    title: 'Beginner tennis',
+    meeting_point: 'Outside gate 4',
+    shares_links: true,
+  });
+  await askToJoin(hina, askId);
+  await reportedBy(3, askId);
+  expect(await sentBy(hina)).toMatchObject([{ status: 'Waiting', ask_id: null, ask_status: null }]);
+  expect(await pageFor(hina, askId)).toBeNull();
+
+  await removeAsk(founder, askId).throwOnError();
+
+  expect(await sentBy(hina)).toMatchObject([
+    { status: 'Waiting', ask_id: askId, title: 'Beginner tennis', ask_status: 'Removed' },
+  ]);
+  expect(await pageFor(hina, askId)).toMatchObject({
+    status: 'Removed',
+    join_request_status: 'Waiting',
+    has_chat: false,
+  });
+  expect(await pageFor(stranger, askId)).toBeNull();
+  // It gives them nothing else.
+  expect(await inFeed(hina, askId)).toBeUndefined();
+  expect(await meetingPointFor(hina, askId)).toBeNull();
+  expect(await chatFor(hina, askId)).toBeNull();
+  expect(await getsFullPicture(hina, ayesha)).toEqual(cannotOpen);
+  expect(await linksOf(ayesha, hina)).toEqual(noLinks);
+
+  await restoreAsk(founder, askId).throwOnError();
+
+  expect(await sentBy(hina)).toMatchObject([{ status: 'Waiting', ask_status: 'Active' }]);
+  expect(await receivedBy(ayesha)).toMatchObject([{ status: 'Waiting' }]);
+});
+
+test('someone who withdraws from a removed Ask no longer gets it', async () => {
+  const ayesha = await personWithPicture();
+  const hina = await personWithPicture();
+  const askId = await postAsk(ayesha);
+  const waiting = await askToJoin(hina, askId);
+  await removeAsk(await admin(), askId).throwOnError();
+
+  await withdraw(hina, waiting).throwOnError();
+
+  expect(await pageFor(hina, askId)).toBeNull();
+});
+
+test('someone waiting whom an Ask’s limits have come to leave out isn’t told that it’s removed', async () => {
+  const ayesha = await personWithPicture();
+  const bilal = await personWithPicture({ gender: 'Man' });
+  const askId = await postAsk(ayesha);
+  await askToJoin(bilal, askId);
+  await editAsk(ayesha, askId, { same_gender: true });
+  const before = await sentBy(bilal);
+  expect(before).toMatchObject([{ status: 'Waiting', ask_id: null, ask_status: null }]);
+
+  await removeAsk(await admin(), askId).throwOnError();
+
+  expect(await sentBy(bilal)).toEqual(before);
+  expect(await pageFor(bilal, askId)).toBeNull();
+});
+
+eitherWay('%s blocking the other leaves someone waiting with nothing about a removed Ask', async (blocker) => {
+  const ayesha = await personWithPicture();
+  const hina = await personWithPicture();
+  const askId = await postAsk(ayesha);
+  await askToJoin(hina, askId);
+  await blockBetween(blocker, ayesha, hina);
+  const before = await sentBy(hina);
+
+  await removeAsk(await admin(), askId).throwOnError();
+
+  expect(await sentBy(hina)).toEqual(before);
+  expect(await pageFor(hina, askId)).toBeNull();
 });
 
 test('a removed Ask makes room for another, and can still be restored after that', async () => {
